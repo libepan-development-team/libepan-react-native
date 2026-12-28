@@ -1,0 +1,122 @@
+-- Reference Postgres schema for future Supabase integration.
+-- Matches src/services/repositories/supabaseRepository.ts row types.
+
+create extension if not exists "pgcrypto";
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  handle text not null unique,
+  display_name text not null,
+  bio text not null default '',
+  avatar_color text not null default '#1D9BF0',
+  avatar_url text,
+  banner_color text not null default '#1D9BF0',
+  verified boolean not null default false,
+  followers_count integer not null default 0,
+  following_count integer not null default 0,
+  posts_count integer not null default 0,
+  interests text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.follows (
+  follower_id uuid not null references public.profiles (id) on delete cascade,
+  following_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, following_id),
+  check (follower_id <> following_id)
+);
+
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null check (char_length(content) <= 500),
+  reply_to_post_id uuid references public.posts (id) on delete set null,
+  repost_of_post_id uuid references public.posts (id) on delete set null,
+  hashtags text[] not null default '{}',
+  mentions text[] not null default '{}',
+  topics text[] not null default '{}',
+  language text not null default 'ja',
+  replies_count integer not null default 0,
+  reposts_count integer not null default 0,
+  likes_count integer not null default 0,
+  bookmarks_count integer not null default 0,
+  views_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists posts_created_at_idx on public.posts (created_at desc);
+create index if not exists posts_author_created_idx on public.posts (author_id, created_at desc);
+create index if not exists posts_reply_to_idx on public.posts (reply_to_post_id) where reply_to_post_id is not null;
+create index if not exists posts_topics_gin_idx on public.posts using gin (topics);
+create index if not exists posts_hashtags_gin_idx on public.posts using gin (hashtags);
+
+create table if not exists public.post_media (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts (id) on delete cascade,
+  url text,
+  accent_start text not null default '#1D9BF0',
+  accent_end text not null default '#0F1419',
+  caption text not null default '',
+  aspect_ratio real not null default 1.777,
+  alt_text text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.post_likes (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid not null references public.posts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+
+create table if not exists public.post_reposts (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid not null references public.posts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+
+create table if not exists public.post_bookmarks (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid not null references public.posts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references public.profiles (id) on delete cascade,
+  actor_id uuid not null references public.profiles (id) on delete cascade,
+  type text not null check (type in ('like', 'repost', 'reply', 'follow', 'mention')),
+  post_id uuid references public.posts (id) on delete cascade,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists notifications_recipient_idx
+  on public.notifications (recipient_id, created_at desc);
+
+-- Implicit/explicit engagement events feeding the timeline ranking algorithm
+create table if not exists public.user_interactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid references public.posts (id) on delete cascade,
+  author_id uuid references public.profiles (id) on delete cascade,
+  action_type text not null check (action_type in ('like', 'repost', 'reply', 'bookmark', 'follow', 'view')),
+  topics text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists user_interactions_user_idx
+  on public.user_interactions (user_id, created_at desc);
+
+-- Basic Row Level Security outlines (enable when Supabase Auth is connected)
+alter table public.profiles enable row level security;
+alter table public.posts enable row level security;
+alter table public.follows enable row level security;
+alter table public.post_likes enable row level security;
+alter table public.post_reposts enable row level security;
+alter table public.post_bookmarks enable row level security;
+alter table public.notifications enable row level security;
+alter table public.user_interactions enable row level security;

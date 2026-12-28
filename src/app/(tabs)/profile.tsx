@@ -1,0 +1,349 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppIcon } from '@/components/sns/AppIcon';
+import { Avatar } from '@/components/sns/Avatar';
+import { ColumnShell } from '@/components/sns/ColumnShell';
+import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
+import { PostCard } from '@/components/sns/PostCard';
+import { RichPostText } from '@/components/sns/RichPostText';
+import { useFeed } from '@/context/FeedContext';
+import { useTheme } from '@/hooks/use-theme';
+import { formatCount } from '@/utils/format';
+
+type ProfileTab = 'posts' | 'likes' | 'bookmarks';
+
+export default function ProfileScreen() {
+  const theme = useTheme();
+  const {
+    currentUser,
+    allPosts,
+    dataSourceMode,
+    interestWeights,
+    toggleLike,
+    toggleRepost,
+    toggleBookmark,
+  } = useFeed();
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>('posts');
+
+  const topInterests = useMemo(
+    () =>
+      Object.entries(interestWeights)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6),
+    [interestWeights]
+  );
+
+  const visiblePosts = useMemo(() => {
+    if (!currentUser) return [];
+    if (activeTab === 'posts') {
+      return allPosts
+        .filter((p) => p.authorId === currentUser.id && !p.replyToPostId)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    }
+    if (activeTab === 'likes') {
+      return allPosts
+        .filter((p) => p.viewerState.liked)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    }
+    return allPosts
+      .filter((p) => p.viewerState.bookmarked)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }, [activeTab, allPosts, currentUser]);
+
+  if (!currentUser) {
+    return null;
+  }
+
+  return (
+    <ColumnShell>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <FlatList
+          data={visiblePosts}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <PostCard
+              post={item}
+              onLike={toggleLike}
+              onRepost={toggleRepost}
+              onBookmark={toggleBookmark}
+            />
+          )}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <View>
+              <View style={[styles.banner, { backgroundColor: currentUser.bannerColor }]}>
+                <View style={styles.backendChip}>
+                  <AppIcon name="database" size={12} color="#FFFFFF" />
+                  <Text style={styles.backendChipText}>
+                    {dataSourceMode === 'supabase' ? 'Supabase' : 'Mock Mode'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.profileBody}>
+                <View style={styles.avatarRow}>
+                  <View style={styles.avatarOffset}>
+                    <Avatar
+                      name={currentUser.displayName}
+                      color={currentUser.avatarColor}
+                      size={78}
+                      borderColor={theme.background}
+                      borderWidth={4}
+                    />
+                  </View>
+                  <Pressable
+                    onPress={() => router.push('/compose')}
+                    style={[styles.composeChip, { borderColor: theme.borderStrong }]}>
+                    <AppIcon name="edit" size={14} color={theme.text} />
+                    <Text style={[styles.composeChipText, { color: theme.text }]}>投稿する</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.nameRow}>
+                  <Text style={[styles.displayName, { color: theme.text }]}>
+                    {currentUser.displayName}
+                  </Text>
+                  {currentUser.verified && (
+                    <AppIcon name="verified" size={18} color={theme.accent} />
+                  )}
+                </View>
+                <Text style={[styles.handle, { color: theme.textSecondary }]}>
+                  @{currentUser.handle}
+                </Text>
+
+                <RichPostText content={currentUser.bio} style={styles.bio} />
+
+                <View style={styles.statsRow}>
+                  <Text style={[styles.statText, { color: theme.textSecondary }]}>
+                    <Text style={[styles.statNum, { color: theme.text }]}>
+                      {formatCount(currentUser.followingCount)}
+                    </Text>{' '}
+                    フォロー中
+                  </Text>
+                  <Text style={[styles.statText, { color: theme.textSecondary }]}>
+                    <Text style={[styles.statNum, { color: theme.text }]}>
+                      {formatCount(currentUser.followersCount)}
+                    </Text>{' '}
+                    フォロワー
+                  </Text>
+                  <Text style={[styles.statText, { color: theme.textSecondary }]}>
+                    <Text style={[styles.statNum, { color: theme.text }]}>
+                      {formatCount(currentUser.postsCount)}
+                    </Text>{' '}
+                    投稿
+                  </Text>
+                </View>
+
+                {topInterests.length > 0 && (
+                  <View style={styles.interestWrap}>
+                    <Text style={[styles.interestTitle, { color: theme.textSecondary }]}>
+                      アルゴリズム推定の興味タグ（反応で自動学習）
+                    </Text>
+                    <View style={styles.interestChips}>
+                      {topInterests.map(([tag, weight]) => (
+                        <View
+                          key={tag}
+                          style={[styles.interestChip, { backgroundColor: theme.accentSoft }]}>
+                          <Text style={[styles.interestChipText, { color: theme.accent }]}>
+                            #{tag} {weight.toFixed(2)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
+              </View>
+
+              <View style={[styles.tabRow, { borderBottomColor: theme.border }]}>
+                {(
+                  [
+                    { id: 'posts', label: '投稿' },
+                    { id: 'likes', label: 'いいね' },
+                    { id: 'bookmarks', label: '保存済み' },
+                  ] as const
+                ).map((tab) => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <Pressable
+                      key={tab.id}
+                      onPress={() => setActiveTab(tab.id)}
+                      style={styles.tabBtn}>
+                      <View style={styles.tabLabelWrap}>
+                        <Text
+                          style={[
+                            styles.tabLabel,
+                            {
+                              color: active ? theme.text : theme.textSecondary,
+                              fontWeight: active ? '700' : '500',
+                            },
+                          ]}>
+                          {tab.label}
+                        </Text>
+                        {active && (
+                          <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
+                        )}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
+              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                このタブにはまだ投稿がありません。
+              </Text>
+            </View>
+          }
+        />
+
+        <FloatingComposeButton />
+      </SafeAreaView>
+    </ColumnShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  listContent: {
+    paddingBottom: 96,
+  },
+  banner: {
+    height: 124,
+    padding: 12,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+  },
+  backendChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  backendChipText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  profileBody: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+  },
+  avatarRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginBottom: 8,
+  },
+  avatarOffset: {
+    marginTop: -38,
+  },
+  composeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  composeChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  displayName: {
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  handle: {
+    fontSize: 14,
+    marginTop: 1,
+  },
+  bio: {
+    marginTop: 10,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginTop: 12,
+  },
+  statText: {
+    fontSize: 13,
+  },
+  statNum: {
+    fontWeight: '700',
+  },
+  interestWrap: {
+    marginTop: 14,
+    gap: 6,
+  },
+  interestTitle: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  interestChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  interestChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  interestChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  tabRow: {
+    flexDirection: 'row',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tabBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: 10,
+  },
+  tabLabelWrap: {
+    alignItems: 'center',
+    paddingBottom: 12,
+    position: 'relative',
+  },
+  tabLabel: {
+    fontSize: 14,
+  },
+  tabIndicator: {
+    position: 'absolute',
+    bottom: 0,
+    height: 3,
+    width: '100%',
+    minWidth: 52,
+    borderRadius: 2,
+  },
+  emptyWrap: {
+    padding: 36,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+  },
+});

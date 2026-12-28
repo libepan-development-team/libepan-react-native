@@ -1,26 +1,49 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#0F1419',
+    textSecondary: '#536471',
+    textTertiary: '#6E767D',
+    background: '#FFFFFF',
+    backgroundElement: '#F7F9F9',
+    backgroundSelected: '#EFF3F4',
+    border: '#EFF3F4',
+    borderStrong: '#CFD9DE',
+    accent: '#1D9BF0',
+    accentSoft: 'rgba(29, 155, 240, 0.12)',
+    like: '#F91880',
+    likeSoft: 'rgba(249, 24, 128, 0.12)',
+    repost: '#00BA7C',
+    repostSoft: 'rgba(0, 186, 124, 0.12)',
+    warning: '#F59E0B',
+    headerBg: 'rgba(255, 255, 255, 0.92)',
+    inverseBg: '#0F1419',
+    inverseText: '#FFFFFF',
+    overlay: 'rgba(15, 20, 25, 0.48)',
   },
   dark: {
-    text: '#ffffff',
+    text: '#E7E9EA',
+    textSecondary: '#71767B',
+    textTertiary: '#5C6166',
     background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    backgroundElement: '#16181C',
+    backgroundSelected: '#202327',
+    border: '#2F3336',
+    borderStrong: '#3E4144',
+    accent: '#1D9BF0',
+    accentSoft: 'rgba(29, 155, 240, 0.16)',
+    like: '#F91880',
+    likeSoft: 'rgba(249, 24, 128, 0.16)',
+    repost: '#00BA7C',
+    repostSoft: 'rgba(0, 186, 124, 0.16)',
+    warning: '#FBBF24',
+    headerBg: 'rgba(0, 0, 0, 0.88)',
+    inverseBg: '#EFF3F4',
+    inverseText: '#0F1419',
+    overlay: 'rgba(91, 112, 131, 0.4)',
   },
 } as const;
 
@@ -28,13 +51,9 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
@@ -61,5 +80,6 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+export const BottomTabInset = Platform.select({ ios: 50, android: 64, web: 0 }) ?? 0;
 export const MaxContentWidth = 800;
+export const TimelineMaxWidth = 620;

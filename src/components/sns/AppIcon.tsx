@@ -1,0 +1,86 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { ColorValue, StyleProp, ViewStyle } from 'react-native';
+
+export type AppIconName =
+  | 'home'
+  | 'homeFilled'
+  | 'search'
+  | 'notifications'
+  | 'notificationsFilled'
+  | 'person'
+  | 'personFilled'
+  | 'reply'
+  | 'repost'
+  | 'like'
+  | 'likeFilled'
+  | 'bookmark'
+  | 'bookmarkFilled'
+  | 'share'
+  | 'views'
+  | 'tune'
+  | 'add'
+  | 'close'
+  | 'back'
+  | 'verified'
+  | 'trending'
+  | 'sparkles'
+  | 'clock'
+  | 'edit'
+  | 'check'
+  | 'send'
+  | 'personAdd'
+  | 'mention'
+  | 'tag'
+  | 'refresh'
+  | 'minus'
+  | 'reset'
+  | 'database'
+  | 'layers';
+
+const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
+  home: { ios: 'house', android: 'home', web: 'home' },
+  homeFilled: { ios: 'house.fill', android: 'home', web: 'home' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  notifications: { ios: 'bell', android: 'notifications', web: 'notifications' },
+  notificationsFilled: { ios: 'bell.fill', android: 'notifications', web: 'notifications' },
+  person: { ios: 'person', android: 'person', web: 'person' },
+  personFilled: { ios: 'person.fill', android: 'person', web: 'person' },
+  reply: { ios: 'bubble.left', android: 'chat_bubble_outline', web: 'chat_bubble_outline' },
+  repost: { ios: 'arrow.2.squarepath', android: 'repeat', web: 'repeat' },
+  like: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' },
+  likeFilled: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
+  bookmark: { ios: 'bookmark', android: 'bookmark_border', web: 'bookmark_border' },
+  bookmarkFilled: { ios: 'bookmark.fill', android: 'bookmark', web: 'bookmark' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  views: { ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' },
+  tune: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
+  add: { ios: 'plus', android: 'add', web: 'add' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
+  back: { ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' },
+  verified: { ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' },
+  trending: { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' },
+  sparkles: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
+  clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
+  edit: { ios: 'square.and.pencil', android: 'edit', web: 'edit' },
+  check: { ios: 'checkmark', android: 'check', web: 'check' },
+  send: { ios: 'paperplane.fill', android: 'send', web: 'send' },
+  personAdd: { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' },
+  mention: { ios: 'at', android: 'alternate_email', web: 'alternate_email' },
+  tag: { ios: 'number', android: 'tag', web: 'tag' },
+  refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
+  minus: { ios: 'minus', android: 'remove', web: 'remove' },
+  reset: { ios: 'arrow.counterclockwise', android: 'restart_alt', web: 'restart_alt' },
+  database: { ios: 'externaldrive', android: 'storage', web: 'storage' },
+  layers: { ios: 'square.stack.3d.up', android: 'layers', web: 'layers' },
+};
+
+export interface AppIconProps {
+  name: AppIconName;
+  size?: number;
+  color: ColorValue;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function AppIcon({ name, size = 20, color, style }: AppIconProps) {
+  return <SymbolView name={ICON_MAP[name]} size={size} tintColor={color} style={style} />;
+}

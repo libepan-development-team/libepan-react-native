@@ -1,0 +1,483 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import {
+  RANKING_PRESETS,
+  rankTimeline,
+  updateAffinityWeights,
+} from '@/services/algorithm';
+import { getRepositories } from '@/services/repositories';
+import type {
+  AlgorithmWeights,
+  CreatePostInput,
+  FeedMode,
+  NotificationItem,
+  Post,
+  RankedPost,
+  RankingPresetId,
+  TrendTopic,
+  UserProfile,
+} from '@/types/sns';
+
+interface FeedContextValue {
+  dataSourceMode: 'mock' | 'supabase';
+  isLoading: boolean;
+  isRefreshing: boolean;
+  currentUser: UserProfile | null;
+  suggestedUsers: UserProfile[];
+  trends: TrendTopic[];
+  notifications: NotificationItem[];
+  unreadNotificationsCount: number;
+  allPosts: Post[];
+  feedMode: FeedMode;
+  setFeedMode: (mode: FeedMode) => void;
+  presetId: RankingPresetId;
+  selectPreset: (presetId: RankingPresetId) => void;
+  weights: AlgorithmWeights;
+  updateWeight: <K extends keyof AlgorithmWeights>(key: K, value: AlgorithmWeights[K]) => void;
+  resetWeights: () => void;
+  showAlgorithmDebug: boolean;
+  setShowAlgorithmDebug: (visible: boolean) => void;
+  rankedFeed: RankedPost[];
+  forYouFeed: RankedPost[];
+  followingFeed: RankedPost[];
+  followingIds: ReadonlySet<string>;
+  interestWeights: Readonly<Record<string, number>>;
+  authorAffinity: Readonly<Record<string, number>>;
+  refresh: () => Promise<void>;
+  createPost: (input: CreatePostInput) => Promise<Post | null>;
+  toggleLike: (postId: string) => Promise<void>;
+  toggleRepost: (postId: string) => Promise<void>;
+  toggleBookmark: (postId: string) => Promise<void>;
+  toggleFollow: (targetUserId: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  getRepliesForPost: (postId: string) => Post[];
+  getPostById: (postId: string) => Post | null;
+  searchPosts: (query: string) => Post[];
+}
+
+const FeedContext = createContext<FeedContextValue | null>(null);
+
+const INITIAL_AUTHOR_AFFINITY: Record<string, number> = {
+  user_aoi: 0.35,
+  user_ren: 0.45,
+};
+
+export function FeedProvider({ children }: { children: ReactNode }) {
+  const repos = useMemo(() => getRepositories(), []);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
+  const [trends, setTrends] = useState<TrendTopic[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  const [feedMode, setFeedMode] = useState<FeedMode>('for_you');
+  const [presetId, setPresetId] = useState<RankingPresetId>('balanced');
+  const [weights, setWeights] = useState<AlgorithmWeights>(RANKING_PRESETS.balanced.weights);
+  const [showAlgorithmDebug, setShowAlgorithmDebug] = useState(false);
+  const [rankSnapshotMs, setRankSnapshotMs] = useState(() => Date.now());
+
+  const [interestWeights, setInterestWeights] = useState<Record<string, number>>({});
+  const [authorAffinity, setAuthorAffinity] = useState<Record<string, number>>(
+    INITIAL_AUTHOR_AFFINITY
+  );
+
+  const fetchSnapshot = useCallback(async () => {
+    const me = await repos.profiles.getCurrentUser();
+    const [candidates, users, trendList, notifList] = await Promise.all([
+      repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
+      repos.profiles.getSuggestedUsers(me.id),
+      repos.discovery.getTrends(),
+      repos.notifications.getNotifications(me.id),
+    ]);
+    return { me, candidates, users, trendList, notifList };
+  }, [repos]);
+
+  const applySnapshot = useCallback(
+    (snapshot: Awaited<ReturnType<typeof fetchSnapshot>>) => {
+      setCurrentUser(snapshot.me);
+      setAllPosts(snapshot.candidates);
+      setSuggestedUsers(snapshot.users);
+      setTrends(snapshot.trendList);
+      setNotifications(snapshot.notifList);
+      setRankSnapshotMs(Date.now());
+
+      setInterestWeights((prev) => {
+        if (Object.keys(prev).length > 0) return prev;
+        const seeded: Record<string, number> = {};
+        for (const topic of snapshot.me.interests) {
+          seeded[topic.toLowerCase()] = 0.75;
+        }
+        return seeded;
+      });
+    },
+    []
+  );
+
+  const loadData = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setIsRefreshing(true);
+      }
+      try {
+        const snapshot = await fetchSnapshot();
+        applySnapshot(snapshot);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [applySnapshot, fetchSnapshot]
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetchSnapshot()
+      .then((snapshot) => {
+        if (active) applySnapshot(snapshot);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applySnapshot, fetchSnapshot]);
+
+  const followingIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const user of suggestedUsers) {
+      if (user.isFollowing) {
+        set.add(user.id);
+      }
+    }
+    return set;
+  }, [suggestedUsers]);
+
+  const signalContext = useMemo(
+    () => ({
+      currentUserId: currentUser?.id ?? 'user_me',
+      followingIds,
+      interestWeights,
+      authorAffinity,
+      nowMs: rankSnapshotMs,
+    }),
+    [currentUser?.id, followingIds, interestWeights, authorAffinity, rankSnapshotMs]
+  );
+
+  const forYouFeed = useMemo(
+    () => rankTimeline(allPosts, 'for_you', signalContext, weights),
+    [allPosts, signalContext, weights]
+  );
+
+  const followingFeed = useMemo(
+    () => rankTimeline(allPosts, 'following', signalContext, weights),
+    [allPosts, signalContext, weights]
+  );
+
+  const rankedFeed = feedMode === 'for_you' ? forYouFeed : followingFeed;
+
+  const selectPreset = useCallback((nextPresetId: RankingPresetId) => {
+    setPresetId(nextPresetId);
+    setWeights({ ...RANKING_PRESETS[nextPresetId].weights });
+    setRankSnapshotMs(Date.now());
+  }, []);
+
+  const updateWeight = useCallback(
+    <K extends keyof AlgorithmWeights>(key: K, value: AlgorithmWeights[K]) => {
+      setWeights((prev) => ({ ...prev, [key]: value }));
+    },
+    []
+  );
+
+  const resetWeights = useCallback(() => {
+    setPresetId('balanced');
+    setWeights({ ...RANKING_PRESETS.balanced.weights });
+    setRankSnapshotMs(Date.now());
+  }, []);
+
+  const syncAfterMutation = useCallback(async () => {
+    if (!currentUser) return;
+    const [candidates, users, me] = await Promise.all([
+      repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: currentUser.id }),
+      repos.profiles.getSuggestedUsers(currentUser.id),
+      repos.profiles.getCurrentUser(),
+    ]);
+    setAllPosts(candidates);
+    setSuggestedUsers(users);
+    setCurrentUser(me);
+  }, [currentUser, repos]);
+
+  const createPost = useCallback(
+    async (input: CreatePostInput): Promise<Post | null> => {
+      if (!currentUser || !input.content.trim()) return null;
+      const created = await repos.feed.createPost(currentUser.id, input);
+      if (input.replyToPostId) {
+        const target = allPosts.find((p) => p.id === input.replyToPostId);
+        if (target) {
+          const next = updateAffinityWeights(
+            authorAffinity,
+            interestWeights,
+            target.authorId,
+            target.topics,
+            'reply',
+            1
+          );
+          setAuthorAffinity(next.authorAffinity);
+          setInterestWeights(next.interestWeights);
+          void repos.feed.recordEngagement({
+            postId: target.id,
+            authorId: target.authorId,
+            type: 'reply',
+            topics: target.topics,
+          });
+        }
+      }
+      await syncAfterMutation();
+      setRankSnapshotMs(Date.now());
+      return created;
+    },
+    [allPosts, authorAffinity, currentUser, interestWeights, repos, syncAfterMutation]
+  );
+
+  const toggleLike = useCallback(
+    async (postId: string) => {
+      if (!currentUser) return;
+      const post = allPosts.find((p) => p.id === postId);
+      const result = await repos.feed.toggleLike(postId, currentUser.id);
+      if (post) {
+        const next = updateAffinityWeights(
+          authorAffinity,
+          interestWeights,
+          post.authorId,
+          post.topics,
+          'like',
+          result.active ? 1 : -1
+        );
+        setAuthorAffinity(next.authorAffinity);
+        setInterestWeights(next.interestWeights);
+        void repos.feed.recordEngagement({
+          postId,
+          authorId: post.authorId,
+          type: 'like',
+          topics: post.topics,
+        });
+      }
+      await syncAfterMutation();
+    },
+    [allPosts, authorAffinity, currentUser, interestWeights, repos, syncAfterMutation]
+  );
+
+  const toggleRepost = useCallback(
+    async (postId: string) => {
+      if (!currentUser) return;
+      const post = allPosts.find((p) => p.id === postId);
+      const result = await repos.feed.toggleRepost(postId, currentUser.id);
+      if (post) {
+        const next = updateAffinityWeights(
+          authorAffinity,
+          interestWeights,
+          post.authorId,
+          post.topics,
+          'repost',
+          result.active ? 1 : -1
+        );
+        setAuthorAffinity(next.authorAffinity);
+        setInterestWeights(next.interestWeights);
+      }
+      await syncAfterMutation();
+    },
+    [allPosts, authorAffinity, currentUser, interestWeights, repos, syncAfterMutation]
+  );
+
+  const toggleBookmark = useCallback(
+    async (postId: string) => {
+      if (!currentUser) return;
+      const post = allPosts.find((p) => p.id === postId);
+      const result = await repos.feed.toggleBookmark(postId, currentUser.id);
+      if (post) {
+        const next = updateAffinityWeights(
+          authorAffinity,
+          interestWeights,
+          post.authorId,
+          post.topics,
+          'bookmark',
+          result.active ? 1 : -1
+        );
+        setAuthorAffinity(next.authorAffinity);
+        setInterestWeights(next.interestWeights);
+      }
+      await syncAfterMutation();
+    },
+    [allPosts, authorAffinity, currentUser, interestWeights, repos, syncAfterMutation]
+  );
+
+  const toggleFollow = useCallback(
+    async (targetUserId: string) => {
+      if (!currentUser || targetUserId === currentUser.id) return;
+      const target = suggestedUsers.find((u) => u.id === targetUserId);
+      const result = await repos.profiles.toggleFollow(currentUser.id, targetUserId);
+      if (target) {
+        const next = updateAffinityWeights(
+          authorAffinity,
+          interestWeights,
+          target.id,
+          target.interests,
+          'follow',
+          result.active ? 1 : -1
+        );
+        setAuthorAffinity(next.authorAffinity);
+        setInterestWeights(next.interestWeights);
+      }
+      await syncAfterMutation();
+      setRankSnapshotMs(Date.now());
+    },
+    [authorAffinity, currentUser, interestWeights, repos, suggestedUsers, syncAfterMutation]
+  );
+
+  const markAllNotificationsRead = useCallback(async () => {
+    if (!currentUser) return;
+    await repos.notifications.markAllRead(currentUser.id);
+    const updated = await repos.notifications.getNotifications(currentUser.id);
+    setNotifications(updated);
+  }, [currentUser, repos]);
+
+  const getRepliesForPost = useCallback(
+    (postId: string) =>
+      allPosts
+        .filter((p) => p.replyToPostId === postId)
+        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
+    [allPosts]
+  );
+
+  const getPostById = useCallback(
+    (postId: string) => allPosts.find((p) => p.id === postId) ?? null,
+    [allPosts]
+  );
+
+  const searchPosts = useCallback(
+    (query: string) => {
+      const normalized = query.trim().toLowerCase();
+      if (!normalized) {
+        return allPosts
+          .filter((p) => !p.replyToPostId)
+          .sort((a, b) => b.stats.likes - a.stats.likes);
+      }
+      return allPosts
+        .filter((p) => {
+          const text = [
+            p.content,
+            p.author.displayName,
+            p.author.handle,
+            ...p.hashtags,
+            ...p.topics,
+          ]
+            .join(' ')
+            .toLowerCase();
+          return text.includes(normalized);
+        })
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    },
+    [allPosts]
+  );
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  const refresh = useCallback(() => loadData(true), [loadData]);
+
+  const value = useMemo<FeedContextValue>(
+    () => ({
+      dataSourceMode: repos.mode,
+      isLoading,
+      isRefreshing,
+      currentUser,
+      suggestedUsers,
+      trends,
+      notifications,
+      unreadNotificationsCount,
+      allPosts,
+      feedMode,
+      setFeedMode,
+      presetId,
+      selectPreset,
+      weights,
+      updateWeight,
+      resetWeights,
+      showAlgorithmDebug,
+      setShowAlgorithmDebug,
+      rankedFeed,
+      forYouFeed,
+      followingFeed,
+      followingIds,
+      interestWeights,
+      authorAffinity,
+      refresh,
+      createPost,
+      toggleLike,
+      toggleRepost,
+      toggleBookmark,
+      toggleFollow,
+      markAllNotificationsRead,
+      getRepliesForPost,
+      getPostById,
+      searchPosts,
+    }),
+    [
+      repos.mode,
+      isLoading,
+      isRefreshing,
+      currentUser,
+      suggestedUsers,
+      trends,
+      notifications,
+      unreadNotificationsCount,
+      allPosts,
+      feedMode,
+      presetId,
+      selectPreset,
+      weights,
+      updateWeight,
+      resetWeights,
+      showAlgorithmDebug,
+      rankedFeed,
+      forYouFeed,
+      followingFeed,
+      followingIds,
+      interestWeights,
+      authorAffinity,
+      refresh,
+      createPost,
+      toggleLike,
+      toggleRepost,
+      toggleBookmark,
+      toggleFollow,
+      markAllNotificationsRead,
+      getRepliesForPost,
+      getPostById,
+      searchPosts,
+    ]
+  );
+
+  return <FeedContext.Provider value={value}>{children}</FeedContext.Provider>;
+}
+
+export function useFeed(): FeedContextValue {
+  const ctx = useContext(FeedContext);
+  if (!ctx) {
+    throw new Error('useFeed must be used within a FeedProvider');
+  }
+  return ctx;
+}

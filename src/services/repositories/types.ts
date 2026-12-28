@@ -1,0 +1,60 @@
+import type {
+  CreatePostInput,
+  EngagementEvent,
+  FeedMode,
+  NotificationItem,
+  Post,
+  TrendTopic,
+  UserProfile,
+} from '@/types/sns';
+
+export interface FeedQueryOptions {
+  mode: FeedMode;
+  viewerId: string;
+  limit?: number;
+  cursor?: string | null;
+}
+
+export interface ToggleResult {
+  active: boolean;
+  count: number;
+}
+
+export interface FeedRepository {
+  getCandidatePosts(options: FeedQueryOptions): Promise<Post[]>;
+  getPostById(postId: string): Promise<Post | null>;
+  getReplies(postId: string): Promise<Post[]>;
+  getPostsByAuthor(authorId: string): Promise<Post[]>;
+  getLikedPostsByUser(userId: string): Promise<Post[]>;
+  createPost(authorId: string, input: CreatePostInput): Promise<Post>;
+  toggleLike(postId: string, userId: string): Promise<ToggleResult>;
+  toggleRepost(postId: string, userId: string): Promise<ToggleResult>;
+  toggleBookmark(postId: string, userId: string): Promise<ToggleResult>;
+  searchPosts(query: string): Promise<Post[]>;
+  recordEngagement(event: Omit<EngagementEvent, 'id' | 'timestamp'>): Promise<void>;
+}
+
+export interface ProfileRepository {
+  getCurrentUser(): Promise<UserProfile>;
+  getProfileById(userId: string): Promise<UserProfile | null>;
+  getSuggestedUsers(viewerId: string): Promise<UserProfile[]>;
+  toggleFollow(viewerId: string, targetUserId: string): Promise<ToggleResult>;
+  searchUsers(query: string): Promise<UserProfile[]>;
+}
+
+export interface NotificationRepository {
+  getNotifications(userId: string): Promise<NotificationItem[]>;
+  markAllRead(userId: string): Promise<void>;
+}
+
+export interface DiscoveryRepository {
+  getTrends(): Promise<TrendTopic[]>;
+}
+
+export interface DataRepositories {
+  mode: 'mock' | 'supabase';
+  feed: FeedRepository;
+  profiles: ProfileRepository;
+  notifications: NotificationRepository;
+  discovery: DiscoveryRepository;
+}

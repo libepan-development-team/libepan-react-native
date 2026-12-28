@@ -1,0 +1,200 @@
+import type {
+  NotificationItem,
+  NotificationType,
+  Post,
+  PostMedia,
+  UserProfile,
+} from '@/types/sns';
+
+import type { DataRepositories } from './types';
+
+/**
+ * Minimal structural subset of @supabase/supabase-js client.
+ * Allows compiling and evolving the Supabase adapter without installing the SDK yet.
+ */
+export interface SupabaseQueryResult<T> {
+  data: T | null;
+  error: { message: string } | null;
+}
+
+export interface SupabaseClientLike {
+  from: (table: string) => unknown;
+  auth: {
+    getUser: () => Promise<{ data: { user: { id: string } | null }; error: unknown }>;
+  };
+}
+
+/** Row shapes matching `src/services/supabase/schema.sql`. */
+export interface ProfileRow {
+  id: string;
+  handle: string;
+  display_name: string;
+  bio: string;
+  avatar_color: string;
+  avatar_url: string | null;
+  banner_color: string;
+  verified: boolean;
+  followers_count: number;
+  following_count: number;
+  posts_count: number;
+  interests: string[];
+  created_at: string;
+}
+
+export interface PostMediaRow {
+  id: string;
+  accent_start: string;
+  accent_end: string;
+  caption: string;
+  aspect_ratio: number;
+  alt_text: string;
+  url: string | null;
+}
+
+export interface PostRow {
+  id: string;
+  author_id: string;
+  author: ProfileRow;
+  content: string;
+  reply_to_post_id: string | null;
+  repost_of_post_id: string | null;
+  media: PostMediaRow[] | null;
+  hashtags: string[] | null;
+  mentions: string[] | null;
+  topics: string[] | null;
+  language: string;
+  replies_count: number;
+  reposts_count: number;
+  likes_count: number;
+  bookmarks_count: number;
+  views_count: number;
+  created_at: string;
+  viewer_liked?: boolean;
+  viewer_reposted?: boolean;
+  viewer_bookmarked?: boolean;
+}
+
+export interface NotificationRow {
+  id: string;
+  type: NotificationType;
+  actor: ProfileRow;
+  post: PostRow | null;
+  read: boolean;
+  created_at: string;
+}
+
+export function mapProfileRow(row: ProfileRow, isFollowing = false): UserProfile {
+  return {
+    id: row.id,
+    handle: row.handle,
+    displayName: row.display_name,
+    bio: row.bio,
+    avatarColor: row.avatar_color,
+    avatarUrl: row.avatar_url ?? undefined,
+    bannerColor: row.banner_color,
+    verified: row.verified,
+    followersCount: row.followers_count,
+    followingCount: row.following_count,
+    postsCount: row.posts_count,
+    joinedAt: row.created_at,
+    isFollowing,
+    interests: row.interests ?? [],
+  };
+}
+
+export function mapPostMediaRow(row: PostMediaRow): PostMedia {
+  return {
+    id: row.id,
+    type: 'image',
+    url: row.url ?? undefined,
+    accentColors: [row.accent_start, row.accent_end],
+    caption: row.caption,
+    aspectRatio: row.aspect_ratio,
+    altText: row.alt_text,
+  };
+}
+
+export function mapPostRow(row: PostRow, isFollowingAuthor = false): Post {
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    author: mapProfileRow(row.author, isFollowingAuthor),
+    content: row.content,
+    createdAt: row.created_at,
+    replyToPostId: row.reply_to_post_id ?? undefined,
+    repostOfPostId: row.repost_of_post_id ?? undefined,
+    media: (row.media ?? []).map(mapPostMediaRow),
+    hashtags: row.hashtags ?? [],
+    mentions: row.mentions ?? [],
+    topics: row.topics ?? [],
+    language: row.language,
+    stats: {
+      replies: row.replies_count,
+      reposts: row.reposts_count,
+      likes: row.likes_count,
+      bookmarks: row.bookmarks_count,
+      views: row.views_count,
+    },
+    viewerState: {
+      liked: Boolean(row.viewer_liked),
+      reposted: Boolean(row.viewer_reposted),
+      bookmarked: Boolean(row.viewer_bookmarked),
+    },
+  };
+}
+
+export function mapNotificationRow(row: NotificationRow): NotificationItem {
+  return {
+    id: row.id,
+    type: row.type,
+    actor: mapProfileRow(row.actor),
+    post: row.post ? mapPostRow(row.post) : undefined,
+    createdAt: row.created_at,
+    read: row.read,
+  };
+}
+
+function notConfigured(method: string): never {
+  throw new Error(
+    `Supabase repository method "${method}" is not wired yet. ` +
+      'Install @supabase/supabase-js, apply src/services/supabase/schema.sql, ' +
+      'and bind your client inside createSupabaseRepositories().'
+  );
+}
+
+/**
+ * Placeholder adapter for future Supabase integration.
+ * Replace each method with `supabase.from(...).select/insert/delete` calls using the mappers above.
+ */
+export function createSupabaseRepositories(_client: SupabaseClientLike | null): DataRepositories {
+  return {
+    mode: 'supabase',
+    feed: {
+      getCandidatePosts: async () => notConfigured('feed.getCandidatePosts'),
+      getPostById: async () => notConfigured('feed.getPostById'),
+      getReplies: async () => notConfigured('feed.getReplies'),
+      getPostsByAuthor: async () => notConfigured('feed.getPostsByAuthor'),
+      getLikedPostsByUser: async () => notConfigured('feed.getLikedPostsByUser'),
+      createPost: async () => notConfigured('feed.createPost'),
+      toggleLike: async () => notConfigured('feed.toggleLike'),
+      toggleRepost: async () => notConfigured('feed.toggleRepost'),
+      toggleBookmark: async () => notConfigured('feed.toggleBookmark'),
+      searchPosts: async () => notConfigured('feed.searchPosts'),
+      recordEngagement: async () => notConfigured('feed.recordEngagement'),
+    },
+    profiles: {
+      getCurrentUser: async () => notConfigured('profiles.getCurrentUser'),
+      getProfileById: async () => notConfigured('profiles.getProfileById'),
+      getSuggestedUsers: async () => notConfigured('profiles.getSuggestedUsers'),
+      toggleFollow: async () => notConfigured('profiles.toggleFollow'),
+      searchUsers: async () => notConfigured('profiles.searchUsers'),
+    },
+    notifications: {
+      getNotifications: async () => notConfigured('notifications.getNotifications'),
+      markAllRead: async () => notConfigured('notifications.markAllRead'),
+    },
+    discovery: {
+      getTrends: async () => notConfigured('discovery.getTrends'),
+    },
+  };
+}

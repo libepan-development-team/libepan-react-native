@@ -1,0 +1,259 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppIcon } from '@/components/sns/AppIcon';
+import { ColumnShell } from '@/components/sns/ColumnShell';
+import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
+import { PostCard } from '@/components/sns/PostCard';
+import { UserRow } from '@/components/sns/UserRow';
+import { useFeed } from '@/context/FeedContext';
+import { useTheme } from '@/hooks/use-theme';
+import { formatCount } from '@/utils/format';
+
+export default function ExploreScreen() {
+  const theme = useTheme();
+  const params = useLocalSearchParams<{ q?: string }>();
+  const {
+    trends,
+    suggestedUsers,
+    searchPosts,
+    toggleFollow,
+    toggleLike,
+    toggleRepost,
+    toggleBookmark,
+  } = useFeed();
+
+  const paramQ = typeof params.q === 'string' ? params.q : '';
+  const [lastParamQ, setLastParamQ] = useState(paramQ);
+  const [query, setQuery] = useState(paramQ);
+
+  if (paramQ !== lastParamQ) {
+    setLastParamQ(paramQ);
+    if (paramQ.length > 0) {
+      setQuery(paramQ);
+    }
+  }
+
+  const isSearching = query.trim().length > 0;
+
+  const matchedUsers = useMemo(() => {
+    if (!isSearching) return suggestedUsers;
+    const normalized = query.trim().toLowerCase();
+    return suggestedUsers.filter((u) =>
+      `${u.displayName} ${u.handle} ${u.bio}`.toLowerCase().includes(normalized)
+    );
+  }, [isSearching, query, suggestedUsers]);
+
+  const matchedPosts = useMemo(() => searchPosts(query), [query, searchPosts]);
+
+  return (
+    <ColumnShell>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={[styles.searchHeader, { borderBottomColor: theme.border }]}>
+          <View style={[styles.searchBox, { backgroundColor: theme.backgroundElement }]}>
+            <AppIcon name="search" size={18} color={theme.textSecondary} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="投稿・#ハッシュタグ・ユーザーを検索"
+              placeholderTextColor={theme.textSecondary}
+              style={[styles.searchInput, { color: theme.text }]}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {isSearching && (
+              <Pressable onPress={() => setQuery('')} hitSlop={8}>
+                <AppIcon name="close" size={16} color={theme.textSecondary} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          {!isSearching ? (
+            <>
+              <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                <AppIcon name="trending" size={18} color={theme.accent} />
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>いま話題のトレンド</Text>
+              </View>
+
+              {trends.map((trend, index) => (
+                <Pressable
+                  key={trend.id}
+                  onPress={() => setQuery(trend.topic)}
+                  style={({ pressed }) => [
+                    styles.trendRow,
+                    {
+                      borderBottomColor: theme.border,
+                      backgroundColor: pressed ? theme.backgroundElement : theme.background,
+                    },
+                  ]}>
+                  <View style={styles.trendTextCol}>
+                    <Text style={[styles.trendCategory, { color: theme.textSecondary }]}>
+                      {index + 1} · {trend.category}
+                    </Text>
+                    <Text style={[styles.trendTopic, { color: theme.text }]}>{trend.topic}</Text>
+                    <Text style={[styles.trendCount, { color: theme.textSecondary }]}>
+                      {formatCount(trend.postCount)} 件の投稿
+                    </Text>
+                  </View>
+                  <View style={[styles.velocityPill, { backgroundColor: theme.accentSoft }]}>
+                    <Text style={[styles.velocityText, { color: theme.accent }]}>
+                      +{trend.velocityScore}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+
+              <View
+                style={[
+                  styles.sectionHeader,
+                  styles.spacedSection,
+                  { borderBottomColor: theme.border, borderTopColor: theme.border },
+                ]}>
+                <AppIcon name="personAdd" size={18} color={theme.accent} />
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>おすすめユーザー</Text>
+              </View>
+
+              {suggestedUsers.map((user) => (
+                <UserRow key={user.id} user={user} onToggleFollow={toggleFollow} />
+              ))}
+            </>
+          ) : (
+            <>
+              {matchedUsers.length > 0 && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>ユーザー</Text>
+                  </View>
+                  {matchedUsers.map((user) => (
+                    <UserRow key={user.id} user={user} onToggleFollow={toggleFollow} />
+                  ))}
+                </>
+              )}
+
+              <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                  「{query}」の投稿（{matchedPosts.length}件）
+                </Text>
+              </View>
+
+              {matchedPosts.length === 0 ? (
+                <View style={styles.emptyWrap}>
+                  <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                    該当する投稿が見つかりませんでした。
+                  </Text>
+                </View>
+              ) : (
+                matchedPosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    onLike={toggleLike}
+                    onRepost={toggleRepost}
+                    onBookmark={toggleBookmark}
+                    onPressTag={(tag) => setQuery(tag)}
+                  />
+                ))
+              )}
+            </>
+          )}
+        </ScrollView>
+
+        <FloatingComposeButton />
+      </SafeAreaView>
+    </ColumnShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  searchHeader: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 999,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 0,
+  },
+  scrollContent: {
+    paddingBottom: 96,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  spacedSection: {
+    marginTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  trendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  trendTextCol: {
+    gap: 2,
+    flex: 1,
+  },
+  trendCategory: {
+    fontSize: 12,
+  },
+  trendTopic: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  trendCount: {
+    fontSize: 12,
+  },
+  velocityPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  velocityText: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  emptyWrap: {
+    padding: 36,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+  },
+});
