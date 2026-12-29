@@ -1,6 +1,48 @@
 export type FeedMode = 'for_you' | 'following';
 
+export type HomeTab = FeedMode | 'articles';
+
 export type RankingPresetId = 'balanced' | 'latest' | 'trending' | 'discovery';
+
+export type ArticleStatus = 'draft' | 'published';
+
+export interface ArticleCoverTheme {
+  id: string;
+  label: string;
+  colors: [string, string];
+}
+
+export interface Article {
+  id: string;
+  authorId: string;
+  author: UserProfile;
+  title: string;
+  subtitle: string;
+  /** Markdown-lite body supporting headings, quotes, lists, code blocks, and dividers. */
+  body: string;
+  coverColors: [string, string];
+  coverImageUrl?: string;
+  tags: string[];
+  readingMinutes: number;
+  status: ArticleStatus;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string;
+  stats: PostStats;
+  viewerState: PostViewerState;
+}
+
+export interface SaveArticleInput {
+  id?: string;
+  title: string;
+  subtitle: string;
+  body: string;
+  coverColors: [string, string];
+  tags: string[];
+  status: ArticleStatus;
+  /** When publishing, optionally share an embedded preview post to the timeline. */
+  shareToTimeline?: boolean;
+}
 
 export interface UserProfile {
   id: string;
@@ -54,6 +96,8 @@ export interface Post {
   replyToPostId?: string;
   repostOfPostId?: string;
   repostedBy?: UserProfile;
+  articleId?: string;
+  article?: Article;
   media: PostMedia[];
   hashtags: string[];
   mentions: string[];
@@ -96,6 +140,7 @@ export interface EngagementEvent {
 export interface CreatePostInput {
   content: string;
   replyToPostId?: string;
+  articleId?: string;
   topics?: string[];
   media?: PostMedia[];
 }
@@ -138,6 +183,7 @@ export type RankReasonCode =
   | 'high_conversation'
   | 'interest_match'
   | 'media'
+  | 'article'
   | 'self';
 
 export interface RankedPost {

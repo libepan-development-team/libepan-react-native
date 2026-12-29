@@ -137,15 +137,18 @@ function buildReasons(
     return reasons;
   }
 
-  if (context.followingIds.has(post.authorId)) {
+  if (post.article) {
+    reasons.push('article');
+  }
+  if (context.followingIds.has(post.authorId) && reasons.length < 2) {
     reasons.push('following');
   }
-  if (post.stats.replies >= 18) {
+  if (post.stats.replies >= 18 && reasons.length < 2) {
     reasons.push('high_conversation');
-  } else if (breakdown.engagement >= 1.55) {
+  } else if (breakdown.engagement >= 1.55 && reasons.length < 2) {
     reasons.push('trending');
   }
-  if (breakdown.topicMatch >= 0.45) {
+  if (breakdown.topicMatch >= 0.45 && reasons.length < 2) {
     reasons.push('interest_match');
   }
   if (decay >= 0.78 && reasons.length < 2) {
@@ -169,10 +172,14 @@ export function scorePost(
 ): RankedPost {
   const nowMs = context.nowMs ?? Date.now();
   const baseEngagement = computeEngagementScore(post);
-  const decay = computeRecencyDecay(post.createdAt, nowMs, weights.halfLifeHours);
+  // Long-form articles age more slowly than short status posts.
+  const effectiveHalfLife = post.article
+    ? weights.halfLifeHours * 1.6
+    : weights.halfLifeHours;
+  const decay = computeRecencyDecay(post.createdAt, nowMs, effectiveHalfLife);
   const baseAffinity = computeAffinityScore(post, context);
   const baseTopic = computeTopicScore(post, context.interestWeights);
-  const baseMedia = post.media.length > 0 ? 1 : 0;
+  const baseMedia = post.article ? 1.2 : post.media.length > 0 ? 1 : 0;
 
   const engagement = baseEngagement * weights.engagement;
   const recency = decay * weights.recency;

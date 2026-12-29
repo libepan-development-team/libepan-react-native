@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { PostCard } from '@/components/sns/PostCard';
@@ -125,6 +126,8 @@ export default function PostDetailScreen() {
               </View>
 
               <RichPostText content={post.content} style={styles.contentText} />
+
+              {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
               <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
                 {formatFullDate(post.createdAt)} · {formatCount(post.stats.views)} 件の表示

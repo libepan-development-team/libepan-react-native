@@ -1,4 +1,11 @@
-import type { NotificationItem, Post, TrendTopic, UserProfile } from '@/types/sns';
+import type {
+  Article,
+  ArticleCoverTheme,
+  NotificationItem,
+  Post,
+  TrendTopic,
+  UserProfile,
+} from '@/types/sns';
 
 function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60 * 1000).toISOString();
@@ -405,3 +412,155 @@ export function buildInitialNotifications(posts: Post[]): NotificationItem[] {
     },
   ];
 }
+
+export const ARTICLE_COVER_THEMES: ArticleCoverTheme[] = [
+  { id: 'sky', label: 'スカイ', colors: ['#0C4A6E', '#1D9BF0'] },
+  { id: 'emerald', label: 'エメラルド', colors: ['#064E3B', '#10B981'] },
+  { id: 'violet', label: 'バイオレット', colors: ['#3B0764', '#8B5CF6'] },
+  { id: 'crimson', label: 'クリムゾン', colors: ['#4C0519', '#F43F5E'] },
+  { id: 'amber', label: 'アンバー', colors: ['#451A03', '#F59E0B'] },
+  { id: 'slate', label: 'スレート', colors: ['#0F172A', '#475569'] },
+];
+
+export const INITIAL_ARTICLES: Article[] = [
+  {
+    id: 'article_1',
+    authorId: 'user_ren',
+    author: requireUser('user_ren'),
+    title: 'X と Bluesky から学ぶ、個人開発 SNS のタイムライン設計入門',
+    subtitle: '単なる時系列でもいいね数順でもない、「読後感の良いフィード」を作るための重み設計と多様性ペナルティ。',
+    body: `# はじめに
+
+SNS を作るとき、最初の分岐点になるのがタイムラインの表示順です。時系列順は透明ですがフォロー数が増えると追いきれなくなり、逆に単純ないいね数順だと大きなアカウントのバズ投稿で画面が埋まってしまいます。
+
+この記事では、**Libepan** で採用している軽量かつ説明可能な多段ランキングパイプラインを解説します。
+
+## 1. 反応の種類ごとに重みを分ける
+
+同じ 1 アクションでも「会話や共有への熱量」は大きく異なります。
+
+- **返信 (4.6)**: 議論や関係性を生む最も強いシグナル
+- **リポスト (3.2)**: フォロワーへ推薦する強い共感
+- **ブックマーク (2.5)**: 後で読み返したい実用性・保存価値
+- **いいね (1.0)**: 最も気軽でベースラインになる反応
+
+> 合計スコアをそのまま使わず \`log1p\` で圧縮することで、フォロワー数 100 倍の差を健全な範囲に抑えられます。
+
+## 2. 時間減衰と長文記事の扱い
+
+ニュースや雑談は半減期 6〜12 時間程度で新陳代謝させると気持ちよく読めます。一方で**長文記事**は数日かけて発見される価値があるため、半減期を通常の \`1.6 倍\` に延ばしています。
+
+## 3. 著者ダイバーシティ再ランキング
+
+\`\`\`ts
+const diversityMultiplier =
+  seenCount === 0 ? 1.0 : Math.pow(weights.diversityPenalty, seenCount);
+\`\`\`
+
+同じ著者の投稿が 2 件目・3 件目と続くたびに係数を掛けることで、自然と多様な声が並ぶタイムラインに仕上がります。
+
+---
+
+今後は Supabase 接続時に \`user_interactions\` テーブルへログを集約し、パーソナライズをさらに強化していく予定です。`,
+    coverColors: ['#064E3B', '#10B981'],
+    tags: ['algorithm', 'ranking', 'architecture'],
+    readingMinutes: 3,
+    status: 'published',
+    createdAt: minutesAgo(38),
+    updatedAt: minutesAgo(38),
+    publishedAt: minutesAgo(38),
+    stats: { replies: 18, reposts: 92, likes: 428, bookmarks: 265, views: 15800 },
+    viewerState: { liked: false, reposted: false, bookmarked: true },
+  },
+  {
+    id: 'article_2',
+    authorId: 'user_aoi',
+    author: requireUser('user_aoi'),
+    title: 'iOS・Android・Web を 1 つのコードベースで美しく仕上げる設計メモ',
+    subtitle: 'Web はレスポンシブな左サイドバー、モバイルはネイティブタブバー。プラットフォームらしさを損なわない SNS UI。',
+    body: `# 「同じ見た目」より「同じ使い心地」
+
+クロスプラットフォーム開発でありがちな落とし穴は、Web の UI をそのままスマホへ持ち込んだり、逆にモバイルのボトムタブをデスクトップ Web に広げすぎてしまうことです。
+
+## プラットフォーム別の最適化ポイント
+
+- **iOS / Android**: \`NativeTabs\` で OS 標準のタブバー・SF Symbols / Material Symbols を使用
+- **Web（ワイド画面）**: X のような左サイドバーと中央 \`620px\` のタイムラインカラム
+- **ダークモード**: 完全黒 \`#000000\` と \`1px\` ヘアライン区切りで高い視認性を確保
+
+> 大事なのは見た目を無理に揃えることではなく、どの端末から開いても「自然に指が動く」体験にすることです。
+
+## 記事（ロングフォーム）を読む余白設計
+
+タイムラインでは情報密度が正義ですが、記事リーダーは**読みやすさ**が最優先。本文の行間はフォントサイズの \`1.75 倍\` 前後を取り、見出し・引用・コードブロックにしっかり余白を与えています。`,
+    coverColors: ['#0C4A6E', '#1D9BF0'],
+    tags: ['design', 'react-native', 'expo'],
+    readingMinutes: 2,
+    status: 'published',
+    createdAt: minutesAgo(125),
+    updatedAt: minutesAgo(125),
+    publishedAt: minutesAgo(125),
+    stats: { replies: 11, reposts: 64, likes: 312, bookmarks: 190, views: 11200 },
+    viewerState: { liked: true, reposted: false, bookmarked: false },
+  },
+  {
+    id: 'article_draft_1',
+    authorId: CURRENT_USER_ID,
+    author: requireUser(CURRENT_USER_ID),
+    title: 'Supabase 移行チェックリスト（下書き）',
+    subtitle: 'モックデータから実バックエンドへ切り替える際に確認したい RLS とインデックス設計。',
+    body: `# 移行ステップ
+
+- Supabase プロジェクトを作成する
+- \`src/services/supabase/schema.sql\` を SQL Editor で実行する
+- \`.env\` に \`EXPO_PUBLIC_SUPABASE_URL\` と anon key を設定する
+
+## 次に書くこと
+
+認証フロー（メールリンク / OAuth）とリアルタイム購読の組み込み方をまとめる。`,
+    coverColors: ['#3B0764', '#8B5CF6'],
+    tags: ['supabase', 'typescript'],
+    readingMinutes: 1,
+    status: 'draft',
+    createdAt: minutesAgo(50),
+    updatedAt: minutesAgo(15),
+    stats: { replies: 0, reposts: 0, likes: 0, bookmarks: 0, views: 0 },
+    viewerState: { liked: false, reposted: false, bookmarked: false },
+  },
+];
+
+// Inject embedded article preview posts into the initial timeline.
+INITIAL_POSTS.unshift(
+  {
+    id: 'post_article_1',
+    authorId: 'user_ren',
+    author: requireUser('user_ren'),
+    content:
+      '長文記事を公開しました！Libepan で実装したタイムラインランキングと多様性ペナルティの設計をまとめています。\n\n#algorithm #SNS設計',
+    createdAt: minutesAgo(38),
+    articleId: 'article_1',
+    media: [],
+    hashtags: ['#algorithm', '#SNS設計'],
+    mentions: [],
+    topics: ['algorithm', 'ranking', 'architecture'],
+    language: 'ja',
+    stats: { replies: 18, reposts: 92, likes: 428, bookmarks: 265, views: 15800 },
+    viewerState: { liked: false, reposted: false, bookmarked: true },
+  },
+  {
+    id: 'post_article_2',
+    authorId: 'user_aoi',
+    author: requireUser('user_aoi'),
+    content:
+      'NativeTabs とレスポンシブ Web を両立させた UI 設計メモを記事にしました。 #design #ReactNative #Expo',
+    createdAt: minutesAgo(125),
+    articleId: 'article_2',
+    media: [],
+    hashtags: ['#design', '#ReactNative', '#Expo'],
+    mentions: [],
+    topics: ['design', 'react-native', 'expo'],
+    language: 'ja',
+    stats: { replies: 11, reposts: 64, likes: 312, bookmarks: 190, views: 11200 },
+    viewerState: { liked: true, reposted: false, bookmarked: false },
+  }
+);

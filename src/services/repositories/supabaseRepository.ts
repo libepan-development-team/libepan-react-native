@@ -1,4 +1,6 @@
 import type {
+  Article,
+  ArticleStatus,
   NotificationItem,
   NotificationType,
   Post,
@@ -182,6 +184,17 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
       searchPosts: async () => notConfigured('feed.searchPosts'),
       recordEngagement: async () => notConfigured('feed.recordEngagement'),
     },
+    articles: {
+      getPublishedArticles: async () => notConfigured('articles.getPublishedArticles'),
+      getArticlesByAuthor: async () => notConfigured('articles.getArticlesByAuthor'),
+      getArticleById: async () => notConfigured('articles.getArticleById'),
+      saveArticle: async () => notConfigured('articles.saveArticle'),
+      deleteArticle: async () => notConfigured('articles.deleteArticle'),
+      toggleLike: async () => notConfigured('articles.toggleLike'),
+      toggleRepost: async () => notConfigured('articles.toggleRepost'),
+      toggleBookmark: async () => notConfigured('articles.toggleBookmark'),
+      searchArticles: async () => notConfigured('articles.searchArticles'),
+    },
     profiles: {
       getCurrentUser: async () => notConfigured('profiles.getCurrentUser'),
       getProfileById: async () => notConfigured('profiles.getProfileById'),
@@ -195,6 +208,63 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
     },
     discovery: {
       getTrends: async () => notConfigured('discovery.getTrends'),
+    },
+  };
+}
+
+export interface ArticleRow {
+  id: string;
+  author_id: string;
+  author: ProfileRow;
+  title: string;
+  subtitle: string;
+  body: string;
+  cover_start: string;
+  cover_end: string;
+  cover_image_url: string | null;
+  tags: string[] | null;
+  reading_minutes: number;
+  status: ArticleStatus;
+  replies_count: number;
+  reposts_count: number;
+  likes_count: number;
+  bookmarks_count: number;
+  views_count: number;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  viewer_liked?: boolean;
+  viewer_reposted?: boolean;
+  viewer_bookmarked?: boolean;
+}
+
+export function mapArticleRow(row: ArticleRow, isFollowingAuthor = false): Article {
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    author: mapProfileRow(row.author, isFollowingAuthor),
+    title: row.title,
+    subtitle: row.subtitle,
+    body: row.body,
+    coverColors: [row.cover_start, row.cover_end],
+    coverImageUrl: row.cover_image_url ?? undefined,
+    tags: row.tags ?? [],
+    readingMinutes: row.reading_minutes,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    publishedAt: row.published_at ?? undefined,
+    stats: {
+      replies: row.replies_count,
+      reposts: row.reposts_count,
+      likes: row.likes_count,
+      bookmarks: row.bookmarks_count,
+      views: row.views_count,
+    },
+    viewerState: {
+      liked: Boolean(row.viewer_liked),
+      reposted: Boolean(row.viewer_reposted),
+      bookmarked: Boolean(row.viewer_bookmarked),
     },
   };
 }

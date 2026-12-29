@@ -35,7 +35,16 @@ export type AppIconName =
   | 'minus'
   | 'reset'
   | 'database'
-  | 'layers';
+  | 'layers'
+  | 'article'
+  | 'quote'
+  | 'list'
+  | 'code'
+  | 'heading'
+  | 'divider'
+  | 'book'
+  | 'editNote'
+  | 'save';
 
 const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   home: { ios: 'house', android: 'home', web: 'home' },
@@ -72,6 +81,15 @@ const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   reset: { ios: 'arrow.counterclockwise', android: 'restart_alt', web: 'restart_alt' },
   database: { ios: 'externaldrive', android: 'storage', web: 'storage' },
   layers: { ios: 'square.stack.3d.up', android: 'layers', web: 'layers' },
+  article: { ios: 'doc.text', android: 'article', web: 'article' },
+  quote: { ios: 'text.quote', android: 'format_quote', web: 'format_quote' },
+  list: { ios: 'list.bullet', android: 'format_list_bulleted', web: 'format_list_bulleted' },
+  code: { ios: 'chevron.left.forwardslash.chevron.right', android: 'code', web: 'code' },
+  heading: { ios: 'textformat.size', android: 'title', web: 'title' },
+  divider: { ios: 'minus', android: 'horizontal_rule', web: 'horizontal_rule' },
+  book: { ios: 'book', android: 'menu_book', web: 'menu_book' },
+  editNote: { ios: 'doc.badge.plus', android: 'edit_note', web: 'edit_note' },
+  save: { ios: 'square.and.arrow.down', android: 'save', web: 'save' },
 };
 
 export interface AppIconProps {

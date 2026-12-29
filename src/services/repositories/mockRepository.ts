@@ -1,26 +1,47 @@
 import {
   buildInitialNotifications,
   CURRENT_USER_ID,
+  INITIAL_ARTICLES,
   INITIAL_POSTS,
   INITIAL_TRENDS,
   MOCK_USERS,
 } from '@/data/mockData';
 import type {
+  Article,
   CreatePostInput,
   EngagementEvent,
   NotificationItem,
   Post,
+  SaveArticleInput,
   UserProfile,
 } from '@/types/sns';
-import { extractHashtags, extractMentions } from '@/utils/format';
+import { estimateReadingMinutes, extractHashtags, extractMentions } from '@/utils/format';
 
 import type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
 
-function clonePost(post: Post, users: Map<string, UserProfile>): Post {
+function cloneArticle(article: Article, users: Map<string, UserProfile>): Article {
+  const author = users.get(article.authorId) ?? article.author;
+  return {
+    ...article,
+    author: { ...author },
+    coverColors: [article.coverColors[0], article.coverColors[1]],
+    tags: [...article.tags],
+    stats: { ...article.stats },
+    viewerState: { ...article.viewerState },
+  };
+}
+
+function clonePost(
+  post: Post,
+  users: Map<string, UserProfile>,
+  articlesById: Map<string, Article>
+): Post {
   const author = users.get(post.authorId) ?? post.author;
+  const linkedArticle = post.articleId ? articlesById.get(post.articleId) : undefined;
   return {
     ...post,
     author: { ...author },
+    article: linkedArticle ? cloneArticle(linkedArticle, users) : undefined,
     stats: { ...post.stats },
     viewerState: { ...post.viewerState },
     media: [...post.media],
@@ -32,40 +53,47 @@ function clonePost(post: Post, users: Map<string, UserProfile>): Post {
 
 export function createMockRepositories(): DataRepositories {
   const users = new Map<string, UserProfile>(MOCK_USERS.map((u) => [u.id, { ...u }]));
-  let posts: Post[] = INITIAL_POSTS.map((p) => clonePost(p, users));
+  let articles: Article[] = INITIAL_ARTICLES.map((a) => cloneArticle(a, users));
+  const articlesMap = () => new Map(articles.map((a) => [a.id, a]));
+  let posts: Post[] = INITIAL_POSTS.map((p) => clonePost(p, users, articlesMap()));
   let notifications: NotificationItem[] = buildInitialNotifications(posts);
   const engagementLog: EngagementEvent[] = [];
   let postCounter = 100;
+  let articleCounter = 100;
 
   const feed = {
     async getCandidatePosts(_options: FeedQueryOptions): Promise<Post[]> {
-      return posts.map((p) => clonePost(p, users));
+      const map = articlesMap();
+      return posts.map((p) => clonePost(p, users, map));
     },
 
     async getPostById(postId: string): Promise<Post | null> {
       const found = posts.find((p) => p.id === postId);
-      return found ? clonePost(found, users) : null;
+      return found ? clonePost(found, users, articlesMap()) : null;
     },
 
     async getReplies(postId: string): Promise<Post[]> {
+      const map = articlesMap();
       return posts
         .filter((p) => p.replyToPostId === postId)
         .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-        .map((p) => clonePost(p, users));
+        .map((p) => clonePost(p, users, map));
     },
 
     async getPostsByAuthor(authorId: string): Promise<Post[]> {
+      const map = articlesMap();
       return posts
         .filter((p) => p.authorId === authorId && !p.replyToPostId)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users));
+        .map((p) => clonePost(p, users, map));
     },
 
     async getLikedPostsByUser(_userId: string): Promise<Post[]> {
+      const map = articlesMap();
       return posts
         .filter((p) => p.viewerState.liked)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users));
+        .map((p) => clonePost(p, users, map));
     },
 
     async createPost(authorId: string, input: CreatePostInput): Promise<Post> {
@@ -89,6 +117,7 @@ export function createMockRepositories(): DataRepositories {
         content: input.content.trim(),
         createdAt: new Date().toISOString(),
         replyToPostId: input.replyToPostId,
+        articleId: input.articleId,
         media: input.media ?? [],
         hashtags,
         mentions,
@@ -118,7 +147,7 @@ export function createMockRepositories(): DataRepositories {
         }
       }
 
-      return clonePost(newPost, users);
+      return clonePost(newPost, users, articlesMap());
     },
 
     async toggleLike(postId: string, _userId: string): Promise<ToggleResult> {
@@ -126,6 +155,13 @@ export function createMockRepositories(): DataRepositories {
       if (!post) throw new Error(`Post not found: ${postId}`);
       post.viewerState.liked = !post.viewerState.liked;
       post.stats.likes = Math.max(0, post.stats.likes + (post.viewerState.liked ? 1 : -1));
+      if (post.articleId) {
+        const art = articles.find((a) => a.id === post.articleId);
+        if (art) {
+          art.viewerState.liked = post.viewerState.liked;
+          art.stats.likes = post.stats.likes;
+        }
+      }
       return { active: post.viewerState.liked, count: post.stats.likes };
     },
 
@@ -134,6 +170,13 @@ export function createMockRepositories(): DataRepositories {
       if (!post) throw new Error(`Post not found: ${postId}`);
       post.viewerState.reposted = !post.viewerState.reposted;
       post.stats.reposts = Math.max(0, post.stats.reposts + (post.viewerState.reposted ? 1 : -1));
+      if (post.articleId) {
+        const art = articles.find((a) => a.id === post.articleId);
+        if (art) {
+          art.viewerState.reposted = post.viewerState.reposted;
+          art.stats.reposts = post.stats.reposts;
+        }
+      }
       return { active: post.viewerState.reposted, count: post.stats.reposts };
     },
 
@@ -145,24 +188,35 @@ export function createMockRepositories(): DataRepositories {
         0,
         post.stats.bookmarks + (post.viewerState.bookmarked ? 1 : -1)
       );
+      if (post.articleId) {
+        const art = articles.find((a) => a.id === post.articleId);
+        if (art) {
+          art.viewerState.bookmarked = post.viewerState.bookmarked;
+          art.stats.bookmarks = post.stats.bookmarks;
+        }
+      }
       return { active: post.viewerState.bookmarked, count: post.stats.bookmarks };
     },
 
     async searchPosts(query: string): Promise<Post[]> {
+      const map = articlesMap();
       const normalized = query.trim().toLowerCase();
       if (!normalized) {
         return posts
           .filter((p) => !p.replyToPostId)
           .sort((a, b) => b.stats.likes - a.stats.likes)
-          .map((p) => clonePost(p, users));
+          .map((p) => clonePost(p, users, map));
       }
 
       return posts
         .filter((p) => {
+          const linked = p.articleId ? map.get(p.articleId) : undefined;
           const haystack = [
             p.content,
             p.author.displayName,
             p.author.handle,
+            linked?.title ?? '',
+            linked?.subtitle ?? '',
             ...p.hashtags,
             ...p.topics,
           ]
@@ -171,7 +225,7 @@ export function createMockRepositories(): DataRepositories {
           return haystack.includes(normalized);
         })
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users));
+        .map((p) => clonePost(p, users, map));
     },
 
     async recordEngagement(event: Omit<EngagementEvent, 'id' | 'timestamp'>): Promise<void> {
@@ -180,6 +234,190 @@ export function createMockRepositories(): DataRepositories {
         id: `eng_${engagementLog.length + 1}`,
         timestamp: Date.now(),
       });
+    },
+  };
+
+  const articleRepo = {
+    async getPublishedArticles(): Promise<Article[]> {
+      return articles
+        .filter((a) => a.status === 'published')
+        .sort(
+          (a, b) =>
+            Date.parse(b.publishedAt ?? b.createdAt) - Date.parse(a.publishedAt ?? a.createdAt)
+        )
+        .map((a) => cloneArticle(a, users));
+    },
+
+    async getArticlesByAuthor(authorId: string, includeDrafts = false): Promise<Article[]> {
+      return articles
+        .filter((a) => a.authorId === authorId && (includeDrafts || a.status === 'published'))
+        .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+        .map((a) => cloneArticle(a, users));
+    },
+
+    async getArticleById(articleId: string): Promise<Article | null> {
+      const found = articles.find((a) => a.id === articleId);
+      return found ? cloneArticle(found, users) : null;
+    },
+
+    async saveArticle(authorId: string, input: SaveArticleInput): Promise<Article> {
+      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      if (!author) throw new Error(`Unknown author: ${authorId}`);
+
+      const nowIso = new Date().toISOString();
+      const readingMinutes = estimateReadingMinutes(`${input.title} ${input.subtitle} ${input.body}`);
+      const normalizedTags = Array.from(
+        new Set(
+          input.tags
+            .map((t) => t.replace(/^#/, '').trim().toLowerCase())
+            .filter(Boolean)
+        )
+      );
+
+      let saved: Article;
+      const existingIdx = input.id ? articles.findIndex((a) => a.id === input.id) : -1;
+      const wasPublished = existingIdx >= 0 && articles[existingIdx].status === 'published';
+
+      if (existingIdx >= 0) {
+        const prev = articles[existingIdx];
+        saved = {
+          ...prev,
+          title: input.title.trim(),
+          subtitle: input.subtitle.trim(),
+          body: input.body.trim(),
+          coverColors: [input.coverColors[0], input.coverColors[1]],
+          tags: normalizedTags,
+          readingMinutes,
+          status: input.status,
+          updatedAt: nowIso,
+          publishedAt:
+            input.status === 'published' ? (prev.publishedAt ?? nowIso) : prev.publishedAt,
+        };
+        articles = articles.map((a, idx) => (idx === existingIdx ? saved : a));
+      } else {
+        articleCounter += 1;
+        saved = {
+          id: `article_local_${articleCounter}`,
+          authorId: author.id,
+          author: { ...author },
+          title: input.title.trim(),
+          subtitle: input.subtitle.trim(),
+          body: input.body.trim(),
+          coverColors: [input.coverColors[0], input.coverColors[1]],
+          tags: normalizedTags,
+          readingMinutes,
+          status: input.status,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          publishedAt: input.status === 'published' ? nowIso : undefined,
+          stats: {
+            replies: 0,
+            reposts: 0,
+            likes: 0,
+            bookmarks: 0,
+            views: 1,
+          },
+          viewerState: {
+            liked: false,
+            reposted: false,
+            bookmarked: false,
+          },
+        };
+        articles = [saved, ...articles];
+      }
+
+      const alreadyShared = posts.some((p) => p.articleId === saved.id);
+      if (
+        input.status === 'published' &&
+        (input.shareToTimeline ?? !wasPublished) &&
+        !alreadyShared
+      ) {
+        const tagLine = saved.tags.map((t) => `#${t}`).join(' ');
+        const shareContent = [
+          `新しい記事を公開しました！「${saved.title}」`,
+          saved.subtitle ? saved.subtitle : '',
+          tagLine,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+
+        await feed.createPost(author.id, {
+          content: shareContent,
+          articleId: saved.id,
+          topics: saved.tags,
+        });
+      }
+
+      return cloneArticle(saved, users);
+    },
+
+    async deleteArticle(articleId: string, authorId: string): Promise<void> {
+      const target = articles.find((a) => a.id === articleId);
+      if (!target || target.authorId !== authorId) return;
+      articles = articles.filter((a) => a.id !== articleId);
+      posts = posts.filter((p) => p.articleId !== articleId);
+    },
+
+    async toggleLike(articleId: string, _userId: string): Promise<ToggleResult> {
+      const article = articles.find((a) => a.id === articleId);
+      if (!article) throw new Error(`Article not found: ${articleId}`);
+      article.viewerState.liked = !article.viewerState.liked;
+      article.stats.likes = Math.max(0, article.stats.likes + (article.viewerState.liked ? 1 : -1));
+      const linkedPost = posts.find((p) => p.articleId === articleId);
+      if (linkedPost) {
+        linkedPost.viewerState.liked = article.viewerState.liked;
+        linkedPost.stats.likes = article.stats.likes;
+      }
+      return { active: article.viewerState.liked, count: article.stats.likes };
+    },
+
+    async toggleRepost(articleId: string, _userId: string): Promise<ToggleResult> {
+      const article = articles.find((a) => a.id === articleId);
+      if (!article) throw new Error(`Article not found: ${articleId}`);
+      article.viewerState.reposted = !article.viewerState.reposted;
+      article.stats.reposts = Math.max(
+        0,
+        article.stats.reposts + (article.viewerState.reposted ? 1 : -1)
+      );
+      const linkedPost = posts.find((p) => p.articleId === articleId);
+      if (linkedPost) {
+        linkedPost.viewerState.reposted = article.viewerState.reposted;
+        linkedPost.stats.reposts = article.stats.reposts;
+      }
+      return { active: article.viewerState.reposted, count: article.stats.reposts };
+    },
+
+    async toggleBookmark(articleId: string, _userId: string): Promise<ToggleResult> {
+      const article = articles.find((a) => a.id === articleId);
+      if (!article) throw new Error(`Article not found: ${articleId}`);
+      article.viewerState.bookmarked = !article.viewerState.bookmarked;
+      article.stats.bookmarks = Math.max(
+        0,
+        article.stats.bookmarks + (article.viewerState.bookmarked ? 1 : -1)
+      );
+      const linkedPost = posts.find((p) => p.articleId === articleId);
+      if (linkedPost) {
+        linkedPost.viewerState.bookmarked = article.viewerState.bookmarked;
+        linkedPost.stats.bookmarks = article.stats.bookmarks;
+      }
+      return { active: article.viewerState.bookmarked, count: article.stats.bookmarks };
+    },
+
+    async searchArticles(query: string): Promise<Article[]> {
+      const normalized = query.trim().toLowerCase();
+      return articles
+        .filter((a) => {
+          if (a.status !== 'published') return false;
+          if (!normalized) return true;
+          return `${a.title} ${a.subtitle} ${a.body} ${a.author.displayName} ${a.tags.join(' ')}`
+            .toLowerCase()
+            .includes(normalized);
+        })
+        .sort(
+          (a, b) =>
+            Date.parse(b.publishedAt ?? b.createdAt) - Date.parse(a.publishedAt ?? a.createdAt)
+        )
+        .map((a) => cloneArticle(a, users));
     },
   };
 
@@ -226,10 +464,11 @@ export function createMockRepositories(): DataRepositories {
 
   const notificationRepo = {
     async getNotifications(_userId: string): Promise<NotificationItem[]> {
+      const map = articlesMap();
       return notifications.map((n) => ({
         ...n,
         actor: { ...(users.get(n.actor.id) ?? n.actor) },
-        post: n.post ? clonePost(n.post, users) : undefined,
+        post: n.post ? clonePost(n.post, users, map) : undefined,
       }));
     },
 
@@ -247,6 +486,7 @@ export function createMockRepositories(): DataRepositories {
   return {
     mode: 'mock',
     feed,
+    articles: articleRepo,
     profiles,
     notifications: notificationRepo,
     discovery,

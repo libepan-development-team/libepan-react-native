@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { useFeed } from '@/context/FeedContext';
@@ -46,6 +47,13 @@ export default function ComposeScreen() {
     }
   };
 
+  const handleSwitchToArticle = () => {
+    router.replace({
+      pathname: '/article/new',
+      params: content.trim().length > 0 ? { initialBody: content } : undefined,
+    });
+  };
+
   const handleAppendTag = (tag: string) => {
     if (content.includes(tag)) return;
     const prefix = content.length === 0 || content.endsWith(' ') || content.endsWith('\n') ? '' : ' ';
@@ -62,6 +70,23 @@ export default function ComposeScreen() {
             <Pressable onPress={() => router.back()} hitSlop={8}>
               <Text style={[styles.cancelText, { color: theme.text }]}>キャンセル</Text>
             </Pressable>
+
+            {!parentPost && (
+              <Pressable
+                onPress={handleSwitchToArticle}
+                style={({ pressed }) => [
+                  styles.switchArticleBtn,
+                  {
+                    backgroundColor: theme.accentSoft,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}>
+                <AppIcon name="article" size={14} color={theme.accent} />
+                <Text style={[styles.switchArticleText, { color: theme.accent }]}>
+                  記事を書く
+                </Text>
+              </Pressable>
+            )}
 
             <Pressable
               onPress={() => void handleSubmit()}
@@ -179,6 +204,18 @@ const styles = StyleSheet.create({
   cancelText: {
     fontSize: 15,
     fontWeight: '500',
+  },
+  switchArticleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  switchArticleText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   postBtn: {
     paddingHorizontal: 18,

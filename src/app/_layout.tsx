@@ -65,6 +65,19 @@ export default function RootLayout() {
               animation: 'slide_from_right',
             }}
           />
+          <Stack.Screen
+            name="article/new"
+            options={{
+              presentation: 'modal',
+              animation: 'slide_from_bottom',
+            }}
+          />
+          <Stack.Screen
+            name="article/[id]"
+            options={{
+              animation: 'slide_from_right',
+            }}
+          />
         </Stack>
       </FeedProvider>
     </ThemeProvider>

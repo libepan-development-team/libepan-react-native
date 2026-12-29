@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -9,35 +10,136 @@ import { AppIcon } from './AppIcon';
 export function FloatingComposeButton() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
 
+  // Give extra bottom clearance on iOS/Android so the FAB clears NativeTabs cleanly.
   const bottomOffset = Platform.select({
-    ios: 16,
-    android: 16,
+    ios: Math.max(insets.bottom + 68, 92),
+    android: Math.max(insets.bottom + 82, 92),
     web: Math.max(20, insets.bottom + 20),
-    default: 16,
+    default: 84,
   });
 
+  const handleOpenPost = () => {
+    setOpen(false);
+    router.push('/compose');
+  };
+
+  const handleOpenArticle = () => {
+    setOpen(false);
+    router.push('/article/new');
+  };
+
   return (
-    <Pressable
-      onPress={() => router.push('/compose')}
-      accessibilityLabel="新規投稿"
-      style={({ pressed }) => [
-        styles.fab,
-        {
-          bottom: bottomOffset,
-          backgroundColor: theme.accent,
-          transform: [{ scale: pressed ? 0.94 : 1 }],
-        },
-      ]}>
-      <AppIcon name="add" size={26} color="#FFFFFF" />
-    </Pressable>
+    <>
+      {open && (
+        <Pressable
+          style={[styles.backdrop, { backgroundColor: theme.overlay }]}
+          onPress={() => setOpen(false)}
+        />
+      )}
+
+      <View style={[styles.anchor, { bottom: bottomOffset }]} pointerEvents="box-none">
+        {open && (
+          <View style={styles.menu}>
+            <Pressable
+              onPress={handleOpenArticle}
+              style={({ pressed }) => [
+                styles.menuItem,
+                {
+                  backgroundColor: theme.background,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}>
+              <Text style={[styles.menuLabel, { color: theme.text }]}>記事を書く</Text>
+              <View style={[styles.menuIconWrap, { backgroundColor: theme.accentSoft }]}>
+                <AppIcon name="article" size={18} color={theme.accent} />
+              </View>
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenPost}
+              style={({ pressed }) => [
+                styles.menuItem,
+                {
+                  backgroundColor: theme.background,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}>
+              <Text style={[styles.menuLabel, { color: theme.text }]}>ポスト</Text>
+              <View style={[styles.menuIconWrap, { backgroundColor: theme.accentSoft }]}>
+                <AppIcon name="edit" size={18} color={theme.accent} />
+              </View>
+            </Pressable>
+          </View>
+        )}
+
+        <Pressable
+          onPress={() => setOpen((prev) => !prev)}
+          accessibilityLabel={open ? '作成メニューを閉じる' : '新規作成'}
+          style={({ pressed }) => [
+            styles.fab,
+            {
+              backgroundColor: open ? theme.inverseBg : theme.accent,
+              transform: [{ scale: pressed ? 0.94 : 1 }],
+            },
+          ]}>
+          <AppIcon
+            name={open ? 'close' : 'add'}
+            size={24}
+            color={open ? theme.inverseText : '#FFFFFF'}
+          />
+        </Pressable>
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  fab: {
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 20,
+  },
+  anchor: {
     position: 'absolute',
     right: 18,
+    alignItems: 'flex-end',
+    gap: 12,
+    zIndex: 30,
+  },
+  menu: {
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 14,
+    paddingRight: 8,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  menuLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  menuIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fab: {
     width: 56,
     height: 56,
     borderRadius: 28,

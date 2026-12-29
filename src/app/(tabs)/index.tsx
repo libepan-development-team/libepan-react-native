@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlgorithmSheet } from '@/components/sns/AlgorithmSheet';
 import { AppIcon } from '@/components/sns/AppIcon';
+import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
@@ -20,11 +21,12 @@ import { PostCard } from '@/components/sns/PostCard';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { RANKING_PRESETS } from '@/services/algorithm';
-import type { FeedMode, RankedPost } from '@/types/sns';
+import type { HomeTab, RankedPost } from '@/types/sns';
 
-const FEED_TABS: { id: FeedMode; label: string }[] = [
+const HOME_TABS: { id: HomeTab; label: string }[] = [
   { id: 'for_you', label: 'おすすめ' },
   { id: 'following', label: 'フォロー中' },
+  { id: 'articles', label: '記事' },
 ];
 
 export default function HomeTimelineScreen() {
@@ -39,16 +41,25 @@ export default function HomeTimelineScreen() {
     showAlgorithmDebug,
     setShowAlgorithmDebug,
     rankedFeed,
+    publishedArticles,
     refresh,
     toggleLike,
     toggleRepost,
     toggleBookmark,
   } = useFeed();
 
+  const [activeTab, setActiveTab] = useState<HomeTab>(feedMode);
   const [tunerVisible, setTunerVisible] = useState(false);
   const activePreset = RANKING_PRESETS[presetId];
 
-  const renderItem = ({ item }: { item: RankedPost }) => (
+  const handleSelectTab = (tab: HomeTab) => {
+    setActiveTab(tab);
+    if (tab === 'for_you' || tab === 'following') {
+      setFeedMode(tab);
+    }
+  };
+
+  const renderPostItem = ({ item }: { item: RankedPost }) => (
     <PostCard
       post={item.post}
       rankScore={item.score}
@@ -82,32 +93,50 @@ export default function HomeTimelineScreen() {
               <View style={[styles.logoDot, { backgroundColor: theme.accent }]} />
             </View>
 
-            <Pressable
-              onPress={() => setTunerVisible(true)}
-              hitSlop={8}
-              accessibilityLabel="タイムラインアルゴリズムを調整"
-              style={({ pressed }) => [
-                styles.tunerBtn,
-                {
-                  backgroundColor: showAlgorithmDebug ? theme.accentSoft : theme.backgroundElement,
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}>
-              <AppIcon
-                name="tune"
-                size={18}
-                color={showAlgorithmDebug ? theme.accent : theme.text}
-              />
-            </Pressable>
+            <View style={styles.headerRight}>
+              <Pressable
+                onPress={() => router.push('/article/new')}
+                hitSlop={8}
+                accessibilityLabel="記事を書く"
+                style={({ pressed }) => [
+                  styles.iconCircle,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <AppIcon name="editNote" size={18} color={theme.text} />
+              </Pressable>
+
+              <Pressable
+                onPress={() => setTunerVisible(true)}
+                hitSlop={8}
+                accessibilityLabel="タイムラインアルゴリズムを調整"
+                style={({ pressed }) => [
+                  styles.iconCircle,
+                  {
+                    backgroundColor: showAlgorithmDebug
+                      ? theme.accentSoft
+                      : theme.backgroundElement,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}>
+                <AppIcon
+                  name="tune"
+                  size={18}
+                  color={showAlgorithmDebug ? theme.accent : theme.text}
+                />
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.tabRow}>
-            {FEED_TABS.map((tab) => {
-              const active = feedMode === tab.id;
+            {HOME_TABS.map((tab) => {
+              const active = activeTab === tab.id;
               return (
                 <Pressable
                   key={tab.id}
-                  onPress={() => setFeedMode(tab.id)}
+                  onPress={() => handleSelectTab(tab.id)}
                   style={({ pressed }) => [
                     styles.tabBtn,
                     pressed && { backgroundColor: theme.backgroundElement },
@@ -133,76 +162,135 @@ export default function HomeTimelineScreen() {
           </View>
         </View>
 
-        <View
-          style={[
-            styles.algoBar,
-            { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border },
-          ]}>
-          <Pressable onPress={() => setTunerVisible(true)} style={styles.algoPillLeft}>
-            <AppIcon name="sparkles" size={14} color={theme.accent} />
-            <Text style={[styles.algoBarText, { color: theme.textSecondary }]}>
-              アルゴリズム:{' '}
-              <Text style={{ color: theme.text, fontWeight: '700' }}>{activePreset.label}</Text>
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => setShowAlgorithmDebug(!showAlgorithmDebug)}
-            hitSlop={6}
-            style={[
-              styles.debugTogglePill,
-              {
-                backgroundColor: showAlgorithmDebug ? theme.accent : theme.background,
-                borderColor: showAlgorithmDebug ? theme.accent : theme.borderStrong,
-              },
-            ]}>
-            <Text
-              style={[
-                styles.debugToggleText,
-                { color: showAlgorithmDebug ? '#FFFFFF' : theme.textSecondary },
-              ]}>
-              {showAlgorithmDebug ? 'スコア表示中' : 'スコア表示'}
-            </Text>
-          </Pressable>
-        </View>
-
-        {isLoading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="small" color={theme.accent} />
-            <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-              タイムラインを計算中...
-            </Text>
-          </View>
-        ) : (
-          <FlatList
-            data={rankedFeed}
-            keyExtractor={(item) => item.post.id}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefreshing}
-                onRefresh={() => void refresh()}
-                tintColor={theme.accent}
-              />
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyWrap}>
-                <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
-                <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                  表示できる投稿がありません
-                </Text>
-                <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
-                  検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
-                </Text>
+        {activeTab === 'articles' ? (
+          isLoading ? (
+            <View style={styles.loadingWrap}>
+              <ActivityIndicator size="small" color={theme.accent} />
+            </View>
+          ) : (
+            <FlatList
+              data={publishedArticles}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
+              contentContainerStyle={styles.listContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefreshing}
+                  onRefresh={() => void refresh()}
+                  tintColor={theme.accent}
+                />
+              }
+              ListHeaderComponent={
                 <Pressable
-                  onPress={() => router.push('/explore')}
-                  style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
-                  <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
+                  onPress={() => router.push('/article/new')}
+                  style={({ pressed }) => [
+                    styles.writeBanner,
+                    {
+                      backgroundColor: theme.backgroundElement,
+                      borderBottomColor: theme.border,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}>
+                  <View style={[styles.writeBannerIcon, { backgroundColor: theme.accentSoft }]}>
+                    <AppIcon name="article" size={20} color={theme.accent} />
+                  </View>
+                  <View style={styles.writeBannerText}>
+                    <Text style={[styles.writeBannerTitle, { color: theme.text }]}>
+                      新しい記事を書く
+                    </Text>
+                    <Text style={[styles.writeBannerSub, { color: theme.textSecondary }]}>
+                      見出し・引用・コード付きの長文ブログをタイムラインに公開
+                    </Text>
+                  </View>
+                  <Text style={[styles.writeBannerCta, { color: theme.accent }]}>作成 →</Text>
                 </Pressable>
+              }
+              ListEmptyComponent={
+                <View style={styles.emptyWrap}>
+                  <AppIcon name="book" size={32} color={theme.textSecondary} />
+                  <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                    公開された記事はまだありません
+                  </Text>
+                </View>
+              }
+            />
+          )
+        ) : (
+          <>
+            <View
+              style={[
+                styles.algoBar,
+                { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border },
+              ]}>
+              <Pressable onPress={() => setTunerVisible(true)} style={styles.algoPillLeft}>
+                <AppIcon name="sparkles" size={14} color={theme.accent} />
+                <Text style={[styles.algoBarText, { color: theme.textSecondary }]}>
+                  アルゴリズム:{' '}
+                  <Text style={{ color: theme.text, fontWeight: '700' }}>
+                    {activePreset.label}
+                  </Text>
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setShowAlgorithmDebug(!showAlgorithmDebug)}
+                hitSlop={6}
+                style={[
+                  styles.debugTogglePill,
+                  {
+                    backgroundColor: showAlgorithmDebug ? theme.accent : theme.background,
+                    borderColor: showAlgorithmDebug ? theme.accent : theme.borderStrong,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.debugToggleText,
+                    { color: showAlgorithmDebug ? '#FFFFFF' : theme.textSecondary },
+                  ]}>
+                  {showAlgorithmDebug ? 'スコア表示中' : 'スコア表示'}
+                </Text>
+              </Pressable>
+            </View>
+
+            {isLoading ? (
+              <View style={styles.loadingWrap}>
+                <ActivityIndicator size="small" color={theme.accent} />
+                <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+                  タイムラインを計算中...
+                </Text>
               </View>
-            }
-          />
+            ) : (
+              <FlatList
+                data={rankedFeed}
+                keyExtractor={(item) => item.post.id}
+                renderItem={renderPostItem}
+                contentContainerStyle={styles.listContent}
+                refreshControl={
+                  <RefreshControl
+                    refreshing={isRefreshing}
+                    onRefresh={() => void refresh()}
+                    tintColor={theme.accent}
+                  />
+                }
+                ListEmptyComponent={
+                  <View style={styles.emptyWrap}>
+                    <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
+                    <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                      表示できる投稿がありません
+                    </Text>
+                    <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
+                      検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
+                    </Text>
+                    <Pressable
+                      onPress={() => router.push('/explore')}
+                      style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
+                      <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
+                    </Pressable>
+                  </View>
+                }
+              />
+            )}
+          </>
         )}
 
         <FloatingComposeButton />
@@ -231,6 +319,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    marginLeft: 28,
   },
   logoText: {
     fontSize: 19,
@@ -243,7 +332,12 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     marginTop: 6,
   },
-  tunerBtn: {
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconCircle: {
     width: 34,
     height: 34,
     borderRadius: 17,
@@ -265,15 +359,46 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   tabLabel: {
-    fontSize: 15,
+    fontSize: 14,
   },
   tabIndicator: {
     position: 'absolute',
     bottom: 0,
     height: 3,
     width: '100%',
-    minWidth: 56,
+    minWidth: 52,
     borderRadius: 2,
+  },
+  writeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  writeBannerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  writeBannerText: {
+    flex: 1,
+    gap: 2,
+  },
+  writeBannerTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  writeBannerSub: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  writeBannerCta: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   algoBar: {
     flexDirection: 'row',
@@ -311,7 +436,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   listContent: {
-    paddingBottom: 96,
+    paddingBottom: 140,
   },
   emptyWrap: {
     padding: 40,

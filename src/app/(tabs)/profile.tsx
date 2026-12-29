@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
@@ -11,15 +12,17 @@ import { PostCard } from '@/components/sns/PostCard';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 
-type ProfileTab = 'posts' | 'likes' | 'bookmarks';
+type ProfileTab = 'posts' | 'articles' | 'likes' | 'bookmarks';
 
 export default function ProfileScreen() {
   const theme = useTheme();
   const {
     currentUser,
     allPosts,
+    myArticles,
     dataSourceMode,
     interestWeights,
     toggleLike,
@@ -37,8 +40,8 @@ export default function ProfileScreen() {
     [interestWeights]
   );
 
-  const visiblePosts = useMemo(() => {
-    if (!currentUser) return [];
+  const visiblePosts = useMemo<Post[]>(() => {
+    if (!currentUser || activeTab === 'articles') return [];
     if (activeTab === 'posts') {
       return allPosts
         .filter((p) => p.authorId === currentUser.id && !p.replyToPostId)
@@ -58,149 +61,177 @@ export default function ProfileScreen() {
     return null;
   }
 
+  const headerComponent = (
+    <View>
+      <View style={[styles.banner, { backgroundColor: currentUser.bannerColor }]}>
+        <View style={styles.backendChip}>
+          <AppIcon name="database" size={12} color="#FFFFFF" />
+          <Text style={styles.backendChipText}>
+            {dataSourceMode === 'supabase' ? 'Supabase' : 'Mock Mode'}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.profileBody}>
+        <View style={styles.avatarRow}>
+          <View style={styles.avatarOffset}>
+            <Avatar
+              name={currentUser.displayName}
+              color={currentUser.avatarColor}
+              size={78}
+              borderColor={theme.background}
+              borderWidth={4}
+            />
+          </View>
+          <View style={styles.profileActions}>
+            <Pressable
+              onPress={() => router.push('/article/new')}
+              style={[styles.actionChip, { borderColor: theme.borderStrong }]}>
+              <AppIcon name="article" size={14} color={theme.text} />
+              <Text style={[styles.actionChipText, { color: theme.text }]}>記事を書く</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/compose')}
+              style={[styles.actionChip, { backgroundColor: theme.inverseBg, borderColor: theme.inverseBg }]}>
+              <AppIcon name="edit" size={14} color={theme.inverseText} />
+              <Text style={[styles.actionChipText, { color: theme.inverseText }]}>投稿</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.nameRow}>
+          <Text style={[styles.displayName, { color: theme.text }]}>
+            {currentUser.displayName}
+          </Text>
+          {currentUser.verified && (
+            <AppIcon name="verified" size={18} color={theme.accent} />
+          )}
+        </View>
+        <Text style={[styles.handle, { color: theme.textSecondary }]}>
+          @{currentUser.handle}
+        </Text>
+
+        <RichPostText content={currentUser.bio} style={styles.bio} />
+
+        <View style={styles.statsRow}>
+          <Text style={[styles.statText, { color: theme.textSecondary }]}>
+            <Text style={[styles.statNum, { color: theme.text }]}>
+              {formatCount(currentUser.followingCount)}
+            </Text>{' '}
+            フォロー中
+          </Text>
+          <Text style={[styles.statText, { color: theme.textSecondary }]}>
+            <Text style={[styles.statNum, { color: theme.text }]}>
+              {formatCount(currentUser.followersCount)}
+            </Text>{' '}
+            フォロワー
+          </Text>
+          <Text style={[styles.statText, { color: theme.textSecondary }]}>
+            <Text style={[styles.statNum, { color: theme.text }]}>
+              {formatCount(myArticles.length)}
+            </Text>{' '}
+            記事
+          </Text>
+        </View>
+
+        {topInterests.length > 0 && (
+          <View style={styles.interestWrap}>
+            <Text style={[styles.interestTitle, { color: theme.textSecondary }]}>
+              アルゴリズム推定の興味タグ（反応で自動学習）
+            </Text>
+            <View style={styles.interestChips}>
+              {topInterests.map(([tag, weight]) => (
+                <View
+                  key={tag}
+                  style={[styles.interestChip, { backgroundColor: theme.accentSoft }]}>
+                  <Text style={[styles.interestChipText, { color: theme.accent }]}>
+                    #{tag} {weight.toFixed(2)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      </View>
+
+      <View style={[styles.tabRow, { borderBottomColor: theme.border }]}>
+        {(
+          [
+            { id: 'posts', label: '投稿' },
+            { id: 'articles', label: '記事' },
+            { id: 'likes', label: 'いいね' },
+            { id: 'bookmarks', label: '保存' },
+          ] as const
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => setActiveTab(tab.id)}
+              style={styles.tabBtn}>
+              <View style={styles.tabLabelWrap}>
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    {
+                      color: active ? theme.text : theme.textSecondary,
+                      fontWeight: active ? '700' : '500',
+                    },
+                  ]}>
+                  {tab.label}
+                </Text>
+                {active && (
+                  <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
+                )}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
   return (
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <FlatList
-          data={visiblePosts}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <PostCard
-              post={item}
-              onLike={toggleLike}
-              onRepost={toggleRepost}
-              onBookmark={toggleBookmark}
-            />
-          )}
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={
-            <View>
-              <View style={[styles.banner, { backgroundColor: currentUser.bannerColor }]}>
-                <View style={styles.backendChip}>
-                  <AppIcon name="database" size={12} color="#FFFFFF" />
-                  <Text style={styles.backendChipText}>
-                    {dataSourceMode === 'supabase' ? 'Supabase' : 'Mock Mode'}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.profileBody}>
-                <View style={styles.avatarRow}>
-                  <View style={styles.avatarOffset}>
-                    <Avatar
-                      name={currentUser.displayName}
-                      color={currentUser.avatarColor}
-                      size={78}
-                      borderColor={theme.background}
-                      borderWidth={4}
-                    />
-                  </View>
-                  <Pressable
-                    onPress={() => router.push('/compose')}
-                    style={[styles.composeChip, { borderColor: theme.borderStrong }]}>
-                    <AppIcon name="edit" size={14} color={theme.text} />
-                    <Text style={[styles.composeChipText, { color: theme.text }]}>投稿する</Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.nameRow}>
-                  <Text style={[styles.displayName, { color: theme.text }]}>
-                    {currentUser.displayName}
-                  </Text>
-                  {currentUser.verified && (
-                    <AppIcon name="verified" size={18} color={theme.accent} />
-                  )}
-                </View>
-                <Text style={[styles.handle, { color: theme.textSecondary }]}>
-                  @{currentUser.handle}
+        {activeTab === 'articles' ? (
+          <FlatList<Article>
+            data={myArticles}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
+            contentContainerStyle={styles.listContent}
+            ListHeaderComponent={headerComponent}
+            ListEmptyComponent={
+              <View style={styles.emptyWrap}>
+                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                  まだ記事がありません。「記事を書く」から作成しましょう。
                 </Text>
-
-                <RichPostText content={currentUser.bio} style={styles.bio} />
-
-                <View style={styles.statsRow}>
-                  <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                    <Text style={[styles.statNum, { color: theme.text }]}>
-                      {formatCount(currentUser.followingCount)}
-                    </Text>{' '}
-                    フォロー中
-                  </Text>
-                  <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                    <Text style={[styles.statNum, { color: theme.text }]}>
-                      {formatCount(currentUser.followersCount)}
-                    </Text>{' '}
-                    フォロワー
-                  </Text>
-                  <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                    <Text style={[styles.statNum, { color: theme.text }]}>
-                      {formatCount(currentUser.postsCount)}
-                    </Text>{' '}
-                    投稿
-                  </Text>
-                </View>
-
-                {topInterests.length > 0 && (
-                  <View style={styles.interestWrap}>
-                    <Text style={[styles.interestTitle, { color: theme.textSecondary }]}>
-                      アルゴリズム推定の興味タグ（反応で自動学習）
-                    </Text>
-                    <View style={styles.interestChips}>
-                      {topInterests.map(([tag, weight]) => (
-                        <View
-                          key={tag}
-                          style={[styles.interestChip, { backgroundColor: theme.accentSoft }]}>
-                          <Text style={[styles.interestChipText, { color: theme.accent }]}>
-                            #{tag} {weight.toFixed(2)}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                )}
               </View>
-
-              <View style={[styles.tabRow, { borderBottomColor: theme.border }]}>
-                {(
-                  [
-                    { id: 'posts', label: '投稿' },
-                    { id: 'likes', label: 'いいね' },
-                    { id: 'bookmarks', label: '保存済み' },
-                  ] as const
-                ).map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <Pressable
-                      key={tab.id}
-                      onPress={() => setActiveTab(tab.id)}
-                      style={styles.tabBtn}>
-                      <View style={styles.tabLabelWrap}>
-                        <Text
-                          style={[
-                            styles.tabLabel,
-                            {
-                              color: active ? theme.text : theme.textSecondary,
-                              fontWeight: active ? '700' : '500',
-                            },
-                          ]}>
-                          {tab.label}
-                        </Text>
-                        {active && (
-                          <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
-                        )}
-                      </View>
-                    </Pressable>
-                  );
-                })}
+            }
+          />
+        ) : (
+          <FlatList<Post>
+            data={visiblePosts}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <PostCard
+                post={item}
+                onLike={toggleLike}
+                onRepost={toggleRepost}
+                onBookmark={toggleBookmark}
+              />
+            )}
+            contentContainerStyle={styles.listContent}
+            ListHeaderComponent={headerComponent}
+            ListEmptyComponent={
+              <View style={styles.emptyWrap}>
+                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                  このタブにはまだ投稿がありません。
+                </Text>
               </View>
-            </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                このタブにはまだ投稿がありません。
-              </Text>
-            </View>
-          }
-        />
+            }
+          />
+        )}
 
         <FloatingComposeButton />
       </SafeAreaView>
@@ -213,7 +244,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingBottom: 96,
+    paddingBottom: 140,
   },
   banner: {
     height: 124,
@@ -248,18 +279,22 @@ const styles = StyleSheet.create({
   avatarOffset: {
     marginTop: -38,
   },
-  composeChip: {
+  profileActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  actionChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
+    gap: 5,
+    paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
-    marginTop: 10,
   },
-  composeChipText: {
-    fontSize: 13,
+  actionChipText: {
+    fontSize: 12,
     fontWeight: '700',
   },
   nameRow: {
@@ -336,7 +371,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: 3,
     width: '100%',
-    minWidth: 52,
+    minWidth: 44,
     borderRadius: 2,
   },
   emptyWrap: {
@@ -345,5 +380,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
+    textAlign: 'center',
   },
 });

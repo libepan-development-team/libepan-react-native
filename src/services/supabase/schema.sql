@@ -111,9 +111,40 @@ create table if not exists public.user_interactions (
 create index if not exists user_interactions_user_idx
   on public.user_interactions (user_id, created_at desc);
 
+create table if not exists public.articles (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null,
+  subtitle text not null default '',
+  body text not null default '',
+  cover_start text not null default '#0F172A',
+  cover_end text not null default '#1D9BF0',
+  cover_image_url text,
+  tags text[] not null default '{}',
+  reading_minutes integer not null default 1,
+  status text not null default 'draft' check (status in ('draft', 'published')),
+  replies_count integer not null default 0,
+  reposts_count integer not null default 0,
+  likes_count integer not null default 0,
+  bookmarks_count integer not null default 0,
+  views_count integer not null default 0,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists articles_published_at_idx
+  on public.articles (published_at desc) where status = 'published';
+create index if not exists articles_tags_gin_idx
+  on public.articles using gin (tags);
+
+alter table public.posts
+  add column if not exists article_id uuid references public.articles (id) on delete set null;
+
 -- Basic Row Level Security outlines (enable when Supabase Auth is connected)
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
+alter table public.articles enable row level security;
 alter table public.follows enable row level security;
 alter table public.post_likes enable row level security;
 alter table public.post_reposts enable row level security;

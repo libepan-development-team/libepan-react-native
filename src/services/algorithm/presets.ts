@@ -77,5 +77,6 @@ export const REASON_LABELS_JA: Record<RankReasonCode, string> = {
   high_conversation: '会話が活発',
   interest_match: '興味に一致',
   media: 'メディア付き',
+  article: '長文記事',
   self: 'あなたの投稿',
 };

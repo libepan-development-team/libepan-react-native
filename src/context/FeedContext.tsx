@@ -16,12 +16,14 @@ import {
 import { getRepositories } from '@/services/repositories';
 import type {
   AlgorithmWeights,
+  Article,
   CreatePostInput,
   FeedMode,
   NotificationItem,
   Post,
   RankedPost,
   RankingPresetId,
+  SaveArticleInput,
   TrendTopic,
   UserProfile,
 } from '@/types/sns';
@@ -36,6 +38,8 @@ interface FeedContextValue {
   notifications: NotificationItem[];
   unreadNotificationsCount: number;
   allPosts: Post[];
+  publishedArticles: Article[];
+  myArticles: Article[];
   feedMode: FeedMode;
   setFeedMode: (mode: FeedMode) => void;
   presetId: RankingPresetId;
@@ -53,14 +57,21 @@ interface FeedContextValue {
   authorAffinity: Readonly<Record<string, number>>;
   refresh: () => Promise<void>;
   createPost: (input: CreatePostInput) => Promise<Post | null>;
+  saveArticle: (input: SaveArticleInput) => Promise<Article | null>;
+  deleteArticle: (articleId: string) => Promise<void>;
   toggleLike: (postId: string) => Promise<void>;
   toggleRepost: (postId: string) => Promise<void>;
   toggleBookmark: (postId: string) => Promise<void>;
+  toggleArticleLike: (articleId: string) => Promise<void>;
+  toggleArticleRepost: (articleId: string) => Promise<void>;
+  toggleArticleBookmark: (articleId: string) => Promise<void>;
   toggleFollow: (targetUserId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   getRepliesForPost: (postId: string) => Post[];
   getPostById: (postId: string) => Post | null;
+  getArticleById: (articleId: string) => Article | null;
   searchPosts: (query: string) => Post[];
+  searchArticles: (query: string) => Article[];
 }
 
 const FeedContext = createContext<FeedContextValue | null>(null);
@@ -77,6 +88,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
+  const [myArticles, setMyArticles] = useState<Article[]>([]);
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
   const [trends, setTrends] = useState<TrendTopic[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -94,19 +107,23 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const fetchSnapshot = useCallback(async () => {
     const me = await repos.profiles.getCurrentUser();
-    const [candidates, users, trendList, notifList] = await Promise.all([
+    const [candidates, pubArticles, mineArticles, users, trendList, notifList] = await Promise.all([
       repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
+      repos.articles.getPublishedArticles(),
+      repos.articles.getArticlesByAuthor(me.id, true),
       repos.profiles.getSuggestedUsers(me.id),
       repos.discovery.getTrends(),
       repos.notifications.getNotifications(me.id),
     ]);
-    return { me, candidates, users, trendList, notifList };
+    return { me, candidates, pubArticles, mineArticles, users, trendList, notifList };
   }, [repos]);
 
   const applySnapshot = useCallback(
     (snapshot: Awaited<ReturnType<typeof fetchSnapshot>>) => {
       setCurrentUser(snapshot.me);
       setAllPosts(snapshot.candidates);
+      setPublishedArticles(snapshot.pubArticles);
+      setMyArticles(snapshot.mineArticles);
       setSuggestedUsers(snapshot.users);
       setTrends(snapshot.trendList);
       setNotifications(snapshot.notifList);
@@ -208,12 +225,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const syncAfterMutation = useCallback(async () => {
     if (!currentUser) return;
-    const [candidates, users, me] = await Promise.all([
+    const [candidates, pubArticles, mineArticles, users, me] = await Promise.all([
       repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: currentUser.id }),
+      repos.articles.getPublishedArticles(),
+      repos.articles.getArticlesByAuthor(currentUser.id, true),
       repos.profiles.getSuggestedUsers(currentUser.id),
       repos.profiles.getCurrentUser(),
     ]);
     setAllPosts(candidates);
+    setPublishedArticles(pubArticles);
+    setMyArticles(mineArticles);
     setSuggestedUsers(users);
     setCurrentUser(me);
   }, [currentUser, repos]);
@@ -365,6 +386,76 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     [allPosts]
   );
 
+  const saveArticle = useCallback(
+    async (input: SaveArticleInput): Promise<Article | null> => {
+      if (!currentUser || !input.title.trim()) return null;
+      const saved = await repos.articles.saveArticle(currentUser.id, input);
+      await syncAfterMutation();
+      setRankSnapshotMs(Date.now());
+      return saved;
+    },
+    [currentUser, repos, syncAfterMutation]
+  );
+
+  const deleteArticle = useCallback(
+    async (articleId: string) => {
+      if (!currentUser) return;
+      await repos.articles.deleteArticle(articleId, currentUser.id);
+      await syncAfterMutation();
+    },
+    [currentUser, repos, syncAfterMutation]
+  );
+
+  const toggleArticleLike = useCallback(
+    async (articleId: string) => {
+      if (!currentUser) return;
+      const target =
+        publishedArticles.find((a) => a.id === articleId) ??
+        myArticles.find((a) => a.id === articleId);
+      const result = await repos.articles.toggleLike(articleId, currentUser.id);
+      if (target) {
+        const next = updateAffinityWeights(
+          authorAffinity,
+          interestWeights,
+          target.authorId,
+          target.tags,
+          'like',
+          result.active ? 1 : -1
+        );
+        setAuthorAffinity(next.authorAffinity);
+        setInterestWeights(next.interestWeights);
+      }
+      await syncAfterMutation();
+    },
+    [authorAffinity, currentUser, interestWeights, myArticles, publishedArticles, repos, syncAfterMutation]
+  );
+
+  const toggleArticleRepost = useCallback(
+    async (articleId: string) => {
+      if (!currentUser) return;
+      await repos.articles.toggleRepost(articleId, currentUser.id);
+      await syncAfterMutation();
+    },
+    [currentUser, repos, syncAfterMutation]
+  );
+
+  const toggleArticleBookmark = useCallback(
+    async (articleId: string) => {
+      if (!currentUser) return;
+      await repos.articles.toggleBookmark(articleId, currentUser.id);
+      await syncAfterMutation();
+    },
+    [currentUser, repos, syncAfterMutation]
+  );
+
+  const getArticleById = useCallback(
+    (articleId: string) =>
+      myArticles.find((a) => a.id === articleId) ??
+      publishedArticles.find((a) => a.id === articleId) ??
+      null,
+    [myArticles, publishedArticles]
+  );
+
   const searchPosts = useCallback(
     (query: string) => {
       const normalized = query.trim().toLowerCase();
@@ -379,6 +470,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
             p.content,
             p.author.displayName,
             p.author.handle,
+            p.article?.title ?? '',
+            p.article?.subtitle ?? '',
             ...p.hashtags,
             ...p.topics,
           ]
@@ -389,6 +482,19 @@ export function FeedProvider({ children }: { children: ReactNode }) {
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     },
     [allPosts]
+  );
+
+  const searchArticles = useCallback(
+    (query: string) => {
+      const normalized = query.trim().toLowerCase();
+      if (!normalized) return publishedArticles;
+      return publishedArticles.filter((a) =>
+        `${a.title} ${a.subtitle} ${a.body} ${a.author.displayName} ${a.tags.join(' ')}`
+          .toLowerCase()
+          .includes(normalized)
+      );
+    },
+    [publishedArticles]
   );
 
   const unreadNotificationsCount = useMemo(
@@ -409,6 +515,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       notifications,
       unreadNotificationsCount,
       allPosts,
+      publishedArticles,
+      myArticles,
       feedMode,
       setFeedMode,
       presetId,
@@ -426,14 +534,21 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       authorAffinity,
       refresh,
       createPost,
+      saveArticle,
+      deleteArticle,
       toggleLike,
       toggleRepost,
       toggleBookmark,
+      toggleArticleLike,
+      toggleArticleRepost,
+      toggleArticleBookmark,
       toggleFollow,
       markAllNotificationsRead,
       getRepliesForPost,
       getPostById,
+      getArticleById,
       searchPosts,
+      searchArticles,
     }),
     [
       repos.mode,
@@ -445,6 +560,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       notifications,
       unreadNotificationsCount,
       allPosts,
+      publishedArticles,
+      myArticles,
       feedMode,
       presetId,
       selectPreset,
@@ -460,14 +577,21 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       authorAffinity,
       refresh,
       createPost,
+      saveArticle,
+      deleteArticle,
       toggleLike,
       toggleRepost,
       toggleBookmark,
+      toggleArticleLike,
+      toggleArticleRepost,
+      toggleArticleBookmark,
       toggleFollow,
       markAllNotificationsRead,
       getRepliesForPost,
       getPostById,
+      getArticleById,
       searchPosts,
+      searchArticles,
     ]
   );
 

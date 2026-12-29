@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
@@ -25,7 +26,9 @@ export default function ExploreScreen() {
   const {
     trends,
     suggestedUsers,
+    publishedArticles,
     searchPosts,
+    searchArticles,
     toggleFollow,
     toggleLike,
     toggleRepost,
@@ -53,6 +56,7 @@ export default function ExploreScreen() {
     );
   }, [isSearching, query, suggestedUsers]);
 
+  const matchedArticles = useMemo(() => searchArticles(query), [query, searchArticles]);
   const matchedPosts = useMemo(() => searchPosts(query), [query, searchPosts]);
 
   return (
@@ -64,7 +68,7 @@ export default function ExploreScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="投稿・#ハッシュタグ・ユーザーを検索"
+              placeholder="投稿・記事・#ハッシュタグ・ユーザーを検索"
               placeholderTextColor={theme.textSecondary}
               style={[styles.searchInput, { color: theme.text }]}
               autoCapitalize="none"
@@ -115,6 +119,23 @@ export default function ExploreScreen() {
                 </Pressable>
               ))}
 
+              {publishedArticles.length > 0 && (
+                <>
+                  <View
+                    style={[
+                      styles.sectionHeader,
+                      styles.spacedSection,
+                      { borderBottomColor: theme.border, borderTopColor: theme.border },
+                    ]}>
+                    <AppIcon name="article" size={18} color={theme.accent} />
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>注目の記事</Text>
+                  </View>
+                  {publishedArticles.slice(0, 3).map((article) => (
+                    <ArticleCard key={article.id} article={article} variant="list" />
+                  ))}
+                </>
+              )}
+
               <View
                 style={[
                   styles.sectionHeader,
@@ -138,6 +159,19 @@ export default function ExploreScreen() {
                   </View>
                   {matchedUsers.map((user) => (
                     <UserRow key={user.id} user={user} onToggleFollow={toggleFollow} />
+                  ))}
+                </>
+              )}
+
+              {matchedArticles.length > 0 && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                      記事（{matchedArticles.length}件）
+                    </Text>
+                  </View>
+                  {matchedArticles.map((article) => (
+                    <ArticleCard key={article.id} article={article} variant="list" />
                   ))}
                 </>
               )}
@@ -199,7 +233,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   scrollContent: {
-    paddingBottom: 96,
+    paddingBottom: 140,
   },
   sectionHeader: {
     flexDirection: 'row',

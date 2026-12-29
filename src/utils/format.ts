@@ -58,3 +58,23 @@ export function getInitials(displayName: string): string {
   const chars = Array.from(trimmed);
   return chars.slice(0, 2).join('').toUpperCase();
 }
+
+export function estimateReadingMinutes(text: string): number {
+  const cleaned = text.replace(/\s+/g, '');
+  if (!cleaned) return 1;
+  // ~450 Japanese characters per minute is comfortable long-form reading speed.
+  return Math.max(1, Math.ceil(cleaned.length / 450));
+}
+
+export function stripMarkdownSyntax(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^>\s+/gm, '')
+    .replace(/^[-*]\s+/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/---+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

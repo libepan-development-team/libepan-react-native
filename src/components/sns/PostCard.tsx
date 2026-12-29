@@ -8,6 +8,7 @@ import type { Post, RankReasonCode, ScoreBreakdown } from '@/types/sns';
 import { formatCount, formatRelativeTime } from '@/utils/format';
 
 import { AppIcon } from './AppIcon';
+import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
 import { RichPostText } from './RichPostText';
 
@@ -142,6 +143,8 @@ export function PostCard({
           )}
 
           <RichPostText content={post.content} style={styles.bodyText} onPressTag={handleTagPress} />
+
+          {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
           {post.media.length > 0 && (
             <View style={styles.mediaList}>

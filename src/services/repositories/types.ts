@@ -1,9 +1,11 @@
 import type {
+  Article,
   CreatePostInput,
   EngagementEvent,
   FeedMode,
   NotificationItem,
   Post,
+  SaveArticleInput,
   TrendTopic,
   UserProfile,
 } from '@/types/sns';
@@ -34,6 +36,18 @@ export interface FeedRepository {
   recordEngagement(event: Omit<EngagementEvent, 'id' | 'timestamp'>): Promise<void>;
 }
 
+export interface ArticleRepository {
+  getPublishedArticles(): Promise<Article[]>;
+  getArticlesByAuthor(authorId: string, includeDrafts?: boolean): Promise<Article[]>;
+  getArticleById(articleId: string): Promise<Article | null>;
+  saveArticle(authorId: string, input: SaveArticleInput): Promise<Article>;
+  deleteArticle(articleId: string, authorId: string): Promise<void>;
+  toggleLike(articleId: string, userId: string): Promise<ToggleResult>;
+  toggleRepost(articleId: string, userId: string): Promise<ToggleResult>;
+  toggleBookmark(articleId: string, userId: string): Promise<ToggleResult>;
+  searchArticles(query: string): Promise<Article[]>;
+}
+
 export interface ProfileRepository {
   getCurrentUser(): Promise<UserProfile>;
   getProfileById(userId: string): Promise<UserProfile | null>;
@@ -54,6 +68,7 @@ export interface DiscoveryRepository {
 export interface DataRepositories {
   mode: 'mock' | 'supabase';
   feed: FeedRepository;
+  articles: ArticleRepository;
   profiles: ProfileRepository;
   notifications: NotificationRepository;
   discovery: DiscoveryRepository;
