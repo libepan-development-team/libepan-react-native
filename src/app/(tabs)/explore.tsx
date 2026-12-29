@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -25,6 +25,8 @@ export default function ExploreScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ q?: string }>();
   const {
+    exploreQuery: query,
+    setExploreQuery: setQuery,
     trends,
     suggestedUsers,
     publishedArticles,
@@ -35,16 +37,10 @@ export default function ExploreScreen() {
     toggleBookmark,
   } = useFeed();
 
-  const paramQ = typeof params.q === 'string' ? params.q : '';
-  const [lastParamQ, setLastParamQ] = useState(paramQ);
-  const [query, setQuery] = useState(paramQ);
-
-  if (paramQ !== lastParamQ) {
-    setLastParamQ(paramQ);
-    if (paramQ.length > 0) {
-      setQuery(paramQ);
-    }
-  }
+  const paramQuery = typeof params.q === 'string' ? params.q : '';
+  useEffect(() => {
+    if (paramQuery) setQuery(paramQuery);
+  }, [paramQuery, setQuery]);
 
   const isSearching = query.trim().length > 0;
 

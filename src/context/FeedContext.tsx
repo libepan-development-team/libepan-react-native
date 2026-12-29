@@ -73,6 +73,8 @@ interface FeedContextValue {
   getRepliesForPost: (postId: string) => Post[];
   getPostById: (postId: string) => Post | null;
   getArticleById: (articleId: string) => Article | null;
+  exploreQuery: string;
+  setExploreQuery: (query: string) => void;
   searchPosts: (query: string) => Post[];
   searchArticles: (query: string) => Article[];
 }
@@ -101,6 +103,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const [pendingFollowIds, setPendingFollowIds] = useState<ReadonlySet<string>>(new Set());
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
+  const [exploreQuery, setExploreQuery] = useState('');
   const [feedMode, setFeedMode] = useState<FeedMode>('for_you');
   const [presetId, setPresetId] = useState<RankingPresetId>('balanced');
   const [weights, setWeights] = useState<AlgorithmWeights>(RANKING_PRESETS.balanced.weights);
@@ -585,6 +588,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       getRepliesForPost,
       getPostById,
       getArticleById,
+      exploreQuery,
+      setExploreQuery,
       searchPosts,
       searchArticles,
     }),
@@ -630,6 +635,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       getRepliesForPost,
       getPostById,
       getArticleById,
+      exploreQuery,
+      setExploreQuery,
       searchPosts,
       searchArticles,
     ]
