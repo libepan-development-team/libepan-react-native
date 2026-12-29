@@ -86,12 +86,14 @@ export function NativeSegmentedTabs<T extends string>({
   }
 
   return (
-    <View style={styles.tabRow}>
+    <View accessibilityRole="tablist" style={styles.tabRow}>
       {items.map((item) => {
         const active = item.id === selectedId;
         return (
           <Pressable
             key={item.id}
+            accessibilityRole="tab"
+            aria-selected={active}
             onPress={() => onSelect(item.id)}
             style={({ pressed }) => [
               styles.tabBtn,

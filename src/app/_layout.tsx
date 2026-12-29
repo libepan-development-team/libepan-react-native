@@ -68,6 +68,7 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: palette.background },
               }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen
                 name="compose"
                 options={{

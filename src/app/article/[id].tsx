@@ -16,6 +16,8 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleBody } from '@/components/sns/ArticleBody';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { FollowButton } from '@/components/sns/FollowButton';
+import { ProfileLink } from '@/components/sns/ProfileLink';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCount, formatFullDate } from '@/utils/format';
@@ -25,9 +27,7 @@ export default function ArticleReaderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
     currentUser,
-    suggestedUsers,
     getArticleById,
-    toggleFollow,
     toggleArticleLike,
     toggleArticleRepost,
     toggleArticleBookmark,
@@ -43,7 +43,7 @@ export default function ArticleReaderScreen() {
       <ColumnShell>
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
             <Text style={[styles.headerTitle, { color: theme.text }]}>記事</Text>
@@ -59,9 +59,6 @@ export default function ArticleReaderScreen() {
   }
 
   const isAuthor = currentUser?.id === article.authorId;
-  const authorFromList = suggestedUsers.find((u) => u.id === article.authorId);
-  const isFollowing = Boolean(authorFromList?.isFollowing ?? article.author.isFollowing);
-
   const handleShare = async () => {
     try {
       await Share.share({
@@ -105,7 +102,7 @@ export default function ArticleReaderScreen() {
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="戻る">
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
             <AppIcon name="back" size={22} color={theme.text} />
           </Pressable>
           <View style={styles.headerCenter}>
@@ -154,45 +151,29 @@ export default function ArticleReaderScreen() {
 
           <View style={styles.bodyWrap}>
             <View style={[styles.authorBar, { borderBottomColor: theme.border }]}>
-              <Avatar
-                name={article.author.displayName}
-                color={article.author.avatarColor}
-                size={44}
-              />
-              <View style={styles.authorMeta}>
-                <View style={styles.nameRow}>
-                  <Text style={[styles.authorName, { color: theme.text }]} numberOfLines={1}>
-                    {article.author.displayName}
+              <ProfileLink userId={article.authorId} name={article.author.displayName}
+                style={styles.authorLink}>
+                <Avatar
+                  name={article.author.displayName}
+                  color={article.author.avatarColor}
+                  size={44}
+                />
+                <View style={styles.authorMeta}>
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.authorName, { color: theme.text }]} numberOfLines={1}>
+                      {article.author.displayName}
+                    </Text>
+                    {article.author.verified && (
+                      <AppIcon name="verified" size={15} color={theme.accent} />
+                    )}
+                  </View>
+                  <Text style={[styles.authorSub, { color: theme.textSecondary }]}>
+                    @{article.author.handle} ·{' '}
+                    {formatFullDate(article.publishedAt ?? article.updatedAt)}
                   </Text>
-                  {article.author.verified && (
-                    <AppIcon name="verified" size={15} color={theme.accent} />
-                  )}
                 </View>
-                <Text style={[styles.authorSub, { color: theme.textSecondary }]}>
-                  @{article.author.handle} ·{' '}
-                  {formatFullDate(article.publishedAt ?? article.updatedAt)}
-                </Text>
-              </View>
-
-              {!isAuthor && (
-                <Pressable
-                  onPress={() => void toggleFollow(article.authorId)}
-                  style={[
-                    styles.followBtn,
-                    {
-                      backgroundColor: isFollowing ? 'transparent' : theme.inverseBg,
-                      borderColor: isFollowing ? theme.borderStrong : theme.inverseBg,
-                    },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.followBtnText,
-                      { color: isFollowing ? theme.text : theme.inverseText },
-                    ]}>
-                    {isFollowing ? 'フォロー中' : 'フォロー'}
-                  </Text>
-                </Pressable>
-              )}
+              </ProfileLink>
+              <FollowButton key={article.authorId} userId={article.authorId} />
             </View>
 
             {article.tags.length > 0 && (
@@ -409,6 +390,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  authorLink: { flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 0, gap: 12 },
   authorMeta: {
     flex: 1,
     gap: 2,
@@ -425,16 +407,6 @@ const styles = StyleSheet.create({
   },
   authorSub: {
     fontSize: 12,
-  },
-  followBtn: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  followBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
   },
   tagsRow: {
     flexDirection: 'row',

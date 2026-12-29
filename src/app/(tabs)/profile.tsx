@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,6 +23,10 @@ function isProfileTab(value: string | undefined): value is ProfileTab {
 }
 
 export default function ProfileScreen() {
+  return <OwnProfile />;
+}
+
+export function OwnProfile({ header }: { header?: ReactNode }) {
   const theme = useTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
   const {
@@ -185,6 +189,7 @@ export default function ProfileScreen() {
   return (
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
+        {header}
         {activeTab === 'articles' ? (
           <FlatList<Article>
             data={myArticles}
@@ -207,6 +212,7 @@ export default function ProfileScreen() {
             renderItem={({ item }) => (
               <PostCard
                 post={item}
+                hideAuthorLink={item.authorId === currentUser.id}
                 onLike={toggleLike}
                 onRepost={toggleRepost}
                 onBookmark={toggleBookmark}

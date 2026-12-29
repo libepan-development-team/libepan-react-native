@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -65,6 +66,8 @@ interface FeedContextValue {
   toggleArticleLike: (articleId: string) => Promise<void>;
   toggleArticleRepost: (articleId: string) => Promise<void>;
   toggleArticleBookmark: (articleId: string) => Promise<void>;
+  pendingFollowIds: ReadonlySet<string>;
+  loadProfile: (userId: string) => Promise<{ profile: UserProfile; posts: Post[] } | null>;
   toggleFollow: (targetUserId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   getRepliesForPost: (postId: string) => Post[];
@@ -92,6 +95,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const [myArticles, setMyArticles] = useState<Article[]>([]);
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
   const [trends, setTrends] = useState<TrendTopic[]>([]);
+  const followRequests = useRef(new Set<string>());
+  // A refresh that overlaps a follow request may contain older profile counts.
+  const followRevision = useRef(0);
+  const [pendingFollowIds, setPendingFollowIds] = useState<ReadonlySet<string>>(new Set());
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [feedMode, setFeedMode] = useState<FeedMode>('for_you');
@@ -106,6 +113,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   );
 
   const fetchSnapshot = useCallback(async () => {
+    const profileRevision = followRequests.current.size ? null : followRevision.current;
     const me = await repos.profiles.getCurrentUser();
     const [candidates, pubArticles, mineArticles, users, trendList, notifList] = await Promise.all([
       repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
@@ -115,16 +123,18 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       repos.discovery.getTrends(),
       repos.notifications.getNotifications(me.id),
     ]);
-    return { me, candidates, pubArticles, mineArticles, users, trendList, notifList };
+    return { me, candidates, pubArticles, mineArticles, users, trendList, notifList, profileRevision };
   }, [repos]);
 
   const applySnapshot = useCallback(
     (snapshot: Awaited<ReturnType<typeof fetchSnapshot>>) => {
-      setCurrentUser(snapshot.me);
+      if (snapshot.profileRevision === followRevision.current) {
+        setCurrentUser(snapshot.me);
+        setSuggestedUsers(snapshot.users);
+      }
       setAllPosts(snapshot.candidates);
       setPublishedArticles(snapshot.pubArticles);
       setMyArticles(snapshot.mineArticles);
-      setSuggestedUsers(snapshot.users);
       setTrends(snapshot.trendList);
       setNotifications(snapshot.notifList);
       setRankSnapshotMs(Date.now());
@@ -225,6 +235,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const syncAfterMutation = useCallback(async () => {
     if (!currentUser) return;
+    const profileRevision = followRequests.current.size ? null : followRevision.current;
     const [candidates, pubArticles, mineArticles, users, me] = await Promise.all([
       repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: currentUser.id }),
       repos.articles.getPublishedArticles(),
@@ -235,8 +246,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     setAllPosts(candidates);
     setPublishedArticles(pubArticles);
     setMyArticles(mineArticles);
-    setSuggestedUsers(users);
-    setCurrentUser(me);
+    if (profileRevision === followRevision.current) {
+      setSuggestedUsers(users);
+      setCurrentUser(me);
+    }
   }, [currentUser, repos]);
 
   const createPost = useCallback(
@@ -343,27 +356,50 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     [allPosts, authorAffinity, currentUser, interestWeights, repos, syncAfterMutation]
   );
 
+  const loadProfile = useCallback(async (userId: string) => {
+    const profile = await repos.profiles.getProfileById(userId);
+    if (!profile) return null;
+    return { profile, posts: await repos.feed.getPostsByAuthor(userId) };
+  }, [repos]);
+
   const toggleFollow = useCallback(
     async (targetUserId: string) => {
-      if (!currentUser || targetUserId === currentUser.id) return;
-      const target = suggestedUsers.find((u) => u.id === targetUserId);
-      const result = await repos.profiles.toggleFollow(currentUser.id, targetUserId);
-      if (target) {
-        const next = updateAffinityWeights(
-          authorAffinity,
-          interestWeights,
-          target.id,
-          target.interests,
-          'follow',
-          result.active ? 1 : -1
-        );
-        setAuthorAffinity(next.authorAffinity);
-        setInterestWeights(next.interestWeights);
+      if (!currentUser || targetUserId === currentUser.id || followRequests.current.has(targetUserId)) {
+        return;
       }
-      await syncAfterMutation();
-      setRankSnapshotMs(Date.now());
+
+      const requests = followRequests.current;
+      requests.add(targetUserId);
+      followRevision.current += 1;
+      setPendingFollowIds(new Set(requests));
+      try {
+        const target = suggestedUsers.find((u) => u.id === targetUserId)
+          ?? await repos.profiles.getProfileById(targetUserId);
+        if (!target) throw new Error('User not found');
+
+        const { active, count } = await repos.profiles.toggleFollow(currentUser.id, targetUserId);
+        const delta = active ? 1 : -1;
+        const updatedTarget = { ...target, isFollowing: active, followersCount: count };
+        setSuggestedUsers((users) => users.some((user) => user.id === targetUserId)
+          ? users.map((user) => user.id === targetUserId ? updatedTarget : user)
+          : [...users, updatedTarget]);
+        setCurrentUser((user) => user && ({
+          ...user,
+          followingCount: Math.max(0, user.followingCount + delta),
+        }));
+        setAuthorAffinity((previous) => updateAffinityWeights(
+          previous, {}, target.id, target.interests, 'follow', delta
+        ).authorAffinity);
+        setInterestWeights((previous) => updateAffinityWeights(
+          {}, previous, target.id, target.interests, 'follow', delta
+        ).interestWeights);
+        setRankSnapshotMs(Date.now());
+      } finally {
+        requests.delete(targetUserId);
+        setPendingFollowIds(new Set(requests));
+      }
     },
-    [authorAffinity, currentUser, interestWeights, repos, suggestedUsers, syncAfterMutation]
+    [currentUser, repos, suggestedUsers]
   );
 
   const markAllNotificationsRead = useCallback(async () => {
@@ -542,6 +578,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleLike,
       toggleArticleRepost,
       toggleArticleBookmark,
+      pendingFollowIds,
+      loadProfile,
       toggleFollow,
       markAllNotificationsRead,
       getRepliesForPost,
@@ -585,6 +623,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleLike,
       toggleArticleRepost,
       toggleArticleBookmark,
+      pendingFollowIds,
+      loadProfile,
       toggleFollow,
       markAllNotificationsRead,
       getRepliesForPost,

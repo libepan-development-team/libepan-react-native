@@ -11,6 +11,7 @@ import { formatCount, formatRelativeTime } from '@/utils/format';
 import { AppIcon } from './AppIcon';
 import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
+import { ProfileLink } from './ProfileLink';
 import { RichPostText } from './RichPostText';
 
 export interface PostCardProps {
@@ -19,6 +20,7 @@ export interface PostCardProps {
   breakdown?: ScoreBreakdown;
   reasons?: RankReasonCode[];
   showDebug?: boolean;
+  hideAuthorLink?: boolean;
   showThreadLine?: boolean;
   onLike: (postId: string) => void;
   onRepost: (postId: string) => void;
@@ -34,6 +36,7 @@ export function PostCard({
   reasons,
   showDebug = false,
   showThreadLine = false,
+  hideAuthorLink = false,
   onLike,
   onRepost,
   onBookmark,
@@ -72,16 +75,23 @@ export function PostCard({
     }
   };
 
+  const avatar = <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />;
+  const authorName = (
+    <>
+      <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
+        {post.author.displayName}
+      </Text>
+      {post.author.verified && (
+        <AppIcon name="verified" size={15} color={theme.accent} style={styles.verifiedIcon} />
+      )}
+      <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
+        @{post.author.handle}
+      </Text>
+    </>
+  );
+
   return (
-    <Pressable
-      onPress={handleOpenPost}
-      style={({ pressed }) => [
-        styles.container,
-        {
-          borderBottomColor: theme.border,
-          backgroundColor: pressed ? theme.backgroundElement : theme.background,
-        },
-      ]}>
+    <View style={[styles.container, { borderBottomColor: theme.border }]}>
       {post.repostedBy && (
         <View style={styles.repostBanner}>
           <View style={styles.repostIconCol}>
@@ -95,7 +105,9 @@ export function PostCard({
 
       <View style={styles.row}>
         <View style={styles.avatarCol}>
-          <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />
+          {hideAuthorLink ? avatar : (
+            <ProfileLink userId={post.authorId} name={post.author.displayName}>{avatar}</ProfileLink>
+          )}
           {showThreadLine && (
             <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
           )}
@@ -103,19 +115,18 @@ export function PostCard({
 
         <View style={styles.contentCol}>
           <View style={styles.header}>
-            <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
-              {post.author.displayName}
-            </Text>
-            {post.author.verified && (
-              <AppIcon name="verified" size={15} color={theme.accent} style={styles.verifiedIcon} />
+            {hideAuthorLink ? <View style={styles.author}>{authorName}</View> : (
+              <ProfileLink userId={post.authorId} name={post.author.displayName} style={styles.author}>
+                {authorName}
+              </ProfileLink>
             )}
-            <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
-              @{post.author.handle}
-            </Text>
             <Text style={[styles.dot, { color: theme.textSecondary }]}>·</Text>
-            <Text style={[styles.time, { color: theme.textSecondary }]}>
-              {formatRelativeTime(post.createdAt)}
-            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="投稿の詳細を開く"
+              onPress={handleOpenPost}>
+              <Text style={[styles.time, { color: theme.textSecondary }]}>
+                {formatRelativeTime(post.createdAt)}
+              </Text>
+            </Pressable>
             {Platform.OS !== 'web' && (
               <View style={styles.moreMenuWrap}>
                 <MenuView
@@ -195,12 +206,18 @@ export function PostCard({
             </View>
           )}
 
-          <RichPostText content={post.content} style={styles.bodyText} onPressTag={handleTagPress} />
+          <RichPostText
+            content={post.content}
+            style={styles.bodyText}
+            onPress={handleOpenPost}
+            onPressTag={handleTagPress}
+          />
 
           {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
           {post.media.length > 0 && (
-            <View style={styles.mediaList}>
+            <Pressable accessibilityRole="button" accessibilityLabel="投稿の詳細を開く"
+              onPress={handleOpenPost} style={styles.mediaList}>
               {post.media.map((media) => (
                 <View
                   key={media.id}
@@ -244,7 +261,7 @@ export function PostCard({
                   )}
                 </View>
               ))}
-            </View>
+            </Pressable>
           )}
 
           {showDebug && breakdown && (
@@ -345,7 +362,7 @@ export function PostCard({
           </View>
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -394,6 +411,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
     flexWrap: 'nowrap',
   },
+  author: { flexDirection: 'row', flexShrink: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   displayName: {
     fontSize: 15,
     fontWeight: '700',

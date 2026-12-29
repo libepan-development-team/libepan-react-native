@@ -18,6 +18,7 @@ import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { PostCard } from '@/components/sns/PostCard';
+import { ProfileLink } from '@/components/sns/ProfileLink';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -78,7 +79,7 @@ export default function PostDetailScreen() {
       <ColumnShell>
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
             <Text style={[styles.headerTitle, { color: theme.text }]}>投稿</Text>
@@ -100,7 +101,7 @@ export default function PostDetailScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="戻る">
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
             <Text style={[styles.headerTitle, { color: theme.text }]}>投稿</Text>
@@ -108,7 +109,7 @@ export default function PostDetailScreen() {
 
           <ScrollView contentContainerStyle={styles.scrollContent}>
             <View style={[styles.mainPost, { borderBottomColor: theme.border }]}>
-              <View style={styles.authorRow}>
+              <ProfileLink userId={post.authorId} name={post.author.displayName} style={styles.authorRow}>
                 <Avatar name={post.author.displayName} color={post.author.avatarColor} size={46} />
                 <View style={styles.authorInfo}>
                   <View style={styles.nameRow}>
@@ -123,7 +124,7 @@ export default function PostDetailScreen() {
                     @{post.author.handle}
                   </Text>
                 </View>
-              </View>
+              </ProfileLink>
 
               <RichPostText content={post.content} style={styles.contentText} />
 

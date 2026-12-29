@@ -30,7 +30,6 @@ export default function ExploreScreen() {
     publishedArticles,
     searchPosts,
     searchArticles,
-    toggleFollow,
     toggleLike,
     toggleRepost,
     toggleBookmark,
@@ -149,7 +148,7 @@ export default function ExploreScreen() {
               </View>
 
               {suggestedUsers.map((user) => (
-                <UserRow key={user.id} user={user} onToggleFollow={toggleFollow} />
+                <UserRow key={user.id} user={user} />
               ))}
             </>
           ) : (
@@ -160,7 +159,7 @@ export default function ExploreScreen() {
                     <Text style={[styles.sectionTitle, { color: theme.text }]}>ユーザー</Text>
                   </View>
                   {matchedUsers.map((user) => (
-                    <UserRow key={user.id} user={user} onToggleFollow={toggleFollow} />
+                    <UserRow key={user.id} user={user} />
                   ))}
                 </>
               )}

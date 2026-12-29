@@ -7,6 +7,7 @@ import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
+import { openProfile } from '@/components/sns/ProfileLink';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -54,8 +55,12 @@ export default function NotificationsScreen() {
     const badge = iconForType(item.type);
     return (
       <Pressable
+        accessibilityRole={item.type === 'follow' || item.post ? 'link' : undefined}
+        accessibilityLabel={item.type === 'follow' ? `${item.actor.displayName}のプロフィール` : undefined}
         onPress={() => {
-          if (item.post) {
+          if (item.type === 'follow') {
+            openProfile(item.actor.id);
+          } else if (item.post) {
             router.push(`/post/${item.post.id}`);
           }
         }}
