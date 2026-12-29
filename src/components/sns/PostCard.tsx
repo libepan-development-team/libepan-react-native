@@ -1,6 +1,7 @@
+import { MenuView } from '@expo/ui/community/menu';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import { REASON_LABELS_JA } from '@/services/algorithm';
@@ -115,6 +116,58 @@ export function PostCard({
             <Text style={[styles.time, { color: theme.textSecondary }]}>
               {formatRelativeTime(post.createdAt)}
             </Text>
+            {Platform.OS !== 'web' && (
+              <View style={styles.moreMenuWrap}>
+                <MenuView
+                  actions={[
+                    {
+                      id: 'reply',
+                      title: '返信する',
+                      image: Platform.OS === 'ios' ? 'bubble.left' : undefined,
+                    },
+                    {
+                      id: 'repost',
+                      title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
+                      image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
+                    },
+                    {
+                      id: 'bookmark',
+                      title: post.viewerState.bookmarked ? 'ブックマークを解除' : 'ブックマーク',
+                      image:
+                        Platform.OS === 'ios'
+                          ? post.viewerState.bookmarked
+                            ? 'bookmark.fill'
+                            : 'bookmark'
+                          : undefined,
+                    },
+                    {
+                      id: 'share',
+                      title: '共有',
+                      image: Platform.OS === 'ios' ? 'square.and.arrow.up' : undefined,
+                    },
+                  ]}
+                  onPressAction={({ nativeEvent }) => {
+                    switch (nativeEvent.event) {
+                      case 'reply':
+                        handleReply();
+                        break;
+                      case 'repost':
+                        onRepost(post.id);
+                        break;
+                      case 'bookmark':
+                        onBookmark(post.id);
+                        break;
+                      case 'share':
+                        void handleShare();
+                        break;
+                    }
+                  }}>
+                  <View style={styles.moreBtn} accessibilityLabel="投稿メニュー">
+                    <AppIcon name="more" size={16} color={theme.textSecondary} />
+                  </View>
+                </MenuView>
+              </View>
+            )}
           </View>
 
           {reasons && reasons.length > 0 && showDebug && (
@@ -359,6 +412,15 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 14,
     flexShrink: 0,
+  },
+  moreMenuWrap: {
+    marginLeft: 'auto',
+    paddingLeft: 4,
+  },
+  moreBtn: {
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
   reasonRow: {
     flexDirection: 'row',

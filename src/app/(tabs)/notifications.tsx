@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -109,38 +110,14 @@ export default function NotificationsScreen() {
               </Pressable>
             )}
           </View>
-          <View style={styles.tabRow}>
-            {(
-              [
-                { id: 'all', label: 'すべて' },
-                { id: 'mentions', label: 'メンション・返信' },
-              ] as const
-            ).map((tab) => {
-              const active = filter === tab.id;
-              return (
-                <Pressable
-                  key={tab.id}
-                  onPress={() => setFilter(tab.id)}
-                  style={styles.tabBtn}>
-                  <View style={styles.tabLabelWrap}>
-                    <Text
-                      style={[
-                        styles.tabLabel,
-                        {
-                          color: active ? theme.text : theme.textSecondary,
-                          fontWeight: active ? '700' : '500',
-                        },
-                      ]}>
-                      {tab.label}
-                    </Text>
-                    {active && (
-                      <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
-                    )}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <NativeSegmentedTabs
+            items={[
+              { id: 'all', label: 'すべて' },
+              { id: 'mentions', label: 'メンション・返信' },
+            ]}
+            selectedId={filter}
+            onSelect={setFilter}
+          />
         </View>
 
         <FlatList

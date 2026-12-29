@@ -1,3 +1,4 @@
+import { MenuView } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,6 +30,45 @@ export function FloatingComposeButton() {
     setOpen(false);
     router.push('/article/new');
   };
+
+  // On iOS/Android, use true native MenuView (SwiftUI Menu / Jetpack Compose DropdownMenu)
+  if (Platform.OS !== 'web') {
+    return (
+      <View style={[styles.anchor, { bottom: bottomOffset }]} pointerEvents="box-none">
+        <MenuView
+          actions={[
+            {
+              id: 'post',
+              title: 'ポスト',
+              image: Platform.OS === 'ios' ? 'square.and.pencil' : undefined,
+            },
+            {
+              id: 'article',
+              title: '記事を書く',
+              image: Platform.OS === 'ios' ? 'doc.text' : undefined,
+            },
+          ]}
+          onPressAction={({ nativeEvent }) => {
+            if (nativeEvent.event === 'post') {
+              router.push('/compose');
+            } else if (nativeEvent.event === 'article') {
+              router.push('/article/new');
+            }
+          }}>
+          <View
+            accessibilityLabel="新規作成"
+            style={[
+              styles.fab,
+              {
+                backgroundColor: theme.accent,
+              },
+            ]}>
+            <AppIcon name="add" size={26} color="#FFFFFF" />
+          </View>
+        </MenuView>
+      </View>
+    );
+  }
 
   return (
     <>

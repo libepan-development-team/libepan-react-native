@@ -8,6 +8,7 @@ import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
+import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
@@ -166,39 +167,17 @@ export default function ProfileScreen() {
         )}
       </View>
 
-      <View style={[styles.tabRow, { borderBottomColor: theme.border }]}>
-        {(
-          [
+      <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
+        <NativeSegmentedTabs
+          items={[
             { id: 'posts', label: '投稿' },
             { id: 'articles', label: '記事' },
             { id: 'likes', label: 'いいね' },
             { id: 'bookmarks', label: '保存' },
-          ] as const
-        ).map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
-              style={styles.tabBtn}>
-              <View style={styles.tabLabelWrap}>
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    {
-                      color: active ? theme.text : theme.textSecondary,
-                      fontWeight: active ? '700' : '500',
-                    },
-                  ]}>
-                  {tab.label}
-                </Text>
-                {active && (
-                  <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
-                )}
-              </View>
-            </Pressable>
-          );
-        })}
+          ]}
+          selectedId={activeTab}
+          onSelect={setActiveTab}
+        />
       </View>
     </View>
   );

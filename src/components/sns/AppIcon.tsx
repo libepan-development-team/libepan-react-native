@@ -49,7 +49,8 @@ export type AppIconName =
   | 'chevronRight'
   | 'settings'
   | 'sidebarOpen'
-  | 'sidebarClose';
+  | 'sidebarClose'
+  | 'more';
 
 const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   home: { ios: 'house', android: 'home', web: 'home' },
@@ -100,6 +101,7 @@ const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   sidebarOpen: { ios: 'sidebar.left', android: 'left_panel_open', web: 'left_panel_open' },
   sidebarClose: { ios: 'sidebar.leading', android: 'left_panel_close', web: 'left_panel_close' },
+  more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
 };
 
 export interface AppIconProps {

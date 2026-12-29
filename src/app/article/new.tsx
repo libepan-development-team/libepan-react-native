@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -16,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { ArticleBody } from '@/components/sns/ArticleBody';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
+import { NativeSwitch } from '@/components/sns/NativeSwitch';
 import { useFeed } from '@/context/FeedContext';
 import { ARTICLE_COVER_THEMES } from '@/data/mockData';
 import { useTheme } from '@/hooks/use-theme';
@@ -117,36 +118,16 @@ export default function ArticleEditorScreen() {
               <Text style={[styles.cancelText, { color: theme.text }]}>閉じる</Text>
             </Pressable>
 
-            <View
-              style={[
-                styles.modeSwitch,
-                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              ]}>
-              {(
-                [
+            <View style={{ minWidth: Platform.OS === 'web' ? undefined : 148 }}>
+              <NativeSegmentedTabs
+                variant="pill"
+                items={[
                   { id: 'write', label: '執筆' },
                   { id: 'preview', label: 'プレビュー' },
-                ] as const
-              ).map((item) => {
-                const active = mode === item.id;
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => setMode(item.id)}
-                    style={[
-                      styles.modePill,
-                      active && { backgroundColor: theme.background },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.modeLabel,
-                        { color: active ? theme.text : theme.textSecondary },
-                      ]}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                ]}
+                selectedId={mode}
+                onSelect={setMode}
+              />
             </View>
 
             <View style={styles.headerRight}>
@@ -293,12 +274,7 @@ export default function ArticleEditorScreen() {
                       X Articles のように記事カード付きのポストを自動投稿します
                     </Text>
                   </View>
-                  <Switch
-                    value={shareToTimeline}
-                    onValueChange={setShareToTimeline}
-                    trackColor={{ false: theme.borderStrong, true: theme.accent }}
-                    thumbColor="#FFFFFF"
-                  />
+                  <NativeSwitch value={shareToTimeline} onValueChange={setShareToTimeline} />
                 </View>
               )}
             </ScrollView>

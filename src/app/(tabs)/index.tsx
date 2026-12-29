@@ -15,6 +15,7 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
+import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { useDrawer } from '@/context/DrawerContext';
@@ -120,36 +121,11 @@ export default function HomeTimelineScreen() {
             </View>
           </View>
 
-          <View style={styles.tabRow}>
-            {HOME_TABS.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <Pressable
-                  key={tab.id}
-                  onPress={() => handleSelectTab(tab.id)}
-                  style={({ pressed }) => [
-                    styles.tabBtn,
-                    pressed && { backgroundColor: theme.backgroundElement },
-                  ]}>
-                  <View style={styles.tabLabelWrap}>
-                    <Text
-                      style={[
-                        styles.tabLabel,
-                        {
-                          color: active ? theme.text : theme.textSecondary,
-                          fontWeight: active ? '700' : '500',
-                        },
-                      ]}>
-                      {tab.label}
-                    </Text>
-                    {active && (
-                      <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
-                    )}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <NativeSegmentedTabs
+            items={HOME_TABS}
+            selectedId={activeTab}
+            onSelect={handleSelectTab}
+          />
         </View>
 
         {activeTab === 'articles' ? (
