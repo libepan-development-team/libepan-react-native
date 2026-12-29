@@ -3,11 +3,25 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AlgorithmSheet } from '@/components/sns/AlgorithmSheet';
+import { SideDrawer } from '@/components/sns/SideDrawer';
 import { Colors } from '@/constants/theme';
+import { DrawerProvider, useDrawer } from '@/context/DrawerContext';
 import { FeedProvider } from '@/context/FeedContext';
 
 SplashScreen.preventAutoHideAsync();
+
+function RootOverlayHost() {
+  const { algorithmSheetVisible, closeAlgorithmSheet } = useDrawer();
+  return (
+    <>
+      <SideDrawer />
+      <AlgorithmSheet visible={algorithmSheetVisible} onClose={closeAlgorithmSheet} />
+    </>
+  );
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -43,43 +57,48 @@ export default function RootLayout() {
       };
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <FeedProvider>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: palette.background },
-          }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="compose"
-            options={{
-              presentation: 'modal',
-              animation: 'slide_from_bottom',
-            }}
-          />
-          <Stack.Screen
-            name="post/[id]"
-            options={{
-              animation: 'slide_from_right',
-            }}
-          />
-          <Stack.Screen
-            name="article/new"
-            options={{
-              presentation: 'modal',
-              animation: 'slide_from_bottom',
-            }}
-          />
-          <Stack.Screen
-            name="article/[id]"
-            options={{
-              animation: 'slide_from_right',
-            }}
-          />
-        </Stack>
-      </FeedProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navigationTheme}>
+        <FeedProvider>
+          <DrawerProvider>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: palette.background },
+              }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="compose"
+                options={{
+                  presentation: 'modal',
+                  animation: 'slide_from_bottom',
+                }}
+              />
+              <Stack.Screen
+                name="post/[id]"
+                options={{
+                  animation: 'slide_from_right',
+                }}
+              />
+              <Stack.Screen
+                name="article/new"
+                options={{
+                  presentation: 'modal',
+                  animation: 'slide_from_bottom',
+                }}
+              />
+              <Stack.Screen
+                name="article/[id]"
+                options={{
+                  animation: 'slide_from_right',
+                }}
+              />
+            </Stack>
+            <RootOverlayHost />
+          </DrawerProvider>
+        </FeedProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

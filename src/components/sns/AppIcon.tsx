@@ -44,7 +44,12 @@ export type AppIconName =
   | 'divider'
   | 'book'
   | 'editNote'
-  | 'save';
+  | 'save'
+  | 'menu'
+  | 'chevronRight'
+  | 'settings'
+  | 'sidebarOpen'
+  | 'sidebarClose';
 
 const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   home: { ios: 'house', android: 'home', web: 'home' },
@@ -90,6 +95,11 @@ const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   book: { ios: 'book', android: 'menu_book', web: 'menu_book' },
   editNote: { ios: 'doc.badge.plus', android: 'edit_note', web: 'edit_note' },
   save: { ios: 'square.and.arrow.down', android: 'save', web: 'save' },
+  menu: { ios: 'line.3.horizontal', android: 'menu', web: 'menu' },
+  chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
+  sidebarOpen: { ios: 'sidebar.left', android: 'left_panel_open', web: 'left_panel_open' },
+  sidebarClose: { ios: 'sidebar.leading', android: 'left_panel_close', web: 'left_panel_close' },
 };
 
 export interface AppIconProps {

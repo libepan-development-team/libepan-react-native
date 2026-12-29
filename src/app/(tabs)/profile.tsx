@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,8 +17,13 @@ import { formatCount } from '@/utils/format';
 
 type ProfileTab = 'posts' | 'articles' | 'likes' | 'bookmarks';
 
+function isProfileTab(value: string | undefined): value is ProfileTab {
+  return value === 'posts' || value === 'articles' || value === 'likes' || value === 'bookmarks';
+}
+
 export default function ProfileScreen() {
   const theme = useTheme();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const {
     currentUser,
     allPosts,
@@ -30,7 +35,14 @@ export default function ProfileScreen() {
     toggleBookmark,
   } = useFeed();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('posts');
+  const paramTab = typeof params.tab === 'string' && isProfileTab(params.tab) ? params.tab : null;
+  const [lastParamTab, setLastParamTab] = useState<string | null>(paramTab);
+  const [activeTab, setActiveTab] = useState<ProfileTab>(paramTab ?? 'posts');
+
+  if (paramTab && paramTab !== lastParamTab) {
+    setLastParamTab(paramTab);
+    setActiveTab(paramTab);
+  }
 
   const topInterests = useMemo(
     () =>

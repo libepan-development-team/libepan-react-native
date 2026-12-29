@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { NotificationItem, NotificationType } from '@/types/sns';
@@ -98,7 +99,10 @@ export default function NotificationsScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
           <View style={styles.titleRow}>
-            <Text style={[styles.title, { color: theme.text }]}>通知</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <SidebarTrigger />
+              <Text style={[styles.title, { color: theme.text }]}>通知</Text>
+            </View>
             {unreadNotificationsCount > 0 && (
               <Pressable onPress={() => void markAllNotificationsRead()} hitSlop={8}>
                 <Text style={[styles.markAllText, { color: theme.accent }]}>すべて既読</Text>

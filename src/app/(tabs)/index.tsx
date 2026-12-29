@@ -11,13 +11,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlgorithmSheet } from '@/components/sns/AlgorithmSheet';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
-import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
+import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
+import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { RANKING_PRESETS } from '@/services/algorithm';
@@ -31,10 +31,10 @@ const HOME_TABS: { id: HomeTab; label: string }[] = [
 
 export default function HomeTimelineScreen() {
   const theme = useTheme();
+  const { openAlgorithmSheet } = useDrawer();
   const {
     isLoading,
     isRefreshing,
-    currentUser,
     feedMode,
     setFeedMode,
     presetId,
@@ -49,7 +49,6 @@ export default function HomeTimelineScreen() {
   } = useFeed();
 
   const [activeTab, setActiveTab] = useState<HomeTab>(feedMode);
-  const [tunerVisible, setTunerVisible] = useState(false);
   const activePreset = RANKING_PRESETS[presetId];
 
   const handleSelectTab = (tab: HomeTab) => {
@@ -77,16 +76,7 @@ export default function HomeTimelineScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={[styles.topHeader, { borderBottomColor: theme.border }]}>
           <View style={styles.brandRow}>
-            <Pressable
-              onPress={() => router.push('/profile')}
-              hitSlop={8}
-              accessibilityLabel="プロフィールを開く">
-              <Avatar
-                name={currentUser?.displayName ?? 'L'}
-                color={currentUser?.avatarColor ?? theme.accent}
-                size={32}
-              />
-            </Pressable>
+            <SidebarTrigger />
 
             <View style={styles.logoWrap}>
               <Text style={[styles.logoText, { color: theme.text }]}>Libepan</Text>
@@ -109,7 +99,7 @@ export default function HomeTimelineScreen() {
               </Pressable>
 
               <Pressable
-                onPress={() => setTunerVisible(true)}
+                onPress={openAlgorithmSheet}
                 hitSlop={8}
                 accessibilityLabel="タイムラインアルゴリズムを調整"
                 style={({ pressed }) => [
@@ -222,7 +212,7 @@ export default function HomeTimelineScreen() {
                 styles.algoBar,
                 { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border },
               ]}>
-              <Pressable onPress={() => setTunerVisible(true)} style={styles.algoPillLeft}>
+              <Pressable onPress={openAlgorithmSheet} style={styles.algoPillLeft}>
                 <AppIcon name="sparkles" size={14} color={theme.accent} />
                 <Text style={[styles.algoBarText, { color: theme.textSecondary }]}>
                   アルゴリズム:{' '}
@@ -294,7 +284,6 @@ export default function HomeTimelineScreen() {
         )}
 
         <FloatingComposeButton />
-        <AlgorithmSheet visible={tunerVisible} onClose={() => setTunerVisible(false)} />
       </SafeAreaView>
     </ColumnShell>
   );

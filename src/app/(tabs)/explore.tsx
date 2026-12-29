@@ -15,6 +15,7 @@ import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
+import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { UserRow } from '@/components/sns/UserRow';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -63,6 +64,7 @@ export default function ExploreScreen() {
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={[styles.searchHeader, { borderBottomColor: theme.border }]}>
+          <SidebarTrigger />
           <View style={[styles.searchBox, { backgroundColor: theme.backgroundElement }]}>
             <AppIcon name="search" size={18} color={theme.textSecondary} />
             <TextInput
@@ -215,11 +217,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   searchHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   searchBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
