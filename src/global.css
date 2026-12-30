@@ -7,3 +7,37 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* Paint the theme background and a spinner before the JS bundle runs,
+   so web reloads don't flash a blank white page. */
+html,
+body {
+  background-color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    background-color: #000000;
+  }
+}
+
+#root:empty::after {
+  content: '';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 50%;
+  border: 3px solid rgba(29, 155, 240, 0.25);
+  border-top-color: #1d9bf0;
+  animation: libepan-spin 0.8s linear infinite;
+}
+
+@keyframes libepan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
