@@ -197,6 +197,7 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
     },
     profiles: {
       getCurrentUser: async () => notConfigured('profiles.getCurrentUser'),
+      updateCurrentUser: async () => notConfigured('profiles.updateCurrentUser'),
       getProfileById: async () => notConfigured('profiles.getProfileById'),
       getSuggestedUsers: async () => notConfigured('profiles.getSuggestedUsers'),
       toggleFollow: async () => notConfigured('profiles.toggleFollow'),

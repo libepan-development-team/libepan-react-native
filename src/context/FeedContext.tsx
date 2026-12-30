@@ -20,6 +20,7 @@ import type {
   RankedPost,
   SaveArticleInput,
   TrendTopic,
+  UpdateProfileInput,
   UserProfile,
 } from '@/types/sns';
 
@@ -55,6 +56,7 @@ interface FeedContextValue {
   toggleArticleBookmark: (articleId: string) => Promise<void>;
   pendingFollowIds: ReadonlySet<string>;
   loadProfile: (userId: string) => Promise<{ profile: UserProfile; posts: Post[] } | null>;
+  updateProfile: (input: UpdateProfileInput) => Promise<UserProfile | null>;
   toggleFollow: (targetUserId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   getRepliesForPost: (postId: string) => Post[];
@@ -330,6 +332,35 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     return { profile, posts: await repos.feed.getPostsByAuthor(userId) };
   }, [repos]);
 
+  const updateProfile = useCallback(
+    async (input: UpdateProfileInput): Promise<UserProfile | null> => {
+      if (!currentUser) return null;
+      const updated = await repos.profiles.updateCurrentUser(input);
+      const withFreshAuthor = <T extends { authorId: string; author: UserProfile }>(item: T): T =>
+        item.authorId === updated.id ? { ...item, author: { ...updated } } : item;
+      setCurrentUser(updated);
+      setAllPosts((posts) =>
+        posts.map((post) => {
+          const next = withFreshAuthor(post);
+          return post.article
+            ? { ...next, article: withFreshAuthor(post.article) }
+            : next;
+        })
+      );
+      setPublishedArticles((articles) => articles.map(withFreshAuthor));
+      setMyArticles((articles) => articles.map(withFreshAuthor));
+      setNotifications((items) =>
+        items.map((item) => ({
+          ...item,
+          actor: item.actor.id === updated.id ? { ...updated } : item.actor,
+          post: item.post ? withFreshAuthor(item.post) : item.post,
+        }))
+      );
+      return updated;
+    },
+    [currentUser, repos]
+  );
+
   const toggleFollow = useCallback(
     async (targetUserId: string) => {
       if (!currentUser || targetUserId === currentUser.id || followRequests.current.has(targetUserId)) {
@@ -541,6 +572,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleBookmark,
       pendingFollowIds,
       loadProfile,
+      updateProfile,
       toggleFollow,
       markAllNotificationsRead,
       getRepliesForPost,
@@ -582,6 +614,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleBookmark,
       pendingFollowIds,
       loadProfile,
+      updateProfile,
       toggleFollow,
       markAllNotificationsRead,
       getRepliesForPost,

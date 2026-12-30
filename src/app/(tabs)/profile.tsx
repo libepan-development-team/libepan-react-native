@@ -102,16 +102,13 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           </View>
           <View style={styles.profileActions}>
             <Pressable
-              onPress={() => router.push('/article/new')}
-              style={[styles.actionChip, { borderColor: theme.borderStrong }]}>
-              <AppIcon name="article" size={14} color={theme.text} />
-              <Text style={[styles.actionChipText, { color: theme.text }]}>記事を書く</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/compose')}
-              style={[styles.actionChip, { backgroundColor: theme.inverseBg, borderColor: theme.inverseBg }]}>
-              <AppIcon name="edit" size={14} color={theme.inverseText} />
-              <Text style={[styles.actionChipText, { color: theme.inverseText }]}>投稿</Text>
+              onPress={() => router.push('/profile/edit')}
+              accessibilityLabel="プロフィールを編集"
+              style={({ pressed }) => [
+                styles.actionChip,
+                { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
+              ]}>
+              <Text style={[styles.actionChipText, { color: theme.text }]}>編集</Text>
             </Pressable>
           </View>
         </View>
@@ -200,7 +197,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             ListEmptyComponent={
               <View style={styles.emptyWrap}>
                 <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  まだ記事がありません。「記事を書く」から作成しましょう。
+                  まだ記事がありません。
                 </Text>
               </View>
             }
@@ -285,7 +282,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,

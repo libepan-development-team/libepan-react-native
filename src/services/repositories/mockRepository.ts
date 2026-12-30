@@ -13,6 +13,7 @@ import type {
   NotificationItem,
   Post,
   SaveArticleInput,
+  UpdateProfileInput,
   UserProfile,
 } from '@/types/sns';
 import { estimateReadingMinutes, extractHashtags, extractMentions } from '@/utils/format';
@@ -426,6 +427,21 @@ export function createMockRepositories(): DataRepositories {
       const me = users.get(CURRENT_USER_ID);
       if (!me) throw new Error('Current mock user missing');
       return { ...me };
+    },
+
+    async updateCurrentUser(input: UpdateProfileInput): Promise<UserProfile> {
+      const me = users.get(CURRENT_USER_ID);
+      if (!me) throw new Error('Current mock user missing');
+      const updated: UserProfile = {
+        ...me,
+        displayName: input.displayName.trim(),
+        handle: input.handle.trim().replace(/^@/, ''),
+        bio: input.bio.trim(),
+        avatarColor: input.avatarColor,
+        bannerColor: input.bannerColor,
+      };
+      users.set(CURRENT_USER_ID, updated);
+      return { ...updated };
     },
 
     async getProfileById(userId: string): Promise<UserProfile | null> {

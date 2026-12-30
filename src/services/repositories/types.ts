@@ -7,6 +7,7 @@ import type {
   Post,
   SaveArticleInput,
   TrendTopic,
+  UpdateProfileInput,
   UserProfile,
 } from '@/types/sns';
 
@@ -50,6 +51,7 @@ export interface ArticleRepository {
 
 export interface ProfileRepository {
   getCurrentUser(): Promise<UserProfile>;
+  updateCurrentUser(input: UpdateProfileInput): Promise<UserProfile>;
   getProfileById(userId: string): Promise<UserProfile | null>;
   getSuggestedUsers(viewerId: string): Promise<UserProfile[]>;
   toggleFollow(viewerId: string, targetUserId: string): Promise<ToggleResult>;

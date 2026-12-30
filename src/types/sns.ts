@@ -135,6 +135,14 @@ export interface EngagementEvent {
   timestamp: number;
 }
 
+export interface UpdateProfileInput {
+  displayName: string;
+  handle: string;
+  bio: string;
+  avatarColor: string;
+  bannerColor: string;
+}
+
 export interface CreatePostInput {
   content: string;
   replyToPostId?: string;
