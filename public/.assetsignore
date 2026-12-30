@@ -1,0 +1,7 @@
+# Keep Expo's exported fonts and images in assets/node_modules/.
+/node_modules/
+.git/
+.DS_Store
+.env*
+.dev.vars*
+.npmrc

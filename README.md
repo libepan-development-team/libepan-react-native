@@ -25,6 +25,20 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Deploy the web app to Cloudflare Workers
+
+From the project root, build the web app and deploy its `dist` directory with the
+[Cloudflare CLI](https://developers.cloudflare.com/cf/get-started/).
+
+```bash
+npm run build:web
+cf deploy ./dist
+```
+
+The Expo export puts `index.html` at the root of `dist`. The Worker serves that
+page for direct visits to app routes such as `/post/<id>` so Expo Router can
+render the requested screen.
+
 ## Get a fresh project
 
 When you're ready, run:
