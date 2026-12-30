@@ -11,6 +11,15 @@ import {
 
 import { rankTimeline, updateAffinityWeights } from '@/services/algorithm';
 import { getRepositories } from '@/services/repositories';
+import {
+  aggregateHashtags,
+  articleMatchesHashtag,
+  buildHashtagTrends,
+  normalizeHashtagKey,
+  parseHashtagQuery,
+  postMatchesHashtag,
+  type HashtagStat,
+} from '@/utils/hashtag';
 import type {
   Article,
   CreatePostInput,
@@ -69,6 +78,14 @@ interface FeedContextValue {
   setExploreQuery: (query: string) => void;
   searchPosts: (query: string) => Post[];
   searchArticles: (query: string) => Article[];
+  /** Hashtag usage aggregated from real posts/articles, ranked by momentum. */
+  hashtagStats: HashtagStat[];
+  /** Posts and published articles carrying the given hashtag (name or `#name`). */
+  getHashtagFeed: (tag: string) => { posts: Post[]; articles: Article[] };
+  /** Resolve an @handle to a known user, for mention links/completion. */
+  findUserByHandle: (handle: string) => UserProfile | null;
+  /** Current user + suggested users + authors seen in the feed. */
+  knownUsers: UserProfile[];
 }
 
 const FeedContext = createContext<FeedContextValue | null>(null);
@@ -88,7 +105,6 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
   const [myArticles, setMyArticles] = useState<Article[]>([]);
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
-  const [trends, setTrends] = useState<TrendTopic[]>([]);
   const followRequests = useRef(new Set<string>());
   // A refresh that overlaps a follow request may contain older profile counts.
   const followRevision = useRef(0);
@@ -107,15 +123,14 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const fetchSnapshot = useCallback(async () => {
     const profileRevision = followRequests.current.size ? null : followRevision.current;
     const me = await repos.profiles.getCurrentUser();
-    const [candidates, pubArticles, mineArticles, users, trendList, notifList] = await Promise.all([
+    const [candidates, pubArticles, mineArticles, users, notifList] = await Promise.all([
       repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
       repos.articles.getPublishedArticles(),
       repos.articles.getArticlesByAuthor(me.id, true),
       repos.profiles.getSuggestedUsers(me.id),
-      repos.discovery.getTrends(),
       repos.notifications.getNotifications(me.id),
     ]);
-    return { me, candidates, pubArticles, mineArticles, users, trendList, notifList, profileRevision };
+    return { me, candidates, pubArticles, mineArticles, users, notifList, profileRevision };
   }, [repos]);
 
   const applySnapshot = useCallback(
@@ -127,7 +142,6 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       setAllPosts(snapshot.candidates);
       setPublishedArticles(snapshot.pubArticles);
       setMyArticles(snapshot.mineArticles);
-      setTrends(snapshot.trendList);
       setNotifications(snapshot.notifList);
       setRankSnapshotMs(Date.now());
 
@@ -512,6 +526,12 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const searchPosts = useCallback(
     (query: string) => {
+      const hashtag = parseHashtagQuery(query);
+      if (hashtag) {
+        return allPosts
+          .filter((p) => postMatchesHashtag(p, hashtag.key))
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      }
       const normalized = query.trim().toLowerCase();
       if (!normalized) {
         return allPosts
@@ -540,6 +560,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const searchArticles = useCallback(
     (query: string) => {
+      const hashtag = parseHashtagQuery(query);
+      if (hashtag) {
+        return publishedArticles.filter((a) => articleMatchesHashtag(a, hashtag.key));
+      }
       const normalized = query.trim().toLowerCase();
       if (!normalized) return publishedArticles;
       return publishedArticles.filter((a) =>
@@ -549,6 +573,61 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       );
     },
     [publishedArticles]
+  );
+
+  // Trends are derived from actual hashtag usage so they stay correct as
+  // posts/articles are created, instead of being fixed mock values.
+  const hashtagStats = useMemo(
+    () => aggregateHashtags(allPosts, publishedArticles),
+    [allPosts, publishedArticles]
+  );
+
+  const trends = useMemo<TrendTopic[]>(
+    () => buildHashtagTrends(allPosts, publishedArticles),
+    [allPosts, publishedArticles]
+  );
+
+  const getHashtagFeed = useCallback(
+    (tag: string) => {
+      const key = normalizeHashtagKey(tag);
+      const posts = allPosts.filter((p) => postMatchesHashtag(p, key));
+      // An article already shown via its timeline share post is not repeated.
+      const sharedArticleIds = new Set(
+        posts.map((p) => p.articleId).filter((id): id is string => Boolean(id))
+      );
+      return {
+        posts,
+        articles: publishedArticles.filter(
+          (a) => articleMatchesHashtag(a, key) && !sharedArticleIds.has(a.id)
+        ),
+      };
+    },
+    [allPosts, publishedArticles]
+  );
+
+  const knownUsers = useMemo<UserProfile[]>(() => {
+    const byId = new Map<string, UserProfile>();
+    const add = (user: UserProfile | null | undefined) => {
+      if (user && !byId.has(user.id)) byId.set(user.id, user);
+    };
+    add(currentUser);
+    for (const user of suggestedUsers) add(user);
+    for (const post of allPosts) {
+      add(post.author);
+      add(post.repostedBy);
+      add(post.quote?.author);
+    }
+    for (const article of publishedArticles) add(article.author);
+    for (const item of notifications) add(item.actor);
+    return Array.from(byId.values());
+  }, [allPosts, currentUser, notifications, publishedArticles, suggestedUsers]);
+
+  const findUserByHandle = useCallback(
+    (handle: string) => {
+      const normalized = handle.replace(/^[@\uFF20]/, '').toLowerCase();
+      return knownUsers.find((user) => user.handle.toLowerCase() === normalized) ?? null;
+    },
+    [knownUsers]
   );
 
   const unreadNotificationsCount = useMemo(
@@ -602,6 +681,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       setExploreQuery,
       searchPosts,
       searchArticles,
+      hashtagStats,
+      getHashtagFeed,
+      findUserByHandle,
+      knownUsers,
     }),
     [
       repos.mode,
@@ -645,6 +728,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       setExploreQuery,
       searchPosts,
       searchArticles,
+      hashtagStats,
+      getHashtagFeed,
+      findUserByHandle,
+      knownUsers,
     ]
   );
 

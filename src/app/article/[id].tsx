@@ -21,6 +21,7 @@ import { ProfileLink } from '@/components/sns/ProfileLink';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCount, formatFullDate } from '@/utils/format';
+import { openHashtag } from '@/utils/openHashtag';
 
 export default function ArticleReaderScreen() {
   const theme = useTheme();
@@ -181,7 +182,9 @@ export default function ArticleReaderScreen() {
                 {article.tags.map((tag) => (
                   <Pressable
                     key={tag}
-                    onPress={() => router.push({ pathname: '/explore', params: { q: `#${tag}` } })}
+                    accessibilityRole="link"
+                    accessibilityLabel={`ハッシュタグ ${tag} のページ`}
+                    onPress={() => openHashtag(tag)}
                     style={[styles.tagChip, { backgroundColor: theme.accentSoft }]}>
                     <Text style={[styles.tagChipText, { color: theme.accent }]}>#{tag}</Text>
                   </Pressable>

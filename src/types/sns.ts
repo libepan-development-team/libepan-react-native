@@ -122,6 +122,8 @@ export interface TrendTopic {
   id: string;
   category: string;
   topic: string;
+  /** Hashtag name (no `#`) when this trend links to a hashtag page. */
+  tag?: string;
   postCount: number;
   velocityScore: number;
 }

@@ -42,16 +42,6 @@ export function formatFullDate(isoDate: string): string {
   return `${y}年${m}月${d}日 ${hh}:${mm}`;
 }
 
-export function extractHashtags(content: string): string[] {
-  const matches = content.match(/#[^\s#]+/g) ?? [];
-  return Array.from(new Set(matches.map((tag) => tag.trim())));
-}
-
-export function extractMentions(content: string): string[] {
-  const matches = content.match(/@[a-zA-Z0-9_]+/g) ?? [];
-  return Array.from(new Set(matches.map((m) => m.slice(1).toLowerCase())));
-}
-
 export function getInitials(displayName: string): string {
   const trimmed = displayName.trim();
   if (!trimmed) return '?';

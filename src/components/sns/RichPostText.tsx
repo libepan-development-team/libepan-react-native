@@ -1,36 +1,88 @@
+import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { StyleSheet, Text, type TextStyle } from 'react-native';
 
+import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { tokenizeRichText } from '@/utils/hashtag';
+import { openHashtag } from '@/utils/openHashtag';
 
 export interface RichPostTextProps {
   content: string;
   style?: TextStyle;
+  numberOfLines?: number;
   onPress?: () => void;
-  onPressTag?: (tag: string) => void;
+  /** Override hashtag navigation. Receives the tag name without `#`. */
+  onPressHashtag?: (tag: string) => void;
+  /** Override mention navigation. Receives the handle without `@`. */
+  onPressMention?: (handle: string) => void;
 }
 
-const TOKEN_PATTERN = /(#[^\s#]+|@[a-zA-Z0-9_]+)/g;
-
-export function RichPostText({ content, style, onPress, onPressTag }: RichPostTextProps) {
+/**
+ * Post/bio text with tappable hashtags and mentions.
+ * Hashtags open the hashtag page; mentions open the user's profile
+ * (falling back to search when the handle is unknown).
+ */
+export function RichPostText({
+  content,
+  style,
+  numberOfLines,
+  onPress,
+  onPressHashtag,
+  onPressMention,
+}: RichPostTextProps) {
   const theme = useTheme();
-  const parts = content.split(TOKEN_PATTERN);
+  const { findUserByHandle } = useFeed();
+  const tokens = useMemo(() => tokenizeRichText(content), [content]);
+
+  const handleHashtag = (tag: string) => {
+    if (onPressHashtag) {
+      onPressHashtag(tag);
+    } else {
+      openHashtag(tag);
+    }
+  };
+
+  const handleMention = (handle: string) => {
+    if (onPressMention) {
+      onPressMention(handle);
+      return;
+    }
+    const user = findUserByHandle(handle);
+    if (user) {
+      router.push({ pathname: '/profile/[id]', params: { id: user.id } });
+    } else {
+      router.push({ pathname: '/explore', params: { q: `@${handle}` } });
+    }
+  };
 
   return (
-    <Text onPress={onPress} style={[styles.base, { color: theme.text }, style]}>
-      {parts.map((part, index) => {
-        const isTag = part.startsWith('#') || part.startsWith('@');
-        if (!isTag) {
-          return <Text key={`${index}-t`}>{part}</Text>;
+    <Text
+      onPress={onPress}
+      numberOfLines={numberOfLines}
+      style={[styles.base, { color: theme.text }, style]}>
+      {tokens.map((token, index) => {
+        if (token.type === 'text') {
+          return <Text key={`${index}-t`}>{token.text}</Text>;
         }
+        const isHashtag = token.type === 'hashtag';
         return (
           <Text
-            key={`${index}-tag`}
+            key={`${index}-${token.type}`}
+            accessibilityRole="link"
+            accessibilityLabel={
+              isHashtag ? `ハッシュタグ ${token.text}` : `${token.text} のプロフィール`
+            }
             style={{ color: theme.accent, fontWeight: '500' }}
-            onPress={onPressTag ? (event) => {
+            onPress={(event) => {
               event.stopPropagation();
-              onPressTag(part);
-            } : undefined}>
-            {part}
+              if (isHashtag) {
+                handleHashtag(token.value);
+              } else {
+                handleMention(token.value);
+              }
+            }}>
+            {token.text}
           </Text>
         );
       })}

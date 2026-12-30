@@ -3,7 +3,6 @@ import {
   CURRENT_USER_ID,
   INITIAL_ARTICLES,
   INITIAL_POSTS,
-  INITIAL_TRENDS,
   MOCK_FOLLOWS,
   MOCK_USERS,
 } from '@/data/mockData';
@@ -17,7 +16,8 @@ import type {
   UpdateProfileInput,
   UserProfile,
 } from '@/types/sns';
-import { estimateReadingMinutes, extractHashtags, extractMentions } from '@/utils/format';
+import { estimateReadingMinutes } from '@/utils/format';
+import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
 
 import type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
 
@@ -521,7 +521,7 @@ export function createMockRepositories(): DataRepositories {
 
   const discovery = {
     async getTrends() {
-      return INITIAL_TRENDS.map((t) => ({ ...t }));
+      return buildHashtagTrends(posts, articles);
     },
   };
 

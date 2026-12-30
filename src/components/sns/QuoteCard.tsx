@@ -7,6 +7,7 @@ import { formatRelativeTime } from '@/utils/format';
 
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
+import { RichPostText } from './RichPostText';
 
 /** Embedded mini-card for a quoted post. Tapping opens the original post. */
 export function QuoteCard({ post }: { post: Post }) {
@@ -35,9 +36,7 @@ export function QuoteCard({ post }: { post: Post }) {
         </Text>
       </View>
       {post.content.length > 0 && (
-        <Text style={[styles.content, { color: theme.text }]} numberOfLines={4}>
-          {post.content}
-        </Text>
+        <RichPostText content={post.content} style={styles.content} numberOfLines={4} />
       )}
       {post.article && (
         <Text style={[styles.articleTitle, { color: theme.text }]} numberOfLines={2}>

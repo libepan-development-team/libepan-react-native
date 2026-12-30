@@ -23,7 +23,6 @@ export interface PostCardProps {
   onRepost: (postId: string) => void;
   onBookmark: (postId: string) => void;
   onPress?: (postId: string) => void;
-  onPressTag?: (tag: string) => void;
 }
 
 export function PostCard({
@@ -34,7 +33,6 @@ export function PostCard({
   onRepost,
   onBookmark,
   onPress,
-  onPressTag,
 }: PostCardProps) {
   const theme = useTheme();
   const [repostMenuOpen, setRepostMenuOpen] = useState(false);
@@ -63,14 +61,6 @@ export function PostCard({
       });
     } catch {
       // Ignore user cancellation
-    }
-  };
-
-  const handleTagPress = (tag: string) => {
-    if (onPressTag) {
-      onPressTag(tag);
-    } else {
-      router.push({ pathname: '/explore', params: { q: tag } });
     }
   };
 
@@ -201,7 +191,6 @@ export function PostCard({
             content={post.content}
             style={styles.bodyText}
             onPress={handleOpenPost}
-            onPressTag={handleTagPress}
           />
 
           {post.article && <ArticleCard article={post.article} variant="embedded" />}

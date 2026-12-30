@@ -24,6 +24,7 @@ import { useFeed } from '@/context/FeedContext';
 import { ARTICLE_COVER_THEMES } from '@/data/mockData';
 import { useTheme } from '@/hooks/use-theme';
 import { estimateReadingMinutes, formatFullDate } from '@/utils/format';
+import { isValidHashtagName, normalizeHashtagKey } from '@/utils/hashtag';
 
 const QUICK_TAGS = ['ReactNative', 'Expo', 'algorithm', 'Supabase', 'design', 'TypeScript'];
 const MAX_TAGS = 5;
@@ -432,17 +433,23 @@ export default function ArticleEditorScreen() {
   }, [applyEdit, bodyFocused, mode, saveDraft]);
 
   const toggleTag = (tag: string) => {
-    const key = tag.toLowerCase();
+    const key = normalizeHashtagKey(tag);
     setSelectedTags((prev) =>
-      prev.includes(key) ? prev.filter((t) => t !== key) : [...prev, key].slice(0, MAX_TAGS)
+      prev.some((t) => normalizeHashtagKey(t) === key)
+        ? prev.filter((t) => normalizeHashtagKey(t) !== key)
+        : [...prev, key].slice(0, MAX_TAGS)
     );
   };
 
   const addCustomTag = () => {
-    const key = tagInput.replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '');
-    if (!key) return;
+    // Article tags share hashtag rules so chips link to the hashtag page.
+    const name = tagInput.trim().replace(/^[#\uFF03]/, '').replace(/\s+/g, '');
+    if (!isValidHashtagName(name)) return;
+    const key = normalizeHashtagKey(name);
     setSelectedTags((prev) =>
-      prev.includes(key) || prev.length >= MAX_TAGS ? prev : [...prev, key]
+      prev.some((t) => normalizeHashtagKey(t) === key) || prev.length >= MAX_TAGS
+        ? prev
+        : [...prev, key]
     );
     setTagInput('');
   };

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useRef, useState, type ElementRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -18,17 +18,27 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { QuoteCard } from '@/components/sns/QuoteCard';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { findActiveToken, suggestHashtags } from '@/utils/hashtag';
 
 const MAX_LENGTH = 280;
 const QUICK_TAGS = ['#ReactNative', '#Expo', '#algorithm', '#Supabase', '#design'];
 
 export default function ComposeScreen() {
   const theme = useTheme();
-  const { replyTo, quoteOf } = useLocalSearchParams<{ replyTo?: string; quoteOf?: string }>();
-  const { currentUser, getPostById, createPost } = useFeed();
+  const { replyTo, quoteOf, text } = useLocalSearchParams<{
+    replyTo?: string;
+    quoteOf?: string;
+    text?: string;
+  }>();
+  const { currentUser, getPostById, createPost, hashtagStats, knownUsers } = useFeed();
 
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState(typeof text === 'string' ? text : '');
   const [submitting, setSubmitting] = useState(false);
+  const [selection, setSelection] = useState<{ start: number; end: number }>({
+    start: typeof text === 'string' ? text.length : 0,
+    end: typeof text === 'string' ? text.length : 0,
+  });
+  const inputRef = useRef<ElementRef<typeof TextInput>>(null);
 
   const parentPost = replyTo ? getPostById(replyTo) : null;
   const quotedPost = quoteOf ? getPostById(quoteOf) : null;
@@ -61,8 +71,53 @@ export default function ComposeScreen() {
   const handleAppendTag = (tag: string) => {
     if (content.includes(tag)) return;
     const prefix = content.length === 0 || content.endsWith(' ') || content.endsWith('\n') ? '' : ' ';
-    setContent(`${content}${prefix}${tag}`);
+    const next = `${content}${prefix}${tag} `;
+    setContent(next);
+    setSelection({ start: next.length, end: next.length });
+    inputRef.current?.focus();
   };
+
+  // --- Hashtag / mention completion -------------------------------------
+  const activeToken = useMemo(
+    () =>
+      selection.start === selection.end ? findActiveToken(content, selection.start) : null,
+    [content, selection]
+  );
+
+  const hashtagSuggestions = useMemo(() => {
+    if (activeToken?.type !== 'hashtag') return [];
+    return suggestHashtags(hashtagStats, activeToken.partial).filter(
+      (stat) => stat.name !== activeToken.partial
+    );
+  }, [activeToken, hashtagStats]);
+
+  const mentionSuggestions = useMemo(() => {
+    if (activeToken?.type !== 'mention') return [];
+    const partial = activeToken.partial.toLowerCase();
+    return knownUsers
+      .filter((user) => user.id !== currentUser?.id)
+      .filter(
+        (user) =>
+          !partial ||
+          user.handle.toLowerCase().includes(partial) ||
+          user.displayName.toLowerCase().includes(partial)
+      )
+      .slice(0, 6);
+  }, [activeToken, currentUser?.id, knownUsers]);
+
+  const applyCompletion = (insert: string) => {
+    if (!activeToken) return;
+    const next =
+      content.slice(0, activeToken.start) + insert + content.slice(activeToken.end);
+    const cursor = activeToken.start + insert.length;
+    setContent(next);
+    setSelection({ start: cursor, end: cursor });
+    inputRef.current?.focus();
+  };
+
+  const showSuggestions =
+    (activeToken?.type === 'hashtag' && hashtagSuggestions.length > 0) ||
+    (activeToken?.type === 'mention' && mentionSuggestions.length > 0);
 
   return (
     <ColumnShell>
@@ -142,8 +197,11 @@ export default function ComposeScreen() {
                 size={42}
               />
               <TextInput
+                ref={inputRef}
                 value={content}
                 onChangeText={setContent}
+                selection={selection}
+                onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
                 placeholder={parentPost ? '返信をポスト...' : quotedPost ? 'コメントを追加...' : 'いまどうしてる？'}
                 placeholderTextColor={theme.textSecondary}
                 style={[styles.input, { color: theme.text }]}
@@ -159,6 +217,59 @@ export default function ComposeScreen() {
               </View>
             )}
           </ScrollView>
+
+          {showSuggestions && (
+            <View
+              style={[
+                styles.suggestions,
+                { borderTopColor: theme.border, backgroundColor: theme.background },
+              ]}>
+              {activeToken?.type === 'hashtag'
+                ? hashtagSuggestions.map((stat) => (
+                    <Pressable
+                      key={stat.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={`ハッシュタグ ${stat.name} を補完`}
+                      onPress={() => applyCompletion(`#${stat.name} `)}
+                      style={({ pressed }) => [
+                        styles.suggestionRow,
+                        pressed && { backgroundColor: theme.backgroundElement },
+                      ]}>
+                      <Text style={[styles.suggestionTag, { color: theme.accent }]}>
+                        #{stat.name}
+                      </Text>
+                      <Text style={[styles.suggestionCount, { color: theme.textSecondary }]}>
+                        {stat.count} 件の投稿
+                      </Text>
+                    </Pressable>
+                  ))
+                : mentionSuggestions.map((user) => (
+                    <Pressable
+                      key={user.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${user.displayName} をメンション`}
+                      onPress={() => applyCompletion(`@${user.handle} `)}
+                      style={({ pressed }) => [
+                        styles.suggestionRow,
+                        pressed && { backgroundColor: theme.backgroundElement },
+                      ]}>
+                      <Avatar name={user.displayName} color={user.avatarColor} size={32} />
+                      <View style={styles.suggestionUserCol}>
+                        <Text
+                          style={[styles.suggestionName, { color: theme.text }]}
+                          numberOfLines={1}>
+                          {user.displayName}
+                        </Text>
+                        <Text
+                          style={[styles.suggestionCount, { color: theme.textSecondary }]}
+                          numberOfLines={1}>
+                          @{user.handle}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+            </View>
+          )}
 
           <View style={[styles.footer, { borderTopColor: theme.border }]}>
             <ScrollView
@@ -288,6 +399,33 @@ const styles = StyleSheet.create({
   },
   quotePreview: {
     paddingLeft: 54,
+  },
+  suggestions: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 4,
+    maxHeight: 264,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  suggestionTag: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  suggestionCount: {
+    fontSize: 12,
+  },
+  suggestionUserCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  suggestionName: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   footer: {
     flexDirection: 'row',

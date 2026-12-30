@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
 import type { Article } from '@/types/sns';
 import { formatCount, formatRelativeTime, stripMarkdownSyntax } from '@/utils/format';
+import { openHashtag } from '@/utils/openHashtag';
 
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -136,9 +137,17 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             </Text>
           </View>
           {article.tags.slice(0, 2).map((tag) => (
-            <Text key={tag} style={[styles.tagLabel, { color: theme.accent }]}>
-              #{tag}
-            </Text>
+            <Pressable
+              key={tag}
+              accessibilityRole="link"
+              accessibilityLabel={`ハッシュタグ ${tag} のページ`}
+              hitSlop={6}
+              onPress={(event) => {
+                event.stopPropagation();
+                openHashtag(tag);
+              }}>
+              <Text style={[styles.tagLabel, { color: theme.accent }]}>#{tag}</Text>
+            </Pressable>
           ))}
         </View>
 

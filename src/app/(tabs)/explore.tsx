@@ -20,6 +20,8 @@ import { UserRow } from '@/components/sns/UserRow';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCount } from '@/utils/format';
+import { parseHashtagQuery, suggestHashtags } from '@/utils/hashtag';
+import { openHashtag } from '@/utils/openHashtag';
 
 export default function ExploreScreen() {
   const theme = useTheme();
@@ -28,6 +30,7 @@ export default function ExploreScreen() {
     exploreQuery: query,
     setExploreQuery: setQuery,
     trends,
+    hashtagStats,
     suggestedUsers,
     publishedArticles,
     searchPosts,
@@ -54,6 +57,14 @@ export default function ExploreScreen() {
 
   const matchedArticles = useMemo(() => searchArticles(query), [query, searchArticles]);
   const matchedPosts = useMemo(() => searchPosts(query), [query, searchPosts]);
+
+  // `#tag` input links straight to the hashtag page; partial input suggests tags.
+  const hashtagQuery = useMemo(() => parseHashtagQuery(query), [query]);
+  const hashtagSuggestions = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed.startsWith('#') && !trimmed.startsWith('\uFF03')) return [];
+    return suggestHashtags(hashtagStats, trimmed.slice(1), 5);
+  }, [hashtagStats, query]);
 
   return (
     <ColumnShell>
@@ -91,7 +102,9 @@ export default function ExploreScreen() {
               {trends.map((trend, index) => (
                 <Pressable
                   key={trend.id}
-                  onPress={() => setQuery(trend.topic)}
+                  accessibilityRole="link"
+                  accessibilityLabel={`ハッシュタグ ${trend.topic} のページ`}
+                  onPress={() => openHashtag(trend.tag ?? trend.topic)}
                   style={({ pressed }) => [
                     styles.trendRow,
                     {
@@ -149,6 +162,40 @@ export default function ExploreScreen() {
             </>
           ) : (
             <>
+              {hashtagSuggestions.length > 0 && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <AppIcon name="trending" size={18} color={theme.accent} />
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>ハッシュタグ</Text>
+                  </View>
+                  {hashtagSuggestions.map((stat) => (
+                    <Pressable
+                      key={stat.key}
+                      accessibilityRole="link"
+                      accessibilityLabel={`ハッシュタグ ${stat.name} のページを見る`}
+                      onPress={() => openHashtag(stat.name)}
+                      style={({ pressed }) => [
+                        styles.trendRow,
+                        {
+                          borderBottomColor: theme.border,
+                          backgroundColor: pressed ? theme.backgroundElement : theme.background,
+                        },
+                      ]}>
+                      <View style={styles.trendTextCol}>
+                        <Text style={[styles.trendTopic, { color: theme.accent }]}>
+                          #{stat.name}
+                        </Text>
+                        <Text style={[styles.trendCount, { color: theme.textSecondary }]}>
+                          {formatCount(stat.count)} 件の投稿
+                          {hashtagQuery?.key === stat.key ? ' · ページを見る' : ''}
+                        </Text>
+                      </View>
+                      <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+                    </Pressable>
+                  ))}
+                </>
+              )}
+
               {matchedUsers.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
@@ -193,7 +240,6 @@ export default function ExploreScreen() {
                     onLike={toggleLike}
                     onRepost={toggleRepost}
                     onBookmark={toggleBookmark}
-                    onPressTag={(tag) => setQuery(tag)}
                   />
                 ))
               )}

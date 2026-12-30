@@ -3,7 +3,6 @@ import type {
   ArticleCoverTheme,
   NotificationItem,
   Post,
-  TrendTopic,
   UserProfile,
 } from '@/types/sns';
 
@@ -379,15 +378,6 @@ export const INITIAL_POSTS: Post[] = [
     stats: { replies: 0, reposts: 2, likes: 33, bookmarks: 9, views: 780 },
     viewerState: { liked: false, reposted: false, bookmarked: false },
   },
-];
-
-export const INITIAL_TRENDS: TrendTopic[] = [
-  { id: 't1', category: 'テクノロジー · トレンド', topic: '#algorithm', postCount: 14200, velocityScore: 98 },
-  { id: 't2', category: '開発 · 急上昇', topic: '#Expo', postCount: 9840, velocityScore: 92 },
-  { id: 't3', category: 'バックエンド · トレンド', topic: '#Supabase', postCount: 18600, velocityScore: 89 },
-  { id: 't4', category: 'デザイン · トレンド', topic: '#design', postCount: 24100, velocityScore: 84 },
-  { id: 't5', category: 'モバイル開発', topic: '#ReactNative', postCount: 11300, velocityScore: 81 },
-  { id: 't6', category: 'ライフスタイル', topic: '#coffee', postCount: 6420, velocityScore: 68 },
 ];
 
 export function buildInitialNotifications(posts: Post[]): NotificationItem[] {
