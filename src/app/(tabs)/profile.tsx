@@ -35,6 +35,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     myArticles,
     dataSourceMode,
     interestWeights,
+    unreadNotificationsCount,
     toggleLike,
     toggleRepost,
     toggleBookmark,
@@ -101,6 +102,27 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             />
           </View>
           <View style={styles.profileActions}>
+            <Pressable
+              onPress={() => router.push('/notifications')}
+              accessibilityRole="button"
+              accessibilityLabel={
+                unreadNotificationsCount > 0
+                  ? `通知（未読${unreadNotificationsCount}件）`
+                  : '通知'
+              }
+              style={({ pressed }) => [
+                styles.iconActionBtn,
+                { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
+              ]}>
+              <AppIcon name="notifications" size={16} color={theme.text} />
+              {unreadNotificationsCount > 0 && (
+                <View style={[styles.notificationBadge, { backgroundColor: theme.accent }]}>
+                  <Text style={styles.notificationBadgeText}>
+                    {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
             <Pressable
               onPress={() => router.push('/profile/edit')}
               accessibilityLabel="プロフィールを編集"
@@ -290,6 +312,31 @@ const styles = StyleSheet.create({
   actionChipText: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  iconActionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notificationBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   nameRow: {
     flexDirection: 'row',

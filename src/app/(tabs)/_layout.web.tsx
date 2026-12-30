@@ -2,7 +2,6 @@ import { Tabs } from 'expo-router';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { AppIcon } from '@/components/sns/AppIcon';
-import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -12,7 +11,6 @@ import { useTheme } from '@/hooks/use-theme';
  */
 export default function WebTabsLayout() {
   const theme = useTheme();
-  const { unreadNotificationsCount } = useFeed();
   const { width } = useWindowDimensions();
   const useSidebar = width >= 920;
 
@@ -35,12 +33,6 @@ export default function WebTabsLayout() {
           fontSize: 15,
           fontWeight: '600',
         },
-        tabBarBadgeStyle: {
-          backgroundColor: theme.accent,
-          color: '#FFFFFF',
-          fontSize: 11,
-          fontWeight: '700',
-        },
       }}>
       <Tabs.Screen
         name="index"
@@ -56,20 +48,6 @@ export default function WebTabsLayout() {
         options={{
           title: '検索',
           tabBarIcon: ({ color }) => <AppIcon name="search" size={24} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="notifications"
-        options={{
-          title: '通知',
-          tabBarBadge: unreadNotificationsCount > 0 ? unreadNotificationsCount : undefined,
-          tabBarIcon: ({ focused, color }) => (
-            <AppIcon
-              name={focused ? 'notificationsFilled' : 'notifications'}
-              size={24}
-              color={color}
-            />
-          ),
         }}
       />
       <Tabs.Screen

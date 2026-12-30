@@ -62,6 +62,7 @@ export default function RootLayout() {
               }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen
                 name="profile/edit"
                 options={{

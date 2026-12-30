@@ -1,18 +1,14 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function TabsLayout() {
   const theme = useTheme();
-  const { unreadNotificationsCount } = useFeed();
 
   return (
     <NativeTabs
       backgroundColor={theme.background}
       indicatorColor={theme.backgroundSelected}
-      badgeBackgroundColor={theme.accent}
-      badgeTextColor="#FFFFFF"
       iconColor={{ default: theme.textSecondary, selected: theme.text }}
       labelStyle={{
         default: { color: theme.textSecondary },
@@ -32,17 +28,6 @@ export default function TabsLayout() {
           sf="magnifyingglass"
           md="search"
         />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="notifications">
-        <NativeTabs.Trigger.Label>通知</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'bell', selected: 'bell.fill' }}
-          md="notifications"
-        />
-        {unreadNotificationsCount > 0 && (
-          <NativeTabs.Trigger.Badge>{String(unreadNotificationsCount)}</NativeTabs.Trigger.Badge>
-        )}
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="profile">
