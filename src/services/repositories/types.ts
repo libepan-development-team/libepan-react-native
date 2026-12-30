@@ -9,6 +9,7 @@ import type {
   TrendTopic,
   UpdateProfileInput,
   UserProfile,
+  VideoPost,
 } from '@/types/sns';
 
 export interface FeedQueryOptions {
@@ -69,6 +70,12 @@ export interface DiscoveryRepository {
   getTrends(): Promise<TrendTopic[]>;
 }
 
+export interface VideoRepository {
+  getVideos(viewerId: string): Promise<VideoPost[]>;
+  toggleLike(videoId: string, userId: string): Promise<ToggleResult>;
+  toggleSave(videoId: string, userId: string): Promise<ToggleResult>;
+}
+
 export interface DataRepositories {
   mode: 'mock' | 'supabase';
   feed: FeedRepository;
@@ -76,4 +83,5 @@ export interface DataRepositories {
   profiles: ProfileRepository;
   notifications: NotificationRepository;
   discovery: DiscoveryRepository;
+  videos: VideoRepository;
 }

@@ -1,6 +1,6 @@
 export type FeedMode = 'for_you' | 'following';
 
-export type HomeTab = FeedMode | 'articles';
+export type HomeTab = FeedMode | 'videos' | 'articles';
 
 export type ArticleStatus = 'draft' | 'published';
 
@@ -172,3 +172,33 @@ export interface UserSignalContext {
   nowMs?: number;
 }
 
+
+export type VideoCategory = 'テクノロジー' | 'デザイン' | '音楽' | 'ゲーム' | '日常';
+
+export interface VideoStats {
+  views: number;
+  likes: number;
+  comments: number;
+}
+
+export interface VideoViewerState {
+  liked: boolean;
+  saved: boolean;
+}
+
+export interface VideoPost {
+  id: string;
+  authorId: string;
+  author: UserProfile;
+  title: string;
+  description: string;
+  /** Gradient placeholder colors for the thumbnail (no external image dependency). */
+  accentColors: [string, string];
+  durationSec: number;
+  videoUrl: string;
+  stats: VideoStats;
+  viewerState: VideoViewerState;
+  createdAt: string;
+  tags: string[];
+  category: VideoCategory;
+}

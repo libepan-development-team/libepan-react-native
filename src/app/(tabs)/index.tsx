@@ -18,6 +18,7 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
+import { VideoFeed } from '@/components/sns/VideoFeed';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { HomeTab, RankedPost } from '@/types/sns';
@@ -25,6 +26,7 @@ import type { HomeTab, RankedPost } from '@/types/sns';
 const HOME_TABS: { id: HomeTab; label: string; icon: AppIconName }[] = [
   { id: 'for_you', label: 'おすすめ', icon: 'sparkles' },
   { id: 'following', label: 'フォロー中', icon: 'person' },
+  { id: 'videos', label: '動画', icon: 'video' },
   { id: 'articles', label: '記事', icon: 'article' },
 ];
 
@@ -214,12 +216,19 @@ export default function HomeTimelineScreen() {
           {isLoading ? (
             <View style={[styles.loadingWrap, { marginTop: headerHeight }]}>
               <ActivityIndicator size="small" color={theme.accent} />
-              {activeTab !== 'articles' && (
+              {activeTab !== 'articles' && activeTab !== 'videos' && (
                 <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
                   タイムラインを計算中...
                 </Text>
               )}
             </View>
+          ) : activeTab === 'videos' ? (
+            <VideoFeed
+              headerHeight={headerHeight}
+              isRefreshing={isRefreshing}
+              onRefresh={() => void refresh()}
+              onScroll={handleScroll}
+            />
           ) : activeTab === 'articles' ? (
             <Animated.FlatList
               key={activeTab}

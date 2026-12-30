@@ -31,6 +31,7 @@ import type {
   TrendTopic,
   UpdateProfileInput,
   UserProfile,
+  VideoPost,
 } from '@/types/sns';
 
 interface FeedContextValue {
@@ -45,6 +46,7 @@ interface FeedContextValue {
   allPosts: Post[];
   publishedArticles: Article[];
   myArticles: Article[];
+  videos: VideoPost[];
   feedMode: FeedMode;
   setFeedMode: (mode: FeedMode) => void;
   rankedFeed: RankedPost[];
@@ -63,6 +65,9 @@ interface FeedContextValue {
   toggleArticleLike: (articleId: string) => Promise<void>;
   toggleArticleRepost: (articleId: string) => Promise<void>;
   toggleArticleBookmark: (articleId: string) => Promise<void>;
+  toggleVideoLike: (videoId: string) => Promise<void>;
+  toggleVideoSave: (videoId: string) => Promise<void>;
+  getVideoById: (videoId: string) => VideoPost | null;
   pendingFollowIds: ReadonlySet<string>;
   loadProfile: (userId: string) => Promise<{ profile: UserProfile; posts: Post[] } | null>;
   loadConnections: (
@@ -104,6 +109,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const [allPosts, setAllPosts] = useState<Post[]>([]);
   const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
   const [myArticles, setMyArticles] = useState<Article[]>([]);
+  const [videos, setVideos] = useState<VideoPost[]>([]);
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
   const followRequests = useRef(new Set<string>());
   // A refresh that overlaps a follow request may contain older profile counts.
@@ -123,14 +129,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const fetchSnapshot = useCallback(async () => {
     const profileRevision = followRequests.current.size ? null : followRevision.current;
     const me = await repos.profiles.getCurrentUser();
-    const [candidates, pubArticles, mineArticles, users, notifList] = await Promise.all([
-      repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
-      repos.articles.getPublishedArticles(),
-      repos.articles.getArticlesByAuthor(me.id, true),
-      repos.profiles.getSuggestedUsers(me.id),
-      repos.notifications.getNotifications(me.id),
-    ]);
-    return { me, candidates, pubArticles, mineArticles, users, notifList, profileRevision };
+    const [candidates, pubArticles, mineArticles, users, notifList, videoList] =
+      await Promise.all([
+        repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
+        repos.articles.getPublishedArticles(),
+        repos.articles.getArticlesByAuthor(me.id, true),
+        repos.profiles.getSuggestedUsers(me.id),
+        repos.notifications.getNotifications(me.id),
+        repos.videos.getVideos(me.id),
+      ]);
+    return { me, candidates, pubArticles, mineArticles, users, notifList, videoList, profileRevision };
   }, [repos]);
 
   const applySnapshot = useCallback(
@@ -143,6 +151,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       setPublishedArticles(snapshot.pubArticles);
       setMyArticles(snapshot.mineArticles);
       setNotifications(snapshot.notifList);
+      setVideos(snapshot.videoList);
       setRankSnapshotMs(Date.now());
 
       setInterestWeights((prev) => {
@@ -516,6 +525,45 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     [currentUser, repos, syncAfterMutation]
   );
 
+  const toggleVideoLike = useCallback(
+    async (videoId: string) => {
+      if (!currentUser) return;
+      const result = await repos.videos.toggleLike(videoId, currentUser.id);
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === videoId
+            ? {
+                ...v,
+                stats: { ...v.stats, likes: result.count },
+                viewerState: { ...v.viewerState, liked: result.active },
+              }
+            : v
+        )
+      );
+    },
+    [currentUser, repos]
+  );
+
+  const toggleVideoSave = useCallback(
+    async (videoId: string) => {
+      if (!currentUser) return;
+      const result = await repos.videos.toggleSave(videoId, currentUser.id);
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === videoId
+            ? { ...v, viewerState: { ...v.viewerState, saved: result.active } }
+            : v
+        )
+      );
+    },
+    [currentUser, repos]
+  );
+
+  const getVideoById = useCallback(
+    (videoId: string) => videos.find((v) => v.id === videoId) ?? null,
+    [videos]
+  );
+
   const getArticleById = useCallback(
     (articleId: string) =>
       myArticles.find((a) => a.id === articleId) ??
@@ -650,6 +698,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       allPosts,
       publishedArticles,
       myArticles,
+      videos,
       feedMode,
       setFeedMode,
       rankedFeed,
@@ -668,6 +717,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleLike,
       toggleArticleRepost,
       toggleArticleBookmark,
+      toggleVideoLike,
+      toggleVideoSave,
+      getVideoById,
       pendingFollowIds,
       loadProfile,
       loadConnections,
@@ -698,6 +750,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       allPosts,
       publishedArticles,
       myArticles,
+      videos,
       feedMode,
       rankedFeed,
       forYouFeed,
@@ -715,6 +768,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleLike,
       toggleArticleRepost,
       toggleArticleBookmark,
+      toggleVideoLike,
+      toggleVideoSave,
+      getVideoById,
       pendingFollowIds,
       loadProfile,
       loadConnections,

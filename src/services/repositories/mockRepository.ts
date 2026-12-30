@@ -3,6 +3,7 @@ import {
   CURRENT_USER_ID,
   INITIAL_ARTICLES,
   INITIAL_POSTS,
+  INITIAL_VIDEOS,
   MOCK_FOLLOWS,
   MOCK_USERS,
 } from '@/data/mockData';
@@ -15,6 +16,7 @@ import type {
   SaveArticleInput,
   UpdateProfileInput,
   UserProfile,
+  VideoPost,
 } from '@/types/sns';
 import { estimateReadingMinutes } from '@/utils/format';
 import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
@@ -61,12 +63,25 @@ function clonePost(
   };
 }
 
+function cloneVideo(video: VideoPost, users: Map<string, UserProfile>): VideoPost {
+  const author = users.get(video.authorId) ?? video.author;
+  return {
+    ...video,
+    author: { ...author },
+    accentColors: [video.accentColors[0], video.accentColors[1]],
+    tags: [...video.tags],
+    stats: { ...video.stats },
+    viewerState: { ...video.viewerState },
+  };
+}
+
 export function createMockRepositories(): DataRepositories {
   const users = new Map<string, UserProfile>(MOCK_USERS.map((u) => [u.id, { ...u }]));
   let articles: Article[] = INITIAL_ARTICLES.map((a) => cloneArticle(a, users));
   const articlesMap = () => new Map(articles.map((a) => [a.id, a]));
   let posts: Post[] = INITIAL_POSTS.map((p) => clonePost(p, users, articlesMap()));
   let notifications: NotificationItem[] = buildInitialNotifications(posts);
+  let videos: VideoPost[] = INITIAL_VIDEOS.map((v) => cloneVideo(v, users));
   const engagementLog: EngagementEvent[] = [];
   const follows = new Set(MOCK_FOLLOWS.map(([a, b]) => `${a}->${b}`));
   let postCounter = 100;
@@ -525,6 +540,30 @@ export function createMockRepositories(): DataRepositories {
     },
   };
 
+  const videoRepo = {
+    async getVideos(_viewerId: string): Promise<VideoPost[]> {
+      return videos.map((v) => cloneVideo(v, users));
+    },
+
+    async toggleLike(videoId: string, _userId: string): Promise<ToggleResult> {
+      const video = videos.find((v) => v.id === videoId);
+      if (!video) throw new Error('Video not found');
+      video.viewerState.liked = !video.viewerState.liked;
+      video.stats.likes = Math.max(
+        0,
+        video.stats.likes + (video.viewerState.liked ? 1 : -1)
+      );
+      return { active: video.viewerState.liked, count: video.stats.likes };
+    },
+
+    async toggleSave(videoId: string, _userId: string): Promise<ToggleResult> {
+      const video = videos.find((v) => v.id === videoId);
+      if (!video) throw new Error('Video not found');
+      video.viewerState.saved = !video.viewerState.saved;
+      return { active: video.viewerState.saved, count: video.viewerState.saved ? 1 : 0 };
+    },
+  };
+
   return {
     mode: 'mock',
     feed,
@@ -532,5 +571,6 @@ export function createMockRepositories(): DataRepositories {
     profiles,
     notifications: notificationRepo,
     discovery,
+    videos: videoRepo,
   };
 }

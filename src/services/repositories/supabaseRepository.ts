@@ -212,6 +212,11 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
     discovery: {
       getTrends: async () => notConfigured('discovery.getTrends'),
     },
+    videos: {
+      getVideos: async () => notConfigured('videos.getVideos'),
+      toggleLike: async () => notConfigured('videos.toggleLike'),
+      toggleSave: async () => notConfigured('videos.toggleSave'),
+    },
   };
 }
 
