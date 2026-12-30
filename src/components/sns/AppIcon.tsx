@@ -42,6 +42,10 @@ export type AppIconName =
   | 'code'
   | 'heading'
   | 'divider'
+  | 'bold'
+  | 'italic'
+  | 'link'
+  | 'orderedList'
   | 'book'
   | 'editNote'
   | 'save'
@@ -93,6 +97,10 @@ const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   code: { ios: 'chevron.left.forwardslash.chevron.right', android: 'code', web: 'code' },
   heading: { ios: 'textformat.size', android: 'title', web: 'title' },
   divider: { ios: 'minus', android: 'horizontal_rule', web: 'horizontal_rule' },
+  bold: { ios: 'bold', android: 'format_bold', web: 'format_bold' },
+  italic: { ios: 'italic', android: 'format_italic', web: 'format_italic' },
+  link: { ios: 'link', android: 'link', web: 'link' },
+  orderedList: { ios: 'list.number', android: 'format_list_numbered', web: 'format_list_numbered' },
   book: { ios: 'book', android: 'menu_book', web: 'menu_book' },
   editNote: { ios: 'doc.badge.plus', android: 'edit_note', web: 'edit_note' },
   save: { ios: 'square.and.arrow.down', android: 'save', web: 'save' },

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -9,6 +9,7 @@ type Block =
   | { type: 'h3'; text: string }
   | { type: 'quote'; text: string }
   | { type: 'list'; items: string[] }
+  | { type: 'orderedList'; items: string[] }
   | { type: 'code'; language: string; code: string }
   | { type: 'divider' }
   | { type: 'paragraph'; text: string };
@@ -82,6 +83,16 @@ function parseMarkdownBlocks(source: string): Block[] {
       continue;
     }
 
+    if (/^\d+[.)]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+[.)]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+[.)]\s+/, ''));
+        i += 1;
+      }
+      blocks.push({ type: 'orderedList', items });
+      continue;
+    }
+
     const paraLines: string[] = [];
     while (i < lines.length) {
       const next = lines[i].trim();
@@ -91,6 +102,7 @@ function parseMarkdownBlocks(source: string): Block[] {
         next.startsWith('> ') ||
         next.startsWith('```') ||
         /^[-*]\s+/.test(next) ||
+        /^\d+[.)]\s+/.test(next) ||
         /^---+$/.test(next)
       ) {
         break;
@@ -104,17 +116,54 @@ function parseMarkdownBlocks(source: string): Block[] {
   return blocks;
 }
 
-const INLINE_PATTERN = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+const INLINE_PATTERN = /(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
 
-function InlineText({ text, baseColor, codeBg }: { text: string; baseColor: string; codeBg: string }) {
+function InlineText({
+  text,
+  baseColor,
+  codeBg,
+  accentColor,
+}: {
+  text: string;
+  baseColor: string;
+  codeBg: string;
+  accentColor: string;
+}) {
   const parts = text.split(INLINE_PATTERN);
   return (
     <>
       {parts.map((part, idx) => {
+        const linkMatch = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+        if (linkMatch) {
+          const [, label, url] = linkMatch;
+          return (
+            <Text
+              key={idx}
+              accessibilityRole="link"
+              onPress={() => {
+                if (/^https?:\/\//.test(url)) void Linking.openURL(url);
+              }}
+              style={[styles.link, { color: accentColor }]}>
+              {label}
+            </Text>
+          );
+        }
         if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
           return (
             <Text key={idx} style={styles.bold}>
               {part.slice(2, -2)}
+            </Text>
+          );
+        }
+        if (
+          part.startsWith('*') &&
+          part.endsWith('*') &&
+          !part.startsWith('**') &&
+          part.length > 2
+        ) {
+          return (
+            <Text key={idx} style={styles.italic}>
+              {part.slice(1, -1)}
             </Text>
           );
         }
@@ -155,19 +204,34 @@ export function ArticleBody({ body }: { body: string }) {
           case 'h1':
             return (
               <Text key={index} style={[styles.h1, { color: theme.text }]}>
-                {block.text}
+                <InlineText
+                  text={block.text}
+                  baseColor={theme.text}
+                  codeBg={theme.backgroundElement}
+                  accentColor={theme.accent}
+                />
               </Text>
             );
           case 'h2':
             return (
               <Text key={index} style={[styles.h2, { color: theme.text }]}>
-                {block.text}
+                <InlineText
+                  text={block.text}
+                  baseColor={theme.text}
+                  codeBg={theme.backgroundElement}
+                  accentColor={theme.accent}
+                />
               </Text>
             );
           case 'h3':
             return (
               <Text key={index} style={[styles.h3, { color: theme.text }]}>
-                {block.text}
+                <InlineText
+                  text={block.text}
+                  baseColor={theme.text}
+                  codeBg={theme.backgroundElement}
+                  accentColor={theme.accent}
+                />
               </Text>
             );
           case 'quote':
@@ -186,6 +250,7 @@ export function ArticleBody({ body }: { body: string }) {
                     text={block.text}
                     baseColor={theme.text}
                     codeBg={theme.backgroundSelected}
+                    accentColor={theme.accent}
                   />
                 </Text>
               </View>
@@ -201,6 +266,27 @@ export function ArticleBody({ body }: { body: string }) {
                         text={item}
                         baseColor={theme.text}
                         codeBg={theme.backgroundElement}
+                        accentColor={theme.accent}
+                      />
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            );
+          case 'orderedList':
+            return (
+              <View key={index} style={styles.list}>
+                {block.items.map((item, itemIdx) => (
+                  <View key={itemIdx} style={styles.listItem}>
+                    <Text style={[styles.orderedMarker, { color: theme.accent }]}>
+                      {itemIdx + 1}.
+                    </Text>
+                    <Text style={[styles.listText, { color: theme.text }]}>
+                      <InlineText
+                        text={item}
+                        baseColor={theme.text}
+                        codeBg={theme.backgroundElement}
+                        accentColor={theme.accent}
                       />
                     </Text>
                   </View>
@@ -240,6 +326,7 @@ export function ArticleBody({ body }: { body: string }) {
                   text={block.text}
                   baseColor={theme.text}
                   codeBg={theme.backgroundElement}
+                  accentColor={theme.accent}
                 />
               </Text>
             );
@@ -281,6 +368,19 @@ const styles = StyleSheet.create({
   },
   bold: {
     fontWeight: '800',
+  },
+  italic: {
+    fontStyle: 'italic',
+  },
+  link: {
+    textDecorationLine: 'underline',
+    fontWeight: '600',
+  },
+  orderedMarker: {
+    fontSize: 15,
+    lineHeight: 26,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   inlineCode: {
     fontFamily: Fonts.mono,

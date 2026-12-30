@@ -439,7 +439,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const saveArticle = useCallback(
     async (input: SaveArticleInput): Promise<Article | null> => {
-      if (!currentUser || !input.title.trim()) return null;
+      if (!currentUser) return null;
+      // Drafts may be untitled as long as they have a body (autosave).
+      if (input.status === 'published' && !input.title.trim()) return null;
+      if (input.status === 'draft' && !input.title.trim() && !input.body.trim()) return null;
       const saved = await repos.articles.saveArticle(currentUser.id, input);
       await syncAfterMutation();
       setRankSnapshotMs(Date.now());

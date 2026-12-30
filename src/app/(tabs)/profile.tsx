@@ -103,16 +103,6 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           </View>
           <View style={styles.profileActions}>
             <Pressable
-              onPress={() => router.push('/settings')}
-              accessibilityRole="button"
-              accessibilityLabel="設定"
-              style={({ pressed }) => [
-                styles.iconActionBtn,
-                { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
-              ]}>
-              <AppIcon name="settings" size={16} color={theme.text} />
-            </Pressable>
-            <Pressable
               onPress={() => router.push('/notifications')}
               accessibilityRole="button"
               accessibilityLabel={

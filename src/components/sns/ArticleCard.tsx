@@ -62,7 +62,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             </View>
           </View>
           <Text style={styles.embeddedCoverTitle} numberOfLines={2}>
-            {article.title}
+            {article.title.trim() || '無題の記事'}
           </Text>
         </View>
 
@@ -112,7 +112,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
       <View style={styles.listMain}>
         <View style={styles.listTextCol}>
           <Text style={[styles.listTitle, { color: theme.text }]} numberOfLines={2}>
-            {article.title}
+            {article.title.trim() || '無題の記事'}
           </Text>
           {excerpt.length > 0 && (
             <Text style={[styles.listExcerpt, { color: theme.textSecondary }]} numberOfLines={2}>
