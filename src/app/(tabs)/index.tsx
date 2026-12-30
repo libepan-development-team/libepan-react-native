@@ -11,11 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/sns/AppIcon';
+import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
-import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { useDrawer } from '@/context/DrawerContext';
@@ -24,10 +23,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { RANKING_PRESETS } from '@/services/algorithm';
 import type { HomeTab, RankedPost } from '@/types/sns';
 
-const HOME_TABS: { id: HomeTab; label: string }[] = [
-  { id: 'for_you', label: 'おすすめ' },
-  { id: 'following', label: 'フォロー中' },
-  { id: 'articles', label: '記事' },
+const HOME_TABS: { id: HomeTab; label: string; icon: AppIconName }[] = [
+  { id: 'for_you', label: 'おすすめ', icon: 'sparkles' },
+  { id: 'following', label: 'フォロー中', icon: 'person' },
+  { id: 'articles', label: '記事', icon: 'article' },
 ];
 
 export default function HomeTimelineScreen() {
@@ -72,191 +71,225 @@ export default function HomeTimelineScreen() {
     />
   );
 
+  const topHeader = (
+    <View style={[styles.topHeader, { borderBottomColor: theme.border }]}>
+      <View style={styles.brandRow}>
+        <SidebarTrigger />
+
+        <View style={styles.logoWrap}>
+          <Text style={[styles.logoText, { color: theme.text }]}>Libepan</Text>
+          <View style={[styles.logoDot, { backgroundColor: theme.accent }]} />
+        </View>
+
+        <View style={styles.headerRight}>
+          <Pressable
+            onPress={() => router.push('/article/new')}
+            hitSlop={8}
+            accessibilityLabel="記事を書く"
+            style={({ pressed }) => [
+              styles.iconCircle,
+              {
+                backgroundColor: theme.backgroundElement,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}>
+            <AppIcon name="editNote" size={18} color={theme.text} />
+          </Pressable>
+
+          <Pressable
+            onPress={openAlgorithmSheet}
+            hitSlop={8}
+            accessibilityLabel="タイムラインアルゴリズムを調整"
+            style={({ pressed }) => [
+              styles.iconCircle,
+              {
+                backgroundColor: showAlgorithmDebug
+                  ? theme.accentSoft
+                  : theme.backgroundElement,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}>
+            <AppIcon
+              name="tune"
+              size={18}
+              color={showAlgorithmDebug ? theme.accent : theme.text}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      <View accessibilityRole="tablist" style={styles.tabRow}>
+        {HOME_TABS.map(({ id, label, icon }) => {
+          const selected = id === activeTab;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              aria-selected={selected}
+              onPress={() => handleSelectTab(id)}
+              style={({ pressed }) => [
+                styles.tabBtn,
+                pressed && { backgroundColor: theme.backgroundElement },
+              ]}>
+              <AppIcon
+                name={icon}
+                size={22}
+                color={selected ? theme.accent : theme.textSecondary}
+              />
+              {selected && (
+                <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  const algorithmBar = (
+    <View
+      style={[
+        styles.algoBar,
+        { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border },
+      ]}>
+      <Pressable onPress={openAlgorithmSheet} style={styles.algoPillLeft}>
+        <AppIcon name="sparkles" size={14} color={theme.accent} />
+        <Text style={[styles.algoBarText, { color: theme.textSecondary }]}>
+          アルゴリズム:{' '}
+          <Text style={{ color: theme.text, fontWeight: '700' }}>
+            {activePreset.label}
+          </Text>
+        </Text>
+      </Pressable>
+
+      <Pressable
+        onPress={() => setShowAlgorithmDebug(!showAlgorithmDebug)}
+        hitSlop={6}
+        style={[
+          styles.debugTogglePill,
+          {
+            backgroundColor: showAlgorithmDebug ? theme.accent : theme.background,
+            borderColor: showAlgorithmDebug ? theme.accent : theme.borderStrong,
+          },
+        ]}>
+        <Text
+          style={[
+            styles.debugToggleText,
+            { color: showAlgorithmDebug ? '#FFFFFF' : theme.textSecondary },
+          ]}>
+          {showAlgorithmDebug ? 'スコア表示中' : 'スコア表示'}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
+  const writeBanner = (
+    <Pressable
+      onPress={() => router.push('/article/new')}
+      style={({ pressed }) => [
+        styles.writeBanner,
+        {
+          backgroundColor: theme.backgroundElement,
+          borderBottomColor: theme.border,
+          opacity: pressed ? 0.8 : 1,
+        },
+      ]}>
+      <View style={[styles.writeBannerIcon, { backgroundColor: theme.accentSoft }]}>
+        <AppIcon name="article" size={20} color={theme.accent} />
+      </View>
+      <View style={styles.writeBannerText}>
+        <Text style={[styles.writeBannerTitle, { color: theme.text }]}>
+          新しい記事を書く
+        </Text>
+        <Text style={[styles.writeBannerSub, { color: theme.textSecondary }]}>
+          見出し・引用・コード付きの長文ブログをタイムラインに公開
+        </Text>
+      </View>
+      <Text style={[styles.writeBannerCta, { color: theme.accent }]}>作成 →</Text>
+    </Pressable>
+  );
+
   return (
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <View style={[styles.topHeader, { borderBottomColor: theme.border }]}>
-          <View style={styles.brandRow}>
-            <SidebarTrigger />
-
-            <View style={styles.logoWrap}>
-              <Text style={[styles.logoText, { color: theme.text }]}>Libepan</Text>
-              <View style={[styles.logoDot, { backgroundColor: theme.accent }]} />
-            </View>
-
-            <View style={styles.headerRight}>
-              <Pressable
-                onPress={() => router.push('/article/new')}
-                hitSlop={8}
-                accessibilityLabel="記事を書く"
-                style={({ pressed }) => [
-                  styles.iconCircle,
-                  {
-                    backgroundColor: theme.backgroundElement,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}>
-                <AppIcon name="editNote" size={18} color={theme.text} />
-              </Pressable>
-
-              <Pressable
-                onPress={openAlgorithmSheet}
-                hitSlop={8}
-                accessibilityLabel="タイムラインアルゴリズムを調整"
-                style={({ pressed }) => [
-                  styles.iconCircle,
-                  {
-                    backgroundColor: showAlgorithmDebug
-                      ? theme.accentSoft
-                      : theme.backgroundElement,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}>
-                <AppIcon
-                  name="tune"
-                  size={18}
-                  color={showAlgorithmDebug ? theme.accent : theme.text}
-                />
-              </Pressable>
-            </View>
-          </View>
-
-          <NativeSegmentedTabs
-            items={HOME_TABS}
-            selectedId={activeTab}
-            onSelect={handleSelectTab}
-          />
-        </View>
-
-        {activeTab === 'articles' ? (
-          isLoading ? (
+        {isLoading ? (
+          <>
+            {topHeader}
+            {activeTab !== 'articles' && algorithmBar}
             <View style={styles.loadingWrap}>
               <ActivityIndicator size="small" color={theme.accent} />
-            </View>
-          ) : (
-            <FlatList
-              data={publishedArticles}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
-              contentContainerStyle={styles.listContent}
-              refreshControl={
-                <RefreshControl
-                  refreshing={isRefreshing}
-                  onRefresh={() => void refresh()}
-                  tintColor={theme.accent}
-                />
-              }
-              ListHeaderComponent={
-                <Pressable
-                  onPress={() => router.push('/article/new')}
-                  style={({ pressed }) => [
-                    styles.writeBanner,
-                    {
-                      backgroundColor: theme.backgroundElement,
-                      borderBottomColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}>
-                  <View style={[styles.writeBannerIcon, { backgroundColor: theme.accentSoft }]}>
-                    <AppIcon name="article" size={20} color={theme.accent} />
-                  </View>
-                  <View style={styles.writeBannerText}>
-                    <Text style={[styles.writeBannerTitle, { color: theme.text }]}>
-                      新しい記事を書く
-                    </Text>
-                    <Text style={[styles.writeBannerSub, { color: theme.textSecondary }]}>
-                      見出し・引用・コード付きの長文ブログをタイムラインに公開
-                    </Text>
-                  </View>
-                  <Text style={[styles.writeBannerCta, { color: theme.accent }]}>作成 →</Text>
-                </Pressable>
-              }
-              ListEmptyComponent={
-                <View style={styles.emptyWrap}>
-                  <AppIcon name="book" size={32} color={theme.textSecondary} />
-                  <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    公開された記事はまだありません
-                  </Text>
-                </View>
-              }
-            />
-          )
-        ) : (
-          <>
-            <View
-              style={[
-                styles.algoBar,
-                { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border },
-              ]}>
-              <Pressable onPress={openAlgorithmSheet} style={styles.algoPillLeft}>
-                <AppIcon name="sparkles" size={14} color={theme.accent} />
-                <Text style={[styles.algoBarText, { color: theme.textSecondary }]}>
-                  アルゴリズム:{' '}
-                  <Text style={{ color: theme.text, fontWeight: '700' }}>
-                    {activePreset.label}
-                  </Text>
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setShowAlgorithmDebug(!showAlgorithmDebug)}
-                hitSlop={6}
-                style={[
-                  styles.debugTogglePill,
-                  {
-                    backgroundColor: showAlgorithmDebug ? theme.accent : theme.background,
-                    borderColor: showAlgorithmDebug ? theme.accent : theme.borderStrong,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.debugToggleText,
-                    { color: showAlgorithmDebug ? '#FFFFFF' : theme.textSecondary },
-                  ]}>
-                  {showAlgorithmDebug ? 'スコア表示中' : 'スコア表示'}
-                </Text>
-              </Pressable>
-            </View>
-
-            {isLoading ? (
-              <View style={styles.loadingWrap}>
-                <ActivityIndicator size="small" color={theme.accent} />
+              {activeTab !== 'articles' && (
                 <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
                   タイムラインを計算中...
                 </Text>
-              </View>
-            ) : (
-              <FlatList
-                data={rankedFeed}
-                keyExtractor={(item) => item.post.id}
-                renderItem={renderPostItem}
-                contentContainerStyle={styles.listContent}
-                refreshControl={
-                  <RefreshControl
-                    refreshing={isRefreshing}
-                    onRefresh={() => void refresh()}
-                    tintColor={theme.accent}
-                  />
-                }
-                ListEmptyComponent={
-                  <View style={styles.emptyWrap}>
-                    <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
-                    <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                      表示できる投稿がありません
-                    </Text>
-                    <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
-                      検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
-                    </Text>
-                    <Pressable
-                      onPress={() => router.push('/explore')}
-                      style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
-                      <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
-                    </Pressable>
-                  </View>
-                }
-              />
-            )}
+              )}
+            </View>
           </>
+        ) : activeTab === 'articles' ? (
+          <FlatList
+            data={publishedArticles}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={() => void refresh()}
+                tintColor={theme.accent}
+              />
+            }
+            ListHeaderComponent={
+              <>
+                {topHeader}
+                {writeBanner}
+              </>
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap}>
+                <AppIcon name="book" size={32} color={theme.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                  公開された記事はまだありません
+                </Text>
+              </View>
+            }
+          />
+        ) : (
+          <FlatList
+            data={rankedFeed}
+            keyExtractor={(item) => item.post.id}
+            renderItem={renderPostItem}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={() => void refresh()}
+                tintColor={theme.accent}
+              />
+            }
+            ListHeaderComponent={
+              <>
+                {topHeader}
+                {algorithmBar}
+              </>
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap}>
+                <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                  表示できる投稿がありません
+                </Text>
+                <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
+                  検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
+                </Text>
+                <Pressable
+                  onPress={() => router.push('/explore')}
+                  style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
+                  <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
+                </Pressable>
+              </View>
+            }
+          />
         )}
 
         <FloatingComposeButton />
@@ -316,22 +349,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 10,
-  },
-  tabLabelWrap: {
-    alignItems: 'center',
-    paddingBottom: 12,
-    position: 'relative',
-  },
-  tabLabel: {
-    fontSize: 14,
+    minHeight: 44,
   },
   tabIndicator: {
     position: 'absolute',
     bottom: 0,
     height: 3,
-    width: '100%',
-    minWidth: 52,
+    width: 44,
     borderRadius: 2,
   },
   writeBanner: {
