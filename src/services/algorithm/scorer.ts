@@ -1,15 +1,25 @@
 import type {
-  AlgorithmWeights,
   EngagementActionType,
   FeedMode,
   Post,
   RankedPost,
-  RankReasonCode,
-  ScoreBreakdown,
   UserSignalContext,
 } from '@/types/sns';
 
-import { RANKING_PRESETS } from './presets';
+/**
+ * Fixed ranking weights.
+ * The timeline algorithm is not user-customizable.
+ */
+const DEFAULT_RANKING_WEIGHTS = {
+  engagement: 1.0,
+  halfLifeHours: 10,
+  recency: 1.1,
+  affinity: 1.35,
+  topicMatch: 1.15,
+  mediaBonus: 0.28,
+  diversityPenalty: 0.72,
+  outOfNetworkFactor: 0.88,
+} as const;
 
 /** Engagement weights modeled after heavy-ranker conversation prioritization. */
 export const ENGAGEMENT_ACTION_POINTS = {
@@ -124,52 +134,11 @@ export function computeTopicScore(
   return Math.min(1.8, matchedSum / Math.sqrt(matchCount));
 }
 
-function buildReasons(
-  post: Post,
-  breakdown: ScoreBreakdown,
-  context: UserSignalContext,
-  decay: number
-): RankReasonCode[] {
-  const reasons: RankReasonCode[] = [];
-
-  if (post.authorId === context.currentUserId) {
-    reasons.push('self');
-    return reasons;
-  }
-
-  if (post.article) {
-    reasons.push('article');
-  }
-  if (context.followingIds.has(post.authorId) && reasons.length < 2) {
-    reasons.push('following');
-  }
-  if (post.stats.replies >= 18 && reasons.length < 2) {
-    reasons.push('high_conversation');
-  } else if (breakdown.engagement >= 1.55 && reasons.length < 2) {
-    reasons.push('trending');
-  }
-  if (breakdown.topicMatch >= 0.45 && reasons.length < 2) {
-    reasons.push('interest_match');
-  }
-  if (decay >= 0.78 && reasons.length < 2) {
-    reasons.push('fresh');
-  }
-  if (post.media.length > 0 && reasons.length < 2) {
-    reasons.push('media');
-  }
-
-  return reasons.slice(0, 2);
-}
-
 /**
- * Computes the pre-diversity score breakdown for a single post.
+ * Computes the pre-diversity score for a single post.
  */
-export function scorePost(
-  post: Post,
-  mode: FeedMode,
-  context: UserSignalContext,
-  weights: AlgorithmWeights
-): RankedPost {
+function scorePost(post: Post, mode: FeedMode, context: UserSignalContext): RankedPost {
+  const weights = DEFAULT_RANKING_WEIGHTS;
   const nowMs = context.nowMs ?? Date.now();
   const baseEngagement = computeEngagementScore(post);
   // Long-form articles age more slowly than short status posts.
@@ -198,29 +167,14 @@ export function scorePost(
   const rawScore = (engagement + affinity + topicMatch + mediaBonus) * networkFactor + recency;
 
   // Apply gentle time decay to overall momentum so old viral posts eventually yield to new ones.
-  // Keep `recency` dominating when halfLifeHours is short (`latest` preset).
   const decayFloor = mode === 'following' ? 0.45 : 0.35;
   const decayMultiplier = decayFloor + (1 - decayFloor) * decay;
   const viewedPenalty = context.viewedPostIds?.has(post.id) ? 0.85 : 1.0;
   const preDiversityScore = rawScore * decayMultiplier * viewedPenalty;
 
-  const breakdown: ScoreBreakdown = {
-    engagement,
-    recency,
-    affinity,
-    topicMatch,
-    mediaBonus,
-    rawScore,
-    decayMultiplier,
-    diversityMultiplier: 1.0,
-    finalScore: preDiversityScore,
-  };
-
   return {
     post,
     score: preDiversityScore,
-    breakdown,
-    reasons: buildReasons(post, breakdown, context, decay),
   };
 }
 
@@ -233,8 +187,7 @@ export function scorePost(
 export function rankTimeline(
   posts: Post[],
   mode: FeedMode,
-  context: UserSignalContext,
-  weights: AlgorithmWeights = RANKING_PRESETS.balanced.weights
+  context: UserSignalContext
 ): RankedPost[] {
   const candidates = posts.filter((post) => {
     if (post.replyToPostId) return false;
@@ -248,47 +201,38 @@ export function rankTimeline(
     return true;
   });
 
-  const pool = candidates.map((post) => scorePost(post, mode, context, weights));
+  const pool = candidates.map((post) => scorePost(post, mode, context));
   const result: RankedPost[] = [];
   const authorCounts = new Map<string, number>();
 
   while (pool.length > 0) {
     let bestIdx = 0;
     let bestAdjustedScore = -Infinity;
-    let bestMultiplier = 1;
 
     for (let i = 0; i < pool.length; i += 1) {
       const item = pool[i];
       const seenCount = authorCounts.get(item.post.authorId) ?? 0;
       const diversityMultiplier =
-        seenCount === 0 ? 1.0 : Math.pow(weights.diversityPenalty, seenCount);
+        seenCount === 0 ? 1.0 : Math.pow(DEFAULT_RANKING_WEIGHTS.diversityPenalty, seenCount);
       const adjustedScore = item.score * diversityMultiplier;
 
       if (adjustedScore > bestAdjustedScore) {
         bestAdjustedScore = adjustedScore;
         bestIdx = i;
-        bestMultiplier = diversityMultiplier;
       } else if (adjustedScore === bestAdjustedScore) {
         const bestTime = Date.parse(pool[bestIdx].post.createdAt);
         const itemTime = Date.parse(item.post.createdAt);
         if (itemTime > bestTime) {
           bestIdx = i;
-          bestMultiplier = diversityMultiplier;
-        }
+          }
       }
     }
 
     const [picked] = pool.splice(bestIdx, 1);
-    const updatedBreakdown: ScoreBreakdown = {
-      ...picked.breakdown,
-      diversityMultiplier: bestMultiplier,
-      finalScore: bestAdjustedScore,
-    };
 
     result.push({
       ...picked,
       score: bestAdjustedScore,
-      breakdown: updatedBreakdown,
     });
 
     authorCounts.set(picked.post.authorId, (authorCounts.get(picked.post.authorId) ?? 0) + 1);

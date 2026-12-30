@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -22,7 +22,6 @@ import { ProfileLink } from '@/components/sns/ProfileLink';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
-import { REASON_LABELS_JA, scorePost } from '@/services/algorithm';
 import { formatCount, formatFullDate } from '@/utils/format';
 
 export default function PostDetailScreen() {
@@ -30,10 +29,6 @@ export default function PostDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
     currentUser,
-    followingIds,
-    interestWeights,
-    authorAffinity,
-    weights,
     getPostById,
     getRepliesForPost,
     createPost,
@@ -47,21 +42,6 @@ export default function PostDetailScreen() {
 
   const post = id ? getPostById(id) : null;
   const replies = id ? getRepliesForPost(id) : [];
-
-  const ranked = useMemo(() => {
-    if (!post) return null;
-    return scorePost(
-      post,
-      'for_you',
-      {
-        currentUserId: currentUser?.id ?? 'user_me',
-        followingIds,
-        interestWeights,
-        authorAffinity,
-      },
-      weights
-    );
-  }, [post, currentUser?.id, followingIds, interestWeights, authorAffinity, weights]);
 
   const handleSendReply = async () => {
     if (!post || !replyText.trim() || sending) return;
@@ -198,45 +178,6 @@ export default function PostDetailScreen() {
                 </Pressable>
               </View>
 
-              {ranked && (
-                <View
-                  style={[
-                    styles.scoreCard,
-                    { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-                  ]}>
-                  <View style={styles.scoreCardHeader}>
-                    <View style={styles.scoreTitleRow}>
-                      <AppIcon name="sparkles" size={14} color={theme.accent} />
-                      <Text style={[styles.scoreCardTitle, { color: theme.text }]}>
-                        ランキングスコア内訳
-                      </Text>
-                    </View>
-                    <Text style={[styles.scoreCardTotal, { color: theme.accent }]}>
-                      {ranked.score.toFixed(2)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.scoreDetail, { color: theme.textSecondary }]}>
-                    エンゲージメント {ranked.breakdown.engagement.toFixed(2)} · 新着{' '}
-                    {ranked.breakdown.recency.toFixed(2)} · 親密度{' '}
-                    {ranked.breakdown.affinity.toFixed(2)} · 興味一致{' '}
-                    {ranked.breakdown.topicMatch.toFixed(2)} · 時間減衰 ×
-                    {ranked.breakdown.decayMultiplier.toFixed(2)}
-                  </Text>
-                  {ranked.reasons.length > 0 && (
-                    <View style={styles.reasonsWrap}>
-                      {ranked.reasons.map((r) => (
-                        <View
-                          key={r}
-                          style={[styles.reasonPill, { backgroundColor: theme.accentSoft }]}>
-                          <Text style={[styles.reasonText, { color: theme.accent }]}>
-                            {REASON_LABELS_JA[r]}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </View>
-              )}
             </View>
 
             <View style={[styles.repliesHeader, { borderBottomColor: theme.border }]}>
@@ -383,51 +324,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingVertical: 4,
-  },
-  scoreCard: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 6,
-  },
-  scoreCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  scoreTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  scoreCardTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  scoreCardTotal: {
-    fontSize: 15,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  scoreDetail: {
-    fontSize: 12,
-    lineHeight: 18,
-    fontVariant: ['tabular-nums'],
-  },
-  reasonsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 2,
-  },
-  reasonPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  reasonText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
   repliesHeader: {
     paddingHorizontal: 16,

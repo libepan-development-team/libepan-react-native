@@ -9,21 +9,15 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  RANKING_PRESETS,
-  rankTimeline,
-  updateAffinityWeights,
-} from '@/services/algorithm';
+import { rankTimeline, updateAffinityWeights } from '@/services/algorithm';
 import { getRepositories } from '@/services/repositories';
 import type {
-  AlgorithmWeights,
   Article,
   CreatePostInput,
   FeedMode,
   NotificationItem,
   Post,
   RankedPost,
-  RankingPresetId,
   SaveArticleInput,
   TrendTopic,
   UserProfile,
@@ -43,13 +37,6 @@ interface FeedContextValue {
   myArticles: Article[];
   feedMode: FeedMode;
   setFeedMode: (mode: FeedMode) => void;
-  presetId: RankingPresetId;
-  selectPreset: (presetId: RankingPresetId) => void;
-  weights: AlgorithmWeights;
-  updateWeight: <K extends keyof AlgorithmWeights>(key: K, value: AlgorithmWeights[K]) => void;
-  resetWeights: () => void;
-  showAlgorithmDebug: boolean;
-  setShowAlgorithmDebug: (visible: boolean) => void;
   rankedFeed: RankedPost[];
   forYouFeed: RankedPost[];
   followingFeed: RankedPost[];
@@ -105,9 +92,6 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const [exploreQuery, setExploreQuery] = useState('');
   const [feedMode, setFeedMode] = useState<FeedMode>('for_you');
-  const [presetId, setPresetId] = useState<RankingPresetId>('balanced');
-  const [weights, setWeights] = useState<AlgorithmWeights>(RANKING_PRESETS.balanced.weights);
-  const [showAlgorithmDebug, setShowAlgorithmDebug] = useState(false);
   const [rankSnapshotMs, setRankSnapshotMs] = useState(() => Date.now());
 
   const [interestWeights, setInterestWeights] = useState<Record<string, number>>({});
@@ -206,35 +190,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   );
 
   const forYouFeed = useMemo(
-    () => rankTimeline(allPosts, 'for_you', signalContext, weights),
-    [allPosts, signalContext, weights]
+    () => rankTimeline(allPosts, 'for_you', signalContext),
+    [allPosts, signalContext]
   );
 
   const followingFeed = useMemo(
-    () => rankTimeline(allPosts, 'following', signalContext, weights),
-    [allPosts, signalContext, weights]
+    () => rankTimeline(allPosts, 'following', signalContext),
+    [allPosts, signalContext]
   );
 
   const rankedFeed = feedMode === 'for_you' ? forYouFeed : followingFeed;
-
-  const selectPreset = useCallback((nextPresetId: RankingPresetId) => {
-    setPresetId(nextPresetId);
-    setWeights({ ...RANKING_PRESETS[nextPresetId].weights });
-    setRankSnapshotMs(Date.now());
-  }, []);
-
-  const updateWeight = useCallback(
-    <K extends keyof AlgorithmWeights>(key: K, value: AlgorithmWeights[K]) => {
-      setWeights((prev) => ({ ...prev, [key]: value }));
-    },
-    []
-  );
-
-  const resetWeights = useCallback(() => {
-    setPresetId('balanced');
-    setWeights({ ...RANKING_PRESETS.balanced.weights });
-    setRankSnapshotMs(Date.now());
-  }, []);
 
   const syncAfterMutation = useCallback(async () => {
     if (!currentUser) return;
@@ -558,13 +523,6 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       myArticles,
       feedMode,
       setFeedMode,
-      presetId,
-      selectPreset,
-      weights,
-      updateWeight,
-      resetWeights,
-      showAlgorithmDebug,
-      setShowAlgorithmDebug,
       rankedFeed,
       forYouFeed,
       followingFeed,
@@ -606,12 +564,6 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       publishedArticles,
       myArticles,
       feedMode,
-      presetId,
-      selectPreset,
-      weights,
-      updateWeight,
-      resetWeights,
-      showAlgorithmDebug,
       rankedFeed,
       forYouFeed,
       followingFeed,

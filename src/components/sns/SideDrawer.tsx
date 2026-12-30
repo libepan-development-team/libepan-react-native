@@ -49,7 +49,7 @@ export function SideDrawer() {
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  const { isOpen, openDrawer, closeDrawer, openAlgorithmSheet } = useDrawer();
+  const { isOpen, openDrawer, closeDrawer } = useDrawer();
   const { currentUser, myArticles, unreadNotificationsCount, dataSourceMode } = useFeed();
 
   const drawerWidth = Math.min(310, Math.max(256, Math.round(windowWidth * 0.8)));
@@ -171,12 +171,6 @@ export function SideDrawer() {
       icon: 'notifications',
       badge: unreadNotificationsCount > 0 ? String(unreadNotificationsCount) : undefined,
       onPress: () => navigateAndClose(() => router.push('/notifications')),
-    },
-    {
-      id: 'algorithm',
-      label: 'タイムライン調整',
-      icon: 'tune',
-      onPress: () => openAlgorithmSheet(),
     },
   ];
 

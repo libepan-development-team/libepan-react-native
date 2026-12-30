@@ -5,22 +5,15 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { AlgorithmSheet } from '@/components/sns/AlgorithmSheet';
 import { SideDrawer } from '@/components/sns/SideDrawer';
 import { Colors } from '@/constants/theme';
-import { DrawerProvider, useDrawer } from '@/context/DrawerContext';
+import { DrawerProvider } from '@/context/DrawerContext';
 import { FeedProvider } from '@/context/FeedContext';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootOverlayHost() {
-  const { algorithmSheetVisible, closeAlgorithmSheet } = useDrawer();
-  return (
-    <>
-      <SideDrawer />
-      <AlgorithmSheet visible={algorithmSheetVisible} onClose={closeAlgorithmSheet} />
-    </>
-  );
+  return <SideDrawer />;
 }
 
 export default function RootLayout() {

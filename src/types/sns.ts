@@ -2,8 +2,6 @@ export type FeedMode = 'for_you' | 'following';
 
 export type HomeTab = FeedMode | 'articles';
 
-export type RankingPresetId = 'balanced' | 'latest' | 'trending' | 'discovery';
-
 export type ArticleStatus = 'draft' | 'published';
 
 export interface ArticleCoverTheme {
@@ -145,52 +143,9 @@ export interface CreatePostInput {
   media?: PostMedia[];
 }
 
-export interface AlgorithmWeights {
-  /** Weight for log-scaled engagement score (replies, reposts, bookmarks, likes). */
-  engagement: number;
-  /** Half-life in hours for exponential recency decay. */
-  halfLifeHours: number;
-  /** Weight for recency freshness bonus. */
-  recency: number;
-  /** Weight for relationship affinity (following + interaction history). */
-  affinity: number;
-  /** Weight for topic / interest overlap with the viewer. */
-  topicMatch: number;
-  /** Bonus for posts containing rich media attachments. */
-  mediaBonus: number;
-  /** Decay factor applied per repeat occurrence of the same author in the feed (0-1). */
-  diversityPenalty: number;
-  /** Multiplier applied to out-of-network posts in the For You feed (0-1). */
-  outOfNetworkFactor: number;
-}
-
-export interface ScoreBreakdown {
-  engagement: number;
-  recency: number;
-  affinity: number;
-  topicMatch: number;
-  mediaBonus: number;
-  rawScore: number;
-  decayMultiplier: number;
-  diversityMultiplier: number;
-  finalScore: number;
-}
-
-export type RankReasonCode =
-  | 'following'
-  | 'fresh'
-  | 'trending'
-  | 'high_conversation'
-  | 'interest_match'
-  | 'media'
-  | 'article'
-  | 'self';
-
 export interface RankedPost {
   post: Post;
   score: number;
-  breakdown: ScoreBreakdown;
-  reasons: RankReasonCode[];
 }
 
 export interface UserSignalContext {
@@ -204,9 +159,3 @@ export interface UserSignalContext {
   nowMs?: number;
 }
 
-export interface RankingPreset {
-  id: RankingPresetId;
-  label: string;
-  description: string;
-  weights: AlgorithmWeights;
-}

@@ -18,10 +18,8 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
-import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
-import { RANKING_PRESETS } from '@/services/algorithm';
 import type { HomeTab, RankedPost } from '@/types/sns';
 
 const HOME_TABS: { id: HomeTab; label: string; icon: AppIconName }[] = [
@@ -32,15 +30,11 @@ const HOME_TABS: { id: HomeTab; label: string; icon: AppIconName }[] = [
 
 export default function HomeTimelineScreen() {
   const theme = useTheme();
-  const { openAlgorithmSheet } = useDrawer();
   const {
     isLoading,
     isRefreshing,
     feedMode,
     setFeedMode,
-    presetId,
-    showAlgorithmDebug,
-    setShowAlgorithmDebug,
     rankedFeed,
     publishedArticles,
     refresh,
@@ -59,7 +53,6 @@ export default function HomeTimelineScreen() {
   const headerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -concealedHeight.value }],
   }));
-  const activePreset = RANKING_PRESETS[presetId];
 
   const revealHeader = () => {
     concealedHeight.value = 0;
@@ -99,10 +92,6 @@ export default function HomeTimelineScreen() {
   const renderPostItem = ({ item }: { item: RankedPost }) => (
     <PostCard
       post={item.post}
-      rankScore={item.score}
-      breakdown={item.breakdown}
-      reasons={item.reasons}
-      showDebug={showAlgorithmDebug}
       onLike={toggleLike}
       onRepost={toggleRepost}
       onBookmark={toggleBookmark}
@@ -134,25 +123,6 @@ export default function HomeTimelineScreen() {
             <AppIcon name="editNote" size={18} color={theme.text} />
           </Pressable>
 
-          <Pressable
-            onPress={openAlgorithmSheet}
-            hitSlop={8}
-            accessibilityLabel="タイムラインアルゴリズムを調整"
-            style={({ pressed }) => [
-              styles.iconCircle,
-              {
-                backgroundColor: showAlgorithmDebug
-                  ? theme.accentSoft
-                  : theme.backgroundElement,
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}>
-            <AppIcon
-              name="tune"
-              size={18}
-              color={showAlgorithmDebug ? theme.accent : theme.text}
-            />
-          </Pressable>
         </View>
       </View>
 
@@ -192,43 +162,6 @@ export default function HomeTimelineScreen() {
           );
         })}
       </View>
-    </View>
-  );
-
-  const algorithmBar = (
-    <View
-      style={[
-        styles.algoBar,
-        { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border },
-      ]}>
-      <Pressable onPress={openAlgorithmSheet} style={styles.algoPillLeft}>
-        <AppIcon name="sparkles" size={14} color={theme.accent} />
-        <Text style={[styles.algoBarText, { color: theme.textSecondary }]}>
-          アルゴリズム:{' '}
-          <Text style={{ color: theme.text, fontWeight: '700' }}>
-            {activePreset.label}
-          </Text>
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={() => setShowAlgorithmDebug(!showAlgorithmDebug)}
-        hitSlop={6}
-        style={[
-          styles.debugTogglePill,
-          {
-            backgroundColor: showAlgorithmDebug ? theme.accent : theme.background,
-            borderColor: showAlgorithmDebug ? theme.accent : theme.borderStrong,
-          },
-        ]}>
-        <Text
-          style={[
-            styles.debugToggleText,
-            { color: showAlgorithmDebug ? '#FFFFFF' : theme.textSecondary },
-          ]}>
-          {showAlgorithmDebug ? 'スコア表示中' : 'スコア表示'}
-        </Text>
-      </Pressable>
     </View>
   );
 
@@ -277,7 +210,6 @@ export default function HomeTimelineScreen() {
               headerStyle,
             ]}>
             {topHeader}
-            {activeTab !== 'articles' && algorithmBar}
           </Animated.View>
           {isLoading ? (
             <View style={[styles.loadingWrap, { marginTop: headerHeight }]}>
@@ -463,32 +395,6 @@ const styles = StyleSheet.create({
   },
   writeBannerCta: {
     fontSize: 13,
-    fontWeight: '700',
-  },
-  algoBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  algoPillLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  algoBarText: {
-    fontSize: 12,
-  },
-  debugTogglePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  debugToggleText: {
-    fontSize: 11,
     fontWeight: '700',
   },
   loadingWrap: {

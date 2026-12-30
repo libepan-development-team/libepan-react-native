@@ -4,8 +4,7 @@ import { router } from 'expo-router';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
-import { REASON_LABELS_JA } from '@/services/algorithm';
-import type { Post, RankReasonCode, ScoreBreakdown } from '@/types/sns';
+import type { Post } from '@/types/sns';
 import { formatCount, formatRelativeTime } from '@/utils/format';
 
 import { AppIcon } from './AppIcon';
@@ -16,10 +15,6 @@ import { RichPostText } from './RichPostText';
 
 export interface PostCardProps {
   post: Post;
-  rankScore?: number;
-  breakdown?: ScoreBreakdown;
-  reasons?: RankReasonCode[];
-  showDebug?: boolean;
   hideAuthorLink?: boolean;
   showThreadLine?: boolean;
   onLike: (postId: string) => void;
@@ -31,10 +26,6 @@ export interface PostCardProps {
 
 export function PostCard({
   post,
-  rankScore,
-  breakdown,
-  reasons,
-  showDebug = false,
   showThreadLine = false,
   hideAuthorLink = false,
   onLike,
@@ -181,31 +172,6 @@ export function PostCard({
             )}
           </View>
 
-          {reasons && reasons.length > 0 && showDebug && (
-            <View style={styles.reasonRow}>
-              {reasons.map((reason) => (
-                <View
-                  key={reason}
-                  style={[styles.reasonChip, { backgroundColor: theme.accentSoft }]}>
-                  <Text style={[styles.reasonChipText, { color: theme.accent }]}>
-                    {REASON_LABELS_JA[reason]}
-                  </Text>
-                </View>
-              ))}
-              {typeof rankScore === 'number' && (
-                <View
-                  style={[
-                    styles.scorePill,
-                    { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
-                  ]}>
-                  <Text style={[styles.scoreText, { color: theme.text }]}>
-                    Score {rankScore.toFixed(2)}
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
-
           <RichPostText
             content={post.content}
             style={styles.bodyText}
@@ -262,23 +228,6 @@ export function PostCard({
                 </View>
               ))}
             </Pressable>
-          )}
-
-          {showDebug && breakdown && (
-            <View
-              style={[
-                styles.debugPanel,
-                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              ]}>
-              <Text style={[styles.debugLine, { color: theme.textSecondary }]}>
-                反応 {breakdown.engagement.toFixed(2)} · 新着 {breakdown.recency.toFixed(2)} ·
-                親密 {breakdown.affinity.toFixed(2)} · 興味 {breakdown.topicMatch.toFixed(2)}
-              </Text>
-              <Text style={[styles.debugLine, { color: theme.textSecondary }]}>
-                減衰 ×{breakdown.decayMultiplier.toFixed(2)} · 多様性 ×
-                {breakdown.diversityMultiplier.toFixed(2)} · 最終 {breakdown.finalScore.toFixed(2)}
-              </Text>
-            </View>
           )}
 
           <View style={styles.actionsRow}>
@@ -440,33 +389,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 999,
   },
-  reasonRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-    marginBottom: 6,
-  },
-  reasonChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  reasonChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  scorePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  scoreText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
   bodyText: {
     marginTop: 2,
   },
@@ -518,18 +440,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
-  },
-  debugPanel: {
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 2,
-  },
-  debugLine: {
-    fontSize: 11,
-    fontVariant: ['tabular-nums'],
   },
   actionsRow: {
     flexDirection: 'row',
