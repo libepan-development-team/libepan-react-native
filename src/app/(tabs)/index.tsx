@@ -1,18 +1,16 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
-  FlatList,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
@@ -54,21 +52,25 @@ export default function HomeTimelineScreen() {
   const [activeTab, setActiveTab] = useState<HomeTab>(feedMode);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [headerHidden, setHeaderHidden] = useState(false);
-  const [headerTranslateY] = useState(() => new Animated.Value(0));
-  const lastScrollY = useRef(0);
-  const concealedHeight = useRef(0);
+  const headerHeightValue = useSharedValue(0);
+  const lastScrollY = useSharedValue(0);
+  const concealedHeight = useSharedValue(0);
+  const hiddenValue = useSharedValue(false);
+  const headerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -concealedHeight.value }],
+  }));
   const activePreset = RANKING_PRESETS[presetId];
 
   const revealHeader = () => {
-    concealedHeight.current = 0;
-    headerTranslateY.setValue(0);
+    concealedHeight.value = 0;
+    hiddenValue.value = false;
     setHeaderHidden(false);
   };
 
   const handleSelectTab = (tab: HomeTab) => {
     if (tab === activeTab) return;
 
-    lastScrollY.current = 0;
+    lastScrollY.value = 0;
     revealHeader();
     setActiveTab(tab);
     if (tab === 'for_you' || tab === 'following') {
@@ -76,23 +78,23 @@ export default function HomeTimelineScreen() {
     }
   };
 
-  const handleScroll = ({
-    nativeEvent: { contentOffset, contentSize, layoutMeasurement },
-  }: NativeSyntheticEvent<NativeScrollEvent>) => {
-    // Ignore overscroll so releasing a bounce cannot reverse the header.
-    const maxScrollY = Math.max(0, contentSize.height - layoutMeasurement.height);
-    const scrollY = Math.max(0, Math.min(contentOffset.y, maxScrollY));
-    const scrollDelta = scrollY - lastScrollY.current;
-    lastScrollY.current = scrollY;
+  const handleScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      const maxScrollY = Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
+      const scrollY = Math.max(0, Math.min(event.contentOffset.y, maxScrollY));
+      const delta = scrollY - lastScrollY.value;
+      lastScrollY.value = scrollY;
 
-    const previous = concealedHeight.current;
-    const next = Math.min(headerHeight, scrollY, Math.max(0, previous + scrollDelta));
-    if (next === previous) return;
-
-    concealedHeight.current = next;
-    headerTranslateY.setValue(-next);
-    setHeaderHidden(headerHeight > 0 && next === headerHeight);
-  };
+      const height = headerHeightValue.value;
+      const next = Math.min(height, scrollY, Math.max(0, concealedHeight.value + delta));
+      concealedHeight.value = next;
+      const hidden = height > 0 && next >= height;
+      if (hidden !== hiddenValue.value) {
+        hiddenValue.value = hidden;
+        scheduleOnRN(setHeaderHidden, hidden);
+      }
+    },
+  });
 
   const renderPostItem = ({ item }: { item: RankedPost }) => (
     <PostCard
@@ -254,10 +256,15 @@ export default function HomeTimelineScreen() {
             aria-hidden={headerHidden}
             importantForAccessibility={headerHidden ? 'no-hide-descendants' : 'auto'}
             onFocus={headerHidden ? revealHeader : undefined}
-            onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+            onLayout={(event) => {
+              const height = event.nativeEvent.layout.height;
+              headerHeightValue.value = height;
+              setHeaderHeight(height);
+            }}
             style={[
               styles.floatingHeader,
-              { backgroundColor: theme.background, transform: [{ translateY: headerTranslateY }] },
+              { backgroundColor: theme.background },
+              headerStyle,
             ]}>
             {topHeader}
             {activeTab !== 'articles' && algorithmBar}
@@ -272,7 +279,7 @@ export default function HomeTimelineScreen() {
               )}
             </View>
           ) : activeTab === 'articles' ? (
-            <FlatList
+            <Animated.FlatList
               key={activeTab}
               data={publishedArticles}
               keyExtractor={(item) => item.id}
@@ -299,7 +306,7 @@ export default function HomeTimelineScreen() {
               }
             />
           ) : (
-            <FlatList
+            <Animated.FlatList
               key={activeTab}
               data={rankedFeed}
               keyExtractor={(item) => item.post.id}
