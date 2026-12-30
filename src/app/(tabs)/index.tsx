@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -49,13 +52,46 @@ export default function HomeTimelineScreen() {
   } = useFeed();
 
   const [activeTab, setActiveTab] = useState<HomeTab>(feedMode);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [headerTranslateY] = useState(() => new Animated.Value(0));
+  const lastScrollY = useRef(0);
+  const concealedHeight = useRef(0);
   const activePreset = RANKING_PRESETS[presetId];
 
+  const revealHeader = () => {
+    concealedHeight.current = 0;
+    headerTranslateY.setValue(0);
+    setHeaderHidden(false);
+  };
+
   const handleSelectTab = (tab: HomeTab) => {
+    if (tab === activeTab) return;
+
+    lastScrollY.current = 0;
+    revealHeader();
     setActiveTab(tab);
     if (tab === 'for_you' || tab === 'following') {
       setFeedMode(tab);
     }
+  };
+
+  const handleScroll = ({
+    nativeEvent: { contentOffset, contentSize, layoutMeasurement },
+  }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Ignore overscroll so releasing a bounce cannot reverse the header.
+    const maxScrollY = Math.max(0, contentSize.height - layoutMeasurement.height);
+    const scrollY = Math.max(0, Math.min(contentOffset.y, maxScrollY));
+    const scrollDelta = scrollY - lastScrollY.current;
+    lastScrollY.current = scrollY;
+
+    const previous = concealedHeight.current;
+    const next = Math.min(headerHeight, scrollY, Math.max(0, previous + scrollDelta));
+    if (next === previous) return;
+
+    concealedHeight.current = next;
+    headerTranslateY.setValue(-next);
+    setHeaderHidden(headerHeight > 0 && next === headerHeight);
   };
 
   const renderPostItem = ({ item }: { item: RankedPost }) => (
@@ -213,11 +249,21 @@ export default function HomeTimelineScreen() {
   return (
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        {isLoading ? (
-          <>
+        <View style={styles.feed}>
+          <Animated.View
+            aria-hidden={headerHidden}
+            importantForAccessibility={headerHidden ? 'no-hide-descendants' : 'auto'}
+            onFocus={headerHidden ? revealHeader : undefined}
+            onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+            style={[
+              styles.floatingHeader,
+              { backgroundColor: theme.background, transform: [{ translateY: headerTranslateY }] },
+            ]}>
             {topHeader}
             {activeTab !== 'articles' && algorithmBar}
-            <View style={styles.loadingWrap}>
+          </Animated.View>
+          {isLoading ? (
+            <View style={[styles.loadingWrap, { marginTop: headerHeight }]}>
               <ActivityIndicator size="small" color={theme.accent} />
               {activeTab !== 'articles' && (
                 <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
@@ -225,72 +271,69 @@ export default function HomeTimelineScreen() {
                 </Text>
               )}
             </View>
-          </>
-        ) : activeTab === 'articles' ? (
-          <FlatList
-            data={publishedArticles}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefreshing}
-                onRefresh={() => void refresh()}
-                tintColor={theme.accent}
-              />
-            }
-            ListHeaderComponent={
-              <>
-                {topHeader}
-                {writeBanner}
-              </>
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyWrap}>
-                <AppIcon name="book" size={32} color={theme.textSecondary} />
-                <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                  公開された記事はまだありません
-                </Text>
-              </View>
-            }
-          />
-        ) : (
-          <FlatList
-            data={rankedFeed}
-            keyExtractor={(item) => item.post.id}
-            renderItem={renderPostItem}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefreshing}
-                onRefresh={() => void refresh()}
-                tintColor={theme.accent}
-              />
-            }
-            ListHeaderComponent={
-              <>
-                {topHeader}
-                {algorithmBar}
-              </>
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyWrap}>
-                <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
-                <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                  表示できる投稿がありません
-                </Text>
-                <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
-                  検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
-                </Text>
-                <Pressable
-                  onPress={() => router.push('/explore')}
-                  style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
-                  <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
-                </Pressable>
-              </View>
-            }
-          />
-        )}
+          ) : activeTab === 'articles' ? (
+            <FlatList
+              key={activeTab}
+              data={publishedArticles}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
+              contentContainerStyle={[styles.listContent, { paddingTop: headerHeight }]}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefreshing}
+                  onRefresh={() => void refresh()}
+                  tintColor={theme.accent}
+                  progressViewOffset={headerHeight}
+                />
+              }
+              ListHeaderComponent={writeBanner}
+              ListEmptyComponent={
+                <View style={styles.emptyWrap}>
+                  <AppIcon name="book" size={32} color={theme.textSecondary} />
+                  <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                    公開された記事はまだありません
+                  </Text>
+                </View>
+              }
+            />
+          ) : (
+            <FlatList
+              key={activeTab}
+              data={rankedFeed}
+              keyExtractor={(item) => item.post.id}
+              renderItem={renderPostItem}
+              contentContainerStyle={[styles.listContent, { paddingTop: headerHeight }]}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefreshing}
+                  onRefresh={() => void refresh()}
+                  tintColor={theme.accent}
+                  progressViewOffset={headerHeight}
+                />
+              }
+              ListEmptyComponent={
+                <View style={styles.emptyWrap}>
+                  <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
+                  <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                    表示できる投稿がありません
+                  </Text>
+                  <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
+                    検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
+                  </Text>
+                  <Pressable
+                    onPress={() => router.push('/explore')}
+                    style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
+                    <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
+                  </Pressable>
+                </View>
+              }
+            />
+          )}
+        </View>
 
         <FloatingComposeButton />
       </SafeAreaView>
@@ -301,6 +344,17 @@ export default function HomeTimelineScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+  },
+  feed: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  floatingHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1,
   },
   topHeader: {
     borderBottomWidth: StyleSheet.hairlineWidth,
