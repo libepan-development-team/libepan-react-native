@@ -94,6 +94,8 @@ export interface Post {
   replyToPostId?: string;
   repostOfPostId?: string;
   repostedBy?: UserProfile;
+  quoteOfPostId?: string;
+  quote?: Post;
   articleId?: string;
   article?: Article;
   media: PostMedia[];
@@ -146,6 +148,7 @@ export interface UpdateProfileInput {
 export interface CreatePostInput {
   content: string;
   replyToPostId?: string;
+  quoteOfPostId?: string;
   articleId?: string;
   topics?: string[];
   media?: PostMedia[];

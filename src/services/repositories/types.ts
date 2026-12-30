@@ -55,6 +55,8 @@ export interface ProfileRepository {
   getProfileById(userId: string): Promise<UserProfile | null>;
   getSuggestedUsers(viewerId: string): Promise<UserProfile[]>;
   toggleFollow(viewerId: string, targetUserId: string): Promise<ToggleResult>;
+  getFollowing(userId: string): Promise<UserProfile[]>;
+  getFollowers(userId: string): Promise<UserProfile[]>;
   searchUsers(query: string): Promise<UserProfile[]>;
 }
 

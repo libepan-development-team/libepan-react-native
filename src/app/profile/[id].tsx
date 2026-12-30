@@ -139,8 +139,28 @@ function PublicProfile({ userId }: { userId: string }) {
             <Text style={{ color: theme.textSecondary }}>@{profile.handle}</Text>
             {profile.bio.length > 0 && <RichPostText content={profile.bio} style={styles.bio} />}
             <View style={styles.stats}>
-              <Text style={{ color: theme.textSecondary }}>{formatCount(profile.followingCount)} フォロー中</Text>
-              <Text style={{ color: theme.textSecondary }}>{formatCount(profile.followersCount)} フォロワー</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`フォロー中 ${profile.followingCount}人を表示`}
+                onPress={() =>
+                  router.push({
+                    pathname: '/profile/[id]/connections',
+                    params: { id: profile.id, tab: 'following' },
+                  })
+                }>
+                <Text style={{ color: theme.textSecondary }}>{formatCount(profile.followingCount)} フォロー中</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`フォロワー ${profile.followersCount}人を表示`}
+                onPress={() =>
+                  router.push({
+                    pathname: '/profile/[id]/connections',
+                    params: { id: profile.id, tab: 'followers' },
+                  })
+                }>
+                <Text style={{ color: theme.textSecondary }}>{formatCount(profile.followersCount)} フォロワー</Text>
+              </Pressable>
             </View>
           </View>
           <NativeSegmentedTabs

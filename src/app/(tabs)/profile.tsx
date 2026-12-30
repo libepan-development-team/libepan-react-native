@@ -103,6 +103,16 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           </View>
           <View style={styles.profileActions}>
             <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="設定"
+              style={({ pressed }) => [
+                styles.iconActionBtn,
+                { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
+              ]}>
+              <AppIcon name="settings" size={16} color={theme.text} />
+            </Pressable>
+            <Pressable
               onPress={() => router.push('/notifications')}
               accessibilityRole="button"
               accessibilityLabel={
@@ -150,18 +160,38 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
         <RichPostText content={currentUser.bio} style={styles.bio} />
 
         <View style={styles.statsRow}>
-          <Text style={[styles.statText, { color: theme.textSecondary }]}>
-            <Text style={[styles.statNum, { color: theme.text }]}>
-              {formatCount(currentUser.followingCount)}
-            </Text>{' '}
-            フォロー中
-          </Text>
-          <Text style={[styles.statText, { color: theme.textSecondary }]}>
-            <Text style={[styles.statNum, { color: theme.text }]}>
-              {formatCount(currentUser.followersCount)}
-            </Text>{' '}
-            フォロワー
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`フォロー中 ${currentUser.followingCount}人を表示`}
+            onPress={() =>
+              router.push({
+                pathname: '/profile/[id]/connections',
+                params: { id: currentUser.id, tab: 'following' },
+              })
+            }>
+            <Text style={[styles.statText, { color: theme.textSecondary }]}>
+              <Text style={[styles.statNum, { color: theme.text }]}>
+                {formatCount(currentUser.followingCount)}
+              </Text>{' '}
+              フォロー中
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`フォロワー ${currentUser.followersCount}人を表示`}
+            onPress={() =>
+              router.push({
+                pathname: '/profile/[id]/connections',
+                params: { id: currentUser.id, tab: 'followers' },
+              })
+            }>
+            <Text style={[styles.statText, { color: theme.textSecondary }]}>
+              <Text style={[styles.statNum, { color: theme.text }]}>
+                {formatCount(currentUser.followersCount)}
+              </Text>{' '}
+              フォロワー
+            </Text>
+          </Pressable>
           <Text style={[styles.statText, { color: theme.textSecondary }]}>
             <Text style={[styles.statNum, { color: theme.text }]}>
               {formatCount(myArticles.length)}

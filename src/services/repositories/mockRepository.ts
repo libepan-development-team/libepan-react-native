@@ -4,6 +4,7 @@ import {
   INITIAL_ARTICLES,
   INITIAL_POSTS,
   INITIAL_TRENDS,
+  MOCK_FOLLOWS,
   MOCK_USERS,
 } from '@/data/mockData';
 import type {
@@ -35,13 +36,21 @@ function cloneArticle(article: Article, users: Map<string, UserProfile>): Articl
 function clonePost(
   post: Post,
   users: Map<string, UserProfile>,
-  articlesById: Map<string, Article>
+  articlesById: Map<string, Article>,
+  sourcePosts: Post[] = INITIAL_POSTS
 ): Post {
   const author = users.get(post.authorId) ?? post.author;
   const linkedArticle = post.articleId ? articlesById.get(post.articleId) : undefined;
+  const quoted = post.quoteOfPostId
+    ? sourcePosts.find((candidate) => candidate.id === post.quoteOfPostId)
+    : undefined;
   return {
     ...post,
     author: { ...author },
+    // One level deep only: strip the quoted post's own quote to avoid nesting.
+    quote: quoted
+      ? { ...clonePost({ ...quoted, quoteOfPostId: undefined, quote: undefined }, users, articlesById, sourcePosts) }
+      : undefined,
     article: linkedArticle ? cloneArticle(linkedArticle, users) : undefined,
     stats: { ...post.stats },
     viewerState: { ...post.viewerState },
@@ -59,18 +68,19 @@ export function createMockRepositories(): DataRepositories {
   let posts: Post[] = INITIAL_POSTS.map((p) => clonePost(p, users, articlesMap()));
   let notifications: NotificationItem[] = buildInitialNotifications(posts);
   const engagementLog: EngagementEvent[] = [];
+  const follows = new Set(MOCK_FOLLOWS.map(([a, b]) => `${a}->${b}`));
   let postCounter = 100;
   let articleCounter = 100;
 
   const feed = {
     async getCandidatePosts(_options: FeedQueryOptions): Promise<Post[]> {
       const map = articlesMap();
-      return posts.map((p) => clonePost(p, users, map));
+      return posts.map((p) => clonePost(p, users, map, posts));
     },
 
     async getPostById(postId: string): Promise<Post | null> {
       const found = posts.find((p) => p.id === postId);
-      return found ? clonePost(found, users, articlesMap()) : null;
+      return found ? clonePost(found, users, articlesMap(), posts) : null;
     },
 
     async getReplies(postId: string): Promise<Post[]> {
@@ -78,7 +88,7 @@ export function createMockRepositories(): DataRepositories {
       return posts
         .filter((p) => p.replyToPostId === postId)
         .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-        .map((p) => clonePost(p, users, map));
+        .map((p) => clonePost(p, users, map, posts));
     },
 
     async getPostsByAuthor(authorId: string): Promise<Post[]> {
@@ -86,7 +96,7 @@ export function createMockRepositories(): DataRepositories {
       return posts
         .filter((p) => p.authorId === authorId && !p.replyToPostId)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users, map));
+        .map((p) => clonePost(p, users, map, posts));
     },
 
     async getLikedPostsByUser(_userId: string): Promise<Post[]> {
@@ -94,7 +104,7 @@ export function createMockRepositories(): DataRepositories {
       return posts
         .filter((p) => p.viewerState.liked)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users, map));
+        .map((p) => clonePost(p, users, map, posts));
     },
 
     async createPost(authorId: string, input: CreatePostInput): Promise<Post> {
@@ -118,6 +128,7 @@ export function createMockRepositories(): DataRepositories {
         content: input.content.trim(),
         createdAt: new Date().toISOString(),
         replyToPostId: input.replyToPostId,
+        quoteOfPostId: input.quoteOfPostId,
         articleId: input.articleId,
         media: input.media ?? [],
         hashtags,
@@ -148,7 +159,7 @@ export function createMockRepositories(): DataRepositories {
         }
       }
 
-      return clonePost(newPost, users, articlesMap());
+      return clonePost(newPost, users, articlesMap(), posts);
     },
 
     async toggleLike(postId: string, _userId: string): Promise<ToggleResult> {
@@ -206,7 +217,7 @@ export function createMockRepositories(): DataRepositories {
         return posts
           .filter((p) => !p.replyToPostId)
           .sort((a, b) => b.stats.likes - a.stats.likes)
-          .map((p) => clonePost(p, users, map));
+          .map((p) => clonePost(p, users, map, posts));
       }
 
       return posts
@@ -226,7 +237,7 @@ export function createMockRepositories(): DataRepositories {
           return haystack.includes(normalized);
         })
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users, map));
+        .map((p) => clonePost(p, users, map, posts));
     },
 
     async recordEngagement(event: Omit<EngagementEvent, 'id' | 'timestamp'>): Promise<void> {
@@ -461,10 +472,25 @@ export function createMockRepositories(): DataRepositories {
       if (!target || !viewer) throw new Error('User not found');
 
       target.isFollowing = !target.isFollowing;
+      const edge = `${viewerId}->${targetUserId}`;
+      if (target.isFollowing) follows.add(edge);
+      else follows.delete(edge);
       target.followersCount = Math.max(0, target.followersCount + (target.isFollowing ? 1 : -1));
       viewer.followingCount = Math.max(0, viewer.followingCount + (target.isFollowing ? 1 : -1));
 
       return { active: Boolean(target.isFollowing), count: target.followersCount };
+    },
+
+    async getFollowing(userId: string): Promise<UserProfile[]> {
+      return Array.from(users.values())
+        .filter((u) => follows.has(`${userId}->${u.id}`))
+        .map((u) => ({ ...u, isFollowing: follows.has(`${CURRENT_USER_ID}->${u.id}`) }));
+    },
+
+    async getFollowers(userId: string): Promise<UserProfile[]> {
+      return Array.from(users.values())
+        .filter((u) => follows.has(`${u.id}->${userId}`))
+        .map((u) => ({ ...u, isFollowing: follows.has(`${CURRENT_USER_ID}->${u.id}`) }));
     },
 
     async searchUsers(query: string): Promise<UserProfile[]> {
@@ -484,7 +510,7 @@ export function createMockRepositories(): DataRepositories {
       return notifications.map((n) => ({
         ...n,
         actor: { ...(users.get(n.actor.id) ?? n.actor) },
-        post: n.post ? clonePost(n.post, users, map) : undefined,
+        post: n.post ? clonePost(n.post, users, map, posts) : undefined,
       }));
     },
 

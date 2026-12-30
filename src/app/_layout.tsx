@@ -2,11 +2,11 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SideDrawer } from '@/components/sns/SideDrawer';
 import { Colors } from '@/constants/theme';
+import { AppSettingsProvider, useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { DrawerProvider } from '@/context/DrawerContext';
 import { FeedProvider } from '@/context/FeedContext';
 
@@ -17,7 +17,15 @@ function RootOverlayHost() {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  return (
+    <AppSettingsProvider>
+      <RootLayoutInner />
+    </AppSettingsProvider>
+  );
+}
+
+function RootLayoutInner() {
+  const colorScheme = useResolvedColorScheme();
   const isDark = colorScheme === 'dark';
   const palette = Colors[isDark ? 'dark' : 'light'];
 
@@ -63,6 +71,11 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen
+                name="profile/[id]/connections"
+                options={{ animation: 'slide_from_right' }}
+              />
               <Stack.Screen
                 name="profile/edit"
                 options={{

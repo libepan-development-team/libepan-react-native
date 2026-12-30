@@ -56,6 +56,9 @@ interface FeedContextValue {
   toggleArticleBookmark: (articleId: string) => Promise<void>;
   pendingFollowIds: ReadonlySet<string>;
   loadProfile: (userId: string) => Promise<{ profile: UserProfile; posts: Post[] } | null>;
+  loadConnections: (
+    userId: string
+  ) => Promise<{ profile: UserProfile; following: UserProfile[]; followers: UserProfile[] } | null>;
   updateProfile: (input: UpdateProfileInput) => Promise<UserProfile | null>;
   toggleFollow: (targetUserId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -224,7 +227,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const createPost = useCallback(
     async (input: CreatePostInput): Promise<Post | null> => {
-      if (!currentUser || !input.content.trim()) return null;
+      if (!currentUser || (!input.content.trim() && !input.quoteOfPostId)) return null;
       const created = await repos.feed.createPost(currentUser.id, input);
       if (input.replyToPostId) {
         const target = allPosts.find((p) => p.id === input.replyToPostId);
@@ -331,6 +334,19 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     if (!profile) return null;
     return { profile, posts: await repos.feed.getPostsByAuthor(userId) };
   }, [repos]);
+
+  const loadConnections = useCallback(
+    async (userId: string) => {
+      const profile = await repos.profiles.getProfileById(userId);
+      if (!profile) return null;
+      const [following, followers] = await Promise.all([
+        repos.profiles.getFollowing(userId),
+        repos.profiles.getFollowers(userId),
+      ]);
+      return { profile, following, followers };
+    },
+    [repos]
+  );
 
   const updateProfile = useCallback(
     async (input: UpdateProfileInput): Promise<UserProfile | null> => {
@@ -572,6 +588,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleBookmark,
       pendingFollowIds,
       loadProfile,
+      loadConnections,
       updateProfile,
       toggleFollow,
       markAllNotificationsRead,
@@ -614,6 +631,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleArticleBookmark,
       pendingFollowIds,
       loadProfile,
+      loadConnections,
       updateProfile,
       toggleFollow,
       markAllNotificationsRead,

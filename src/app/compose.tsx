@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { QuoteCard } from '@/components/sns/QuoteCard';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -23,15 +24,17 @@ const QUICK_TAGS = ['#ReactNative', '#Expo', '#algorithm', '#Supabase', '#design
 
 export default function ComposeScreen() {
   const theme = useTheme();
-  const { replyTo } = useLocalSearchParams<{ replyTo?: string }>();
+  const { replyTo, quoteOf } = useLocalSearchParams<{ replyTo?: string; quoteOf?: string }>();
   const { currentUser, getPostById, createPost } = useFeed();
 
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const parentPost = replyTo ? getPostById(replyTo) : null;
+  const quotedPost = quoteOf ? getPostById(quoteOf) : null;
   const remaining = MAX_LENGTH - content.length;
-  const canSubmit = content.trim().length > 0 && remaining >= 0 && !submitting;
+  const canSubmit =
+    (content.trim().length > 0 || Boolean(quotedPost)) && remaining >= 0 && !submitting;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -40,6 +43,7 @@ export default function ComposeScreen() {
       await createPost({
         content,
         replyToPostId: parentPost?.id,
+        quoteOfPostId: quotedPost?.id,
       });
       router.back();
     } finally {
@@ -71,7 +75,7 @@ export default function ComposeScreen() {
               <Text style={[styles.cancelText, { color: theme.text }]}>キャンセル</Text>
             </Pressable>
 
-            {!parentPost && (
+            {!parentPost && !quotedPost && (
               <Pressable
                 onPress={handleSwitchToArticle}
                 style={({ pressed }) => [
@@ -140,7 +144,7 @@ export default function ComposeScreen() {
               <TextInput
                 value={content}
                 onChangeText={setContent}
-                placeholder={parentPost ? '返信をポスト...' : 'いまどうしてる？'}
+                placeholder={parentPost ? '返信をポスト...' : quotedPost ? 'コメントを追加...' : 'いまどうしてる？'}
                 placeholderTextColor={theme.textSecondary}
                 style={[styles.input, { color: theme.text }]}
                 multiline
@@ -148,6 +152,12 @@ export default function ComposeScreen() {
                 maxLength={MAX_LENGTH + 20}
               />
             </View>
+
+            {quotedPost && (
+              <View style={styles.quotePreview}>
+                <QuoteCard post={quotedPost} />
+              </View>
+            )}
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: theme.border }]}>
@@ -275,6 +285,9 @@ const styles = StyleSheet.create({
     minHeight: 140,
     textAlignVertical: 'top',
     paddingTop: 6,
+  },
+  quotePreview: {
+    paddingLeft: 54,
   },
   footer: {
     flexDirection: 'row',

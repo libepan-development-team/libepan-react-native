@@ -123,6 +123,28 @@ export const MOCK_USERS: UserProfile[] = [
 
 const userById = new Map(MOCK_USERS.map((u) => [u.id, u]));
 
+/** Follow graph edges as [followerId, followeeId] pairs (mock only). */
+export const MOCK_FOLLOWS: [string, string][] = [
+  [CURRENT_USER_ID, 'user_aoi'],
+  [CURRENT_USER_ID, 'user_ren'],
+  [CURRENT_USER_ID, 'user_yui'],
+  [CURRENT_USER_ID, 'user_sora'],
+  ['user_aoi', CURRENT_USER_ID],
+  ['user_aoi', 'user_yui'],
+  ['user_aoi', 'user_sora'],
+  ['user_ren', CURRENT_USER_ID],
+  ['user_ren', 'user_ken'],
+  ['user_ren', 'user_sora'],
+  ['user_yui', CURRENT_USER_ID],
+  ['user_yui', 'user_aoi'],
+  ['user_ken', CURRENT_USER_ID],
+  ['user_ken', 'user_ren'],
+  ['user_hana', CURRENT_USER_ID],
+  ['user_hana', 'user_aoi'],
+  ['user_sora', 'user_ren'],
+  ['user_sora', 'user_yui'],
+];
+
 function requireUser(id: string): UserProfile {
   const user = userById.get(id);
   if (!user) throw new Error(`Missing mock user: ${id}`);
@@ -562,5 +584,39 @@ INITIAL_POSTS.unshift(
     language: 'ja',
     stats: { replies: 11, reposts: 64, likes: 312, bookmarks: 190, views: 11200 },
     viewerState: { liked: true, reposted: false, bookmarked: false },
+  }
+);
+
+// Quote-post examples so the embedded quote card is visible in the feed.
+INITIAL_POSTS.unshift(
+  {
+    id: 'post_quote_1',
+    authorId: 'user_yui',
+    author: requireUser('user_yui'),
+    content: 'これ、モバイルでも同じで「返信の重み」が効いてる感ある。引用で感想を付けられるのも良い。',
+    createdAt: minutesAgo(12),
+    quoteOfPostId: 'post_1',
+    media: [],
+    hashtags: [],
+    mentions: [],
+    topics: ['algorithm', 'react-native'],
+    language: 'ja',
+    stats: { replies: 3, reposts: 8, likes: 96, bookmarks: 21, views: 4200 },
+    viewerState: { liked: false, reposted: false, bookmarked: false },
+  },
+  {
+    id: 'post_quote_2',
+    authorId: CURRENT_USER_ID,
+    author: requireUser(CURRENT_USER_ID),
+    content: 'Libepan でも引用投稿を実装しました。元の文脈ごと共有できるのが強い。',
+    createdAt: minutesAgo(6),
+    quoteOfPostId: 'post_article_1',
+    media: [],
+    hashtags: [],
+    mentions: [],
+    topics: ['design', 'react-native'],
+    language: 'ja',
+    stats: { replies: 1, reposts: 4, likes: 58, bookmarks: 12, views: 2100 },
+    viewerState: { liked: false, reposted: false, bookmarked: false },
   }
 );

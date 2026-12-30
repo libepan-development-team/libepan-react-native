@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -22,6 +21,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -46,7 +46,7 @@ const SPRING_CONFIG = {
 
 export function SideDrawer() {
   const theme = useTheme();
-  const colorScheme = useColorScheme();
+  const colorScheme = useResolvedColorScheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const { isOpen, openDrawer, closeDrawer } = useDrawer();
@@ -164,6 +164,12 @@ export function SideDrawer() {
       label: '検索・トレンド',
       icon: 'search',
       onPress: () => navigateAndClose(() => router.push('/explore')),
+    },
+    {
+      id: 'settings',
+      label: '設定',
+      icon: 'settings',
+      onPress: () => navigateAndClose(() => router.push('/settings')),
     },
     {
       id: 'notifications',

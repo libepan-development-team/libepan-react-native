@@ -1,6 +1,7 @@
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
-import { Platform, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface SegmentedTabItem<T extends string> {
@@ -29,7 +30,7 @@ export function NativeSegmentedTabs<T extends string>({
   variant = 'underline',
 }: NativeSegmentedTabsProps<T>) {
   const theme = useTheme();
-  const colorScheme = useColorScheme();
+  const colorScheme = useResolvedColorScheme();
   const selectedIndex = Math.max(
     0,
     items.findIndex((item) => item.id === selectedId)
