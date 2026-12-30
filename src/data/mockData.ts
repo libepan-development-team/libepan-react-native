@@ -159,6 +159,7 @@ export const INITIAL_POSTS: Post[] = [
     content:
       'SNSのタイムラインアルゴリズム、最初は「返信・リポスト・保存・いいね」に重みを付けて log1p で正規化するだけでも一気に質が上がる。フォロワー数の多いアカウントが全部埋めるのを防ぎつつ、会話が盛り上がっている投稿を拾いやすい。\n\n#algorithm #SNS設計',
     createdAt: minutesAgo(24),
+    pinned: true,
     media: [],
     hashtags: ['#algorithm', '#SNS設計'],
     mentions: [],
@@ -321,6 +322,7 @@ export const INITIAL_POSTS: Post[] = [
     content:
       'Libepan SNS の開発をスタート！まずは X / Bluesky を目指して、基礎UIとカスタマイズ可能なタイムラインランキングアルゴリズムを実装中。バックエンドは後々 Supabase に差し替えできる設計にしています。\n\n#ReactNative #Expo #Supabase',
     createdAt: minutesAgo(190),
+    pinned: true,
     media: [],
     hashtags: ['#ReactNative', '#Expo', '#Supabase'],
     mentions: [],

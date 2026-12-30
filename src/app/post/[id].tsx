@@ -18,6 +18,7 @@ import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { PostCard } from '@/components/sns/PostCard';
+import { PostMoreMenu } from '@/components/sns/PostMoreMenu';
 import { ProfileLink } from '@/components/sns/ProfileLink';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
@@ -85,6 +86,9 @@ export default function PostDetailScreen() {
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
             <Text style={[styles.headerTitle, { color: theme.text }]}>投稿</Text>
+            <View style={styles.headerMenu}>
+              <PostMoreMenu post={post} onDeleted={() => router.back()} />
+            </View>
           </View>
 
           <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -112,6 +116,8 @@ export default function PostDetailScreen() {
 
               <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
                 {formatFullDate(post.createdAt)} · {formatCount(post.stats.views)} 件の表示
+                {post.editedAt ? ' · 編集済み' : ''}
+                {post.pinned ? ' · 固定された投稿' : ''}
               </Text>
 
               <View
@@ -262,6 +268,9 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
+  },
+  headerMenu: {
+    marginLeft: 'auto',
   },
   notFoundWrap: {
     flex: 1,

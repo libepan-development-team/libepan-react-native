@@ -31,6 +31,12 @@ export interface FeedRepository {
   getPostsByAuthor(authorId: string): Promise<Post[]>;
   getLikedPostsByUser(userId: string): Promise<Post[]>;
   createPost(authorId: string, input: CreatePostInput): Promise<Post>;
+  /** Edit own post content; re-derives hashtags/mentions and stamps editedAt. */
+  updatePost(postId: string, authorId: string, content: string): Promise<Post>;
+  /** Delete own post (and its reply subtree in the mock adapter). */
+  deletePost(postId: string, authorId: string): Promise<void>;
+  /** Pin/unpin own top-level post on the profile; pinning unpins the previous one. */
+  setPinnedPost(postId: string, authorId: string, pinned: boolean): Promise<Post>;
   toggleLike(postId: string, userId: string): Promise<ToggleResult>;
   toggleRepost(postId: string, userId: string): Promise<ToggleResult>;
   toggleBookmark(postId: string, userId: string): Promise<ToggleResult>;

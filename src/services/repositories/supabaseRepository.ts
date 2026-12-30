@@ -71,6 +71,8 @@ export interface PostRow {
   bookmarks_count: number;
   views_count: number;
   created_at: string;
+  edited_at?: string | null;
+  pinned?: boolean;
   viewer_liked?: boolean;
   viewer_reposted?: boolean;
   viewer_bookmarked?: boolean;
@@ -123,6 +125,8 @@ export function mapPostRow(row: PostRow, isFollowingAuthor = false): Post {
     author: mapProfileRow(row.author, isFollowingAuthor),
     content: row.content,
     createdAt: row.created_at,
+    editedAt: row.edited_at ?? undefined,
+    pinned: Boolean(row.pinned),
     replyToPostId: row.reply_to_post_id ?? undefined,
     repostOfPostId: row.repost_of_post_id ?? undefined,
     media: (row.media ?? []).map(mapPostMediaRow),
@@ -178,6 +182,9 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
       getPostsByAuthor: async () => notConfigured('feed.getPostsByAuthor'),
       getLikedPostsByUser: async () => notConfigured('feed.getLikedPostsByUser'),
       createPost: async () => notConfigured('feed.createPost'),
+      updatePost: async () => notConfigured('feed.updatePost'),
+      deletePost: async () => notConfigured('feed.deletePost'),
+      setPinnedPost: async () => notConfigured('feed.setPinnedPost'),
       toggleLike: async () => notConfigured('feed.toggleLike'),
       toggleRepost: async () => notConfigured('feed.toggleRepost'),
       toggleBookmark: async () => notConfigured('feed.toggleBookmark'),

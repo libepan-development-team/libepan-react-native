@@ -57,6 +57,9 @@ interface FeedContextValue {
   authorAffinity: Readonly<Record<string, number>>;
   refresh: () => Promise<void>;
   createPost: (input: CreatePostInput) => Promise<Post | null>;
+  editPost: (postId: string, content: string) => Promise<Post | null>;
+  deletePost: (postId: string) => Promise<void>;
+  togglePinPost: (postId: string) => Promise<void>;
   saveArticle: (input: SaveArticleInput) => Promise<Article | null>;
   deleteArticle: (articleId: string) => Promise<void>;
   toggleLike: (postId: string) => Promise<void>;
@@ -232,14 +235,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const syncAfterMutation = useCallback(async () => {
     if (!currentUser) return;
     const profileRevision = followRequests.current.size ? null : followRevision.current;
-    const [candidates, pubArticles, mineArticles, users, me] = await Promise.all([
+    const [candidates, pubArticles, mineArticles, users, me, notifList] = await Promise.all([
       repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: currentUser.id }),
       repos.articles.getPublishedArticles(),
       repos.articles.getArticlesByAuthor(currentUser.id, true),
       repos.profiles.getSuggestedUsers(currentUser.id),
       repos.profiles.getCurrentUser(),
+      repos.notifications.getNotifications(currentUser.id),
     ]);
     setAllPosts(candidates);
+    setNotifications(notifList);
     setPublishedArticles(pubArticles);
     setMyArticles(mineArticles);
     if (profileRevision === followRevision.current) {
@@ -278,6 +283,41 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       return created;
     },
     [allPosts, authorAffinity, currentUser, interestWeights, repos, syncAfterMutation]
+  );
+
+  const editPost = useCallback(
+    async (postId: string, content: string): Promise<Post | null> => {
+      if (!currentUser) return null;
+      const target = allPosts.find((p) => p.id === postId);
+      if (!target || target.authorId !== currentUser.id) return null;
+      if (!content.trim() && !target.quoteOfPostId && !target.articleId) return null;
+      const updated = await repos.feed.updatePost(postId, currentUser.id, content);
+      await syncAfterMutation();
+      return updated;
+    },
+    [allPosts, currentUser, repos, syncAfterMutation]
+  );
+
+  const deletePost = useCallback(
+    async (postId: string) => {
+      if (!currentUser) return;
+      const target = allPosts.find((p) => p.id === postId);
+      if (!target || target.authorId !== currentUser.id) return;
+      await repos.feed.deletePost(postId, currentUser.id);
+      await syncAfterMutation();
+    },
+    [allPosts, currentUser, repos, syncAfterMutation]
+  );
+
+  const togglePinPost = useCallback(
+    async (postId: string) => {
+      if (!currentUser) return;
+      const target = allPosts.find((p) => p.id === postId);
+      if (!target || target.authorId !== currentUser.id || target.replyToPostId) return;
+      await repos.feed.setPinnedPost(postId, currentUser.id, !target.pinned);
+      await syncAfterMutation();
+    },
+    [allPosts, currentUser, repos, syncAfterMutation]
   );
 
   const toggleLike = useCallback(
@@ -709,6 +749,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       authorAffinity,
       refresh,
       createPost,
+      editPost,
+      deletePost,
+      togglePinPost,
       saveArticle,
       deleteArticle,
       toggleLike,
@@ -760,6 +803,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       authorAffinity,
       refresh,
       createPost,
+      editPost,
+      deletePost,
+      togglePinPost,
       saveArticle,
       deleteArticle,
       toggleLike,

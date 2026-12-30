@@ -56,7 +56,10 @@ export type AppIconName =
   | 'sidebarClose'
   | 'more'
   | 'play'
-  | 'video';
+  | 'video'
+  | 'pin'
+  | 'pinFilled'
+  | 'trash';
 
 const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   home: { ios: 'house', android: 'home', web: 'home' },
@@ -114,6 +117,9 @@ const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
   play: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
   video: { ios: 'play.rectangle', android: 'smart_display', web: 'smart_display' },
+  pin: { ios: 'pin', android: 'push_pin', web: 'push_pin' },
+  pinFilled: { ios: 'pin.fill', android: 'push_pin', web: 'push_pin' },
+  trash: { ios: 'trash', android: 'delete', web: 'delete' },
 };
 
 export interface AppIconProps {

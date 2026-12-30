@@ -20,6 +20,7 @@ import type {
 } from '@/types/sns';
 import { estimateReadingMinutes } from '@/utils/format';
 import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
+import { sortProfilePosts } from '@/utils/posts';
 
 import type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
 
@@ -108,10 +109,9 @@ export function createMockRepositories(): DataRepositories {
 
     async getPostsByAuthor(authorId: string): Promise<Post[]> {
       const map = articlesMap();
-      return posts
-        .filter((p) => p.authorId === authorId && !p.replyToPostId)
-        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users, map, posts));
+      return sortProfilePosts(
+        posts.filter((p) => p.authorId === authorId && !p.replyToPostId)
+      ).map((p) => clonePost(p, users, map, posts));
     },
 
     async getLikedPostsByUser(_userId: string): Promise<Post[]> {
@@ -175,6 +175,74 @@ export function createMockRepositories(): DataRepositories {
       }
 
       return clonePost(newPost, users, articlesMap(), posts);
+    },
+
+    async updatePost(postId: string, authorId: string, content: string): Promise<Post> {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) throw new Error(`Post not found: ${postId}`);
+      if (post.authorId !== authorId) throw new Error('Only the author can edit this post');
+      const trimmed = content.trim();
+      if (!trimmed && !post.quoteOfPostId && !post.articleId) {
+        throw new Error('Post content must not be empty');
+      }
+      const oldHashtagTopics = new Set(
+        post.hashtags.map((h) => h.replace(/^#/, '').toLowerCase())
+      );
+      post.content = trimmed;
+      post.hashtags = extractHashtags(trimmed);
+      post.mentions = extractMentions(trimmed);
+      // Keep curated topics, swap hashtag-derived ones for the new set.
+      post.topics = Array.from(
+        new Set([
+          ...post.topics.filter((t) => !oldHashtagTopics.has(t.toLowerCase())),
+          ...post.hashtags.map((h) => h.replace(/^#/, '').toLowerCase()),
+        ])
+      );
+      post.editedAt = new Date().toISOString();
+      return clonePost(post, users, articlesMap(), posts);
+    },
+
+    async deletePost(postId: string, authorId: string): Promise<void> {
+      const target = posts.find((p) => p.id === postId);
+      if (!target || target.authorId !== authorId) return;
+      // Delete the reply subtree too, so no orphan replies linger in feeds.
+      const deletedIds = new Set<string>([postId]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const p of posts) {
+          if (p.replyToPostId && deletedIds.has(p.replyToPostId) && !deletedIds.has(p.id)) {
+            deletedIds.add(p.id);
+            grew = true;
+          }
+        }
+      }
+      if (target.replyToPostId && !deletedIds.has(target.replyToPostId)) {
+        const parent = posts.find((p) => p.id === target.replyToPostId);
+        if (parent) parent.stats.replies = Math.max(0, parent.stats.replies - 1);
+      }
+      for (const p of posts) {
+        if (!deletedIds.has(p.id)) continue;
+        const author = users.get(p.authorId);
+        if (author) author.postsCount = Math.max(0, author.postsCount - 1);
+      }
+      posts = posts.filter((p) => !deletedIds.has(p.id));
+      notifications = notifications.filter((n) => !n.post || !deletedIds.has(n.post.id));
+    },
+
+    async setPinnedPost(postId: string, authorId: string, pinned: boolean): Promise<Post> {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) throw new Error(`Post not found: ${postId}`);
+      if (post.authorId !== authorId) throw new Error('Only the author can pin this post');
+      if (post.replyToPostId) throw new Error('Replies cannot be pinned');
+      if (pinned) {
+        // One pinned post per author: pinning replaces the previous pin.
+        for (const p of posts) {
+          if (p.authorId === authorId && p.id !== postId) p.pinned = false;
+        }
+      }
+      post.pinned = pinned;
+      return clonePost(post, users, articlesMap(), posts);
     },
 
     async toggleLike(postId: string, _userId: string): Promise<ToggleResult> {

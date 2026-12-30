@@ -91,6 +91,10 @@ export interface Post {
   author: UserProfile;
   content: string;
   createdAt: string;
+  /** Set when the author edits the post after publishing. */
+  editedAt?: string;
+  /** Pinned to the top of the author's profile (one per author). */
+  pinned?: boolean;
   replyToPostId?: string;
   repostOfPostId?: string;
   repostedBy?: UserProfile;

@@ -141,6 +141,14 @@ create index if not exists articles_tags_gin_idx
 alter table public.posts
   add column if not exists article_id uuid references public.articles (id) on delete set null;
 
+-- Post editing / pinning (one pinned post per author, enforced by partial index)
+alter table public.posts
+  add column if not exists edited_at timestamptz,
+  add column if not exists pinned boolean not null default false;
+
+create unique index if not exists posts_one_pinned_per_author_idx
+  on public.posts (author_id) where pinned;
+
 -- Basic Row Level Security outlines (enable when Supabase Auth is connected)
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;

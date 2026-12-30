@@ -25,12 +25,14 @@ const QUICK_TAGS = ['#ReactNative', '#Expo', '#algorithm', '#Supabase', '#design
 
 export default function ComposeScreen() {
   const theme = useTheme();
-  const { replyTo, quoteOf, text } = useLocalSearchParams<{
+  const { replyTo, quoteOf, text, editPost: editPostId } = useLocalSearchParams<{
     replyTo?: string;
     quoteOf?: string;
     text?: string;
+    editPost?: string;
   }>();
-  const { currentUser, getPostById, createPost, hashtagStats, knownUsers } = useFeed();
+  const { currentUser, isLoading, getPostById, createPost, editPost, hashtagStats, knownUsers } =
+    useFeed();
 
   const [content, setContent] = useState(typeof text === 'string' ? text : '');
   const [submitting, setSubmitting] = useState(false);
@@ -40,21 +42,50 @@ export default function ComposeScreen() {
   });
   const inputRef = useRef<ElementRef<typeof TextInput>>(null);
 
-  const parentPost = replyTo ? getPostById(replyTo) : null;
-  const quotedPost = quoteOf ? getPostById(quoteOf) : null;
+  const editingPost = editPostId ? getPostById(editPostId) : null;
+  const isEditing = Boolean(editPostId);
+  const canEdit =
+    !isEditing || (editingPost !== null && editingPost.authorId === currentUser?.id);
+  // Seed the editor once the target post is available (it may load after mount).
+  const [seededEditId, setSeededEditId] = useState<string | null>(null);
+  if (editingPost && seededEditId !== editingPost.id) {
+    setSeededEditId(editingPost.id);
+    setContent(editingPost.content);
+    setSelection({ start: editingPost.content.length, end: editingPost.content.length });
+  }
+
+  const parentPost = replyTo
+    ? getPostById(replyTo)
+    : editingPost?.replyToPostId
+      ? getPostById(editingPost.replyToPostId)
+      : null;
+  const quotedPost = quoteOf
+    ? getPostById(quoteOf)
+    : editingPost?.quote
+      ? editingPost.quote
+      : null;
   const remaining = MAX_LENGTH - content.length;
+  const isUnchanged = isEditing && editingPost !== null && content.trim() === editingPost.content;
   const canSubmit =
-    (content.trim().length > 0 || Boolean(quotedPost)) && remaining >= 0 && !submitting;
+    canEdit &&
+    !isUnchanged &&
+    (content.trim().length > 0 || Boolean(quotedPost) || Boolean(editingPost?.articleId)) &&
+    remaining >= 0 &&
+    !submitting;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setSubmitting(true);
     try {
-      await createPost({
-        content,
-        replyToPostId: parentPost?.id,
-        quoteOfPostId: quotedPost?.id,
-      });
+      if (isEditing && editingPost) {
+        await editPost(editingPost.id, content);
+      } else {
+        await createPost({
+          content,
+          replyToPostId: parentPost?.id,
+          quoteOfPostId: quotedPost?.id,
+        });
+      }
       router.back();
     } finally {
       setSubmitting(false);
@@ -130,7 +161,7 @@ export default function ComposeScreen() {
               <Text style={[styles.cancelText, { color: theme.text }]}>キャンセル</Text>
             </Pressable>
 
-            {!parentPost && !quotedPost && (
+            {!isEditing && !parentPost && !quotedPost && (
               <Pressable
                 onPress={handleSwitchToArticle}
                 style={({ pressed }) => [
@@ -157,7 +188,9 @@ export default function ComposeScreen() {
                   opacity: !canSubmit ? 0.45 : pressed ? 0.8 : 1,
                 },
               ]}>
-              <Text style={styles.postBtnText}>{parentPost ? '返信する' : '投稿する'}</Text>
+              <Text style={styles.postBtnText}>
+                {isEditing ? '保存する' : parentPost ? '返信する' : '投稿する'}
+              </Text>
             </Pressable>
           </View>
 
@@ -190,6 +223,17 @@ export default function ComposeScreen() {
               </View>
             )}
 
+            {isEditing && !isLoading && !canEdit && (
+              <Text style={[styles.editNotice, { color: theme.like }]}>
+                この投稿は編集できません（見つからないか、自分の投稿ではありません）。
+              </Text>
+            )}
+            {isEditing && canEdit && (
+              <Text style={[styles.editNotice, { color: theme.textSecondary }]}>
+                編集すると「編集済み」と表示されます。ハッシュタグやメンションも更新されます。
+              </Text>
+            )}
+
             <View style={styles.composerRow}>
               <Avatar
                 name={currentUser?.displayName ?? 'L'}
@@ -202,7 +246,7 @@ export default function ComposeScreen() {
                 onChangeText={setContent}
                 selection={selection}
                 onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
-                placeholder={parentPost ? '返信をポスト...' : quotedPost ? 'コメントを追加...' : 'いまどうしてる？'}
+                placeholder={isEditing ? '投稿を編集...' : parentPost ? '返信をポスト...' : quotedPost ? 'コメントを追加...' : 'いまどうしてる？'}
                 placeholderTextColor={theme.textSecondary}
                 style={[styles.input, { color: theme.text }]}
                 multiline
@@ -383,6 +427,11 @@ const styles = StyleSheet.create({
   replyingTo: {
     fontSize: 12,
     marginTop: 4,
+  },
+  editNotice: {
+    fontSize: 13,
+    lineHeight: 19,
+    paddingLeft: 54,
   },
   composerRow: {
     flexDirection: 'row',

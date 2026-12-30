@@ -15,6 +15,7 @@ import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
+import { sortProfilePosts } from '@/utils/posts';
 
 import { OwnProfile } from '../(tabs)/profile';
 
@@ -81,7 +82,7 @@ function PublicProfile({ userId }: { userId: string }) {
     for (const post of allPosts) {
       if (post.authorId === userId && !post.replyToPostId) byId.set(post.id, post);
     }
-    return [...byId.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    return sortProfilePosts([...byId.values()]);
   }, [allPosts, data, userId]);
   const articles = useMemo(
     () => publishedArticles.filter((article) => article.authorId === userId),
@@ -117,7 +118,7 @@ function PublicProfile({ userId }: { userId: string }) {
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => 'content' in item ? (
         <PostCard post={item} onLike={toggleLike} onRepost={toggleRepost}
-          onBookmark={toggleBookmark} hideAuthorLink />
+          onBookmark={toggleBookmark} hideAuthorLink showPinnedBadge />
       ) : <ArticleCard article={item} variant="list" />}
       ListHeaderComponent={
         <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>

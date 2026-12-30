@@ -15,6 +15,7 @@ import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
+import { sortProfilePosts } from '@/utils/posts';
 
 type ProfileTab = 'posts' | 'articles' | 'likes' | 'bookmarks';
 
@@ -61,9 +62,9 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
   const visiblePosts = useMemo<Post[]>(() => {
     if (!currentUser || activeTab === 'articles') return [];
     if (activeTab === 'posts') {
-      return allPosts
-        .filter((p) => p.authorId === currentUser.id && !p.replyToPostId)
-        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return sortProfilePosts(
+        allPosts.filter((p) => p.authorId === currentUser.id && !p.replyToPostId)
+      );
     }
     if (activeTab === 'likes') {
       return allPosts
@@ -251,6 +252,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             renderItem={({ item }) => (
               <PostCard
                 post={item}
+                showPinnedBadge={activeTab === 'posts'}
                 hideAuthorLink={item.authorId === currentUser.id}
                 onLike={toggleLike}
                 onRepost={toggleRepost}

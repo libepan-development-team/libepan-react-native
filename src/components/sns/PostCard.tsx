@@ -11,6 +11,7 @@ import { formatCount, formatRelativeTime } from '@/utils/format';
 import { AppIcon } from './AppIcon';
 import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
+import { PostMoreMenu } from './PostMoreMenu';
 import { ProfileLink } from './ProfileLink';
 import { QuoteCard } from './QuoteCard';
 import { RichPostText } from './RichPostText';
@@ -19,6 +20,8 @@ export interface PostCardProps {
   post: Post;
   hideAuthorLink?: boolean;
   showThreadLine?: boolean;
+  /** Show the "固定された投稿" banner (profile lists only, like X). */
+  showPinnedBadge?: boolean;
   onLike: (postId: string) => void;
   onRepost: (postId: string) => void;
   onBookmark: (postId: string) => void;
@@ -29,6 +32,7 @@ export function PostCard({
   post,
   showThreadLine = false,
   hideAuthorLink = false,
+  showPinnedBadge = false,
   onLike,
   onRepost,
   onBookmark,
@@ -98,6 +102,16 @@ export function PostCard({
 
   return (
     <View style={[styles.container, { borderBottomColor: theme.border }]}>
+      {showPinnedBadge && post.pinned && (
+        <View style={styles.repostBanner}>
+          <View style={styles.repostIconCol}>
+            <AppIcon name="pinFilled" size={13} color={theme.textSecondary} />
+          </View>
+          <Text style={[styles.repostText, { color: theme.textSecondary }]}>
+            固定された投稿
+          </Text>
+        </View>
+      )}
       {post.repostedBy && (
         <View style={styles.repostBanner}>
           <View style={styles.repostIconCol}>
@@ -133,58 +147,20 @@ export function PostCard({
                 {formatRelativeTime(post.createdAt)}
               </Text>
             </Pressable>
-            {Platform.OS !== 'web' && (
-              <View style={styles.moreMenuWrap}>
-                <MenuView
-                  actions={[
-                    {
-                      id: 'reply',
-                      title: '返信する',
-                      image: Platform.OS === 'ios' ? 'bubble.left' : undefined,
-                    },
-                    {
-                      id: 'repost',
-                      title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
-                      image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
-                    },
-                    {
-                      id: 'bookmark',
-                      title: post.viewerState.bookmarked ? 'ブックマークを解除' : 'ブックマーク',
-                      image:
-                        Platform.OS === 'ios'
-                          ? post.viewerState.bookmarked
-                            ? 'bookmark.fill'
-                            : 'bookmark'
-                          : undefined,
-                    },
-                    {
-                      id: 'share',
-                      title: '共有',
-                      image: Platform.OS === 'ios' ? 'square.and.arrow.up' : undefined,
-                    },
-                  ]}
-                  onPressAction={({ nativeEvent }) => {
-                    switch (nativeEvent.event) {
-                      case 'reply':
-                        handleReply();
-                        break;
-                      case 'repost':
-                        onRepost(post.id);
-                        break;
-                      case 'bookmark':
-                        onBookmark(post.id);
-                        break;
-                      case 'share':
-                        void handleShare();
-                        break;
-                    }
-                  }}>
-                  <View style={styles.moreBtn} accessibilityLabel="投稿メニュー">
-                    <AppIcon name="more" size={16} color={theme.textSecondary} />
-                  </View>
-                </MenuView>
-              </View>
+            {post.editedAt && (
+              <Text style={[styles.editedLabel, { color: theme.textSecondary }]}>
+                · 編集済み
+              </Text>
             )}
+            <View style={styles.moreMenuWrap}>
+              <PostMoreMenu
+                post={post}
+                onReply={handleReply}
+                onRepost={() => onRepost(post.id)}
+                onBookmark={() => onBookmark(post.id)}
+                onShare={() => void handleShare()}
+              />
+            </View>
           </View>
 
           <RichPostText
@@ -449,10 +425,9 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     paddingLeft: 4,
   },
-  moreBtn: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 999,
+  editedLabel: {
+    fontSize: 13,
+    flexShrink: 0,
   },
   bodyText: {
     marginTop: 2,
