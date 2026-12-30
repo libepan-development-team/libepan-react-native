@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/use-theme';
 
 import { AppIcon } from './AppIcon';
+import { GlassSurface } from './GlassSurface';
 
 export function FloatingComposeButton() {
   const theme = useTheme();
@@ -55,16 +56,14 @@ export function FloatingComposeButton() {
               router.push('/article/new');
             }
           }}>
-          <View
+          <GlassSurface
             accessibilityLabel="新規作成"
-            style={[
-              styles.fab,
-              {
-                backgroundColor: theme.accent,
-              },
-            ]}>
+            interactive
+            tintColor={theme.accent}
+            fallbackColor={theme.accent}
+            style={styles.fab}>
             <AppIcon name="add" size={26} color="#FFFFFF" />
-          </View>
+          </GlassSurface>
         </MenuView>
       </View>
     );

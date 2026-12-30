@@ -80,6 +80,30 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/**
+ * NiPEK shape tokens. One scale for Android, iOS, and Web so silhouettes
+ * match everywhere even though the glass material is iOS-only.
+ */
+export const Radius = {
+  small: 8,
+  medium: 14,
+  large: 20,
+  pill: 999,
+} as const;
+
+/**
+ * NiPEK motion tokens ("quiet fluidity"). Durations in milliseconds.
+ * Interaction feel still follows each OS; only timing is shared.
+ */
+export const Motion = {
+  duration: {
+    fast: 120,
+    standard: 180,
+    slow: 280,
+  },
+  pressedScale: 0.94,
+} as const;
+
 export const BottomTabInset = Platform.select({ ios: 50, android: 64, web: 0 }) ?? 0;
 export const MaxContentWidth = 800;
 export const TimelineMaxWidth = 620;

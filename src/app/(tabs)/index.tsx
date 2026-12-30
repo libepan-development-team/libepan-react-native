@@ -172,9 +172,19 @@ export default function HomeTimelineScreen() {
               ]}>
               <AppIcon
                 name={icon}
-                size={22}
+                size={20}
                 color={selected ? theme.accent : theme.textSecondary}
               />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  {
+                    color: selected ? theme.text : theme.textSecondary,
+                    fontWeight: selected ? '700' : '500',
+                  },
+                ]}>
+                {label}
+              </Text>
               {selected && (
                 <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />
               )}
@@ -410,7 +420,12 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 52,
+    gap: 2,
+    paddingBottom: 4,
+  },
+  tabLabel: {
+    fontSize: 11,
   },
   tabIndicator: {
     position: 'absolute',
