@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -86,6 +87,13 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
   const headerComponent = (
     <View>
       <View style={[styles.banner, { backgroundColor: currentUser.bannerColor }]}>
+        {currentUser.bannerUrl ? (
+          <Image
+            source={{ uri: currentUser.bannerUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+        ) : null}
         <View style={styles.backendChip}>
           <AppIcon name="database" size={12} color="#FFFFFF" />
           <Text style={styles.backendChipText}>
@@ -99,7 +107,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           <View style={styles.avatarOffset}>
             <Avatar
               name={currentUser.displayName}
-              color={currentUser.avatarColor}
+              color={currentUser.avatarColor} uri={currentUser.avatarUrl}
               size={78}
               borderColor={theme.background}
               borderWidth={4}
@@ -283,6 +291,7 @@ const styles = StyleSheet.create({
   },
   banner: {
     height: 124,
+    overflow: 'hidden',
     padding: 12,
     alignItems: 'flex-end',
     justifyContent: 'flex-end',

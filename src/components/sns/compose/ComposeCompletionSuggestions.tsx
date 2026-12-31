@@ -91,7 +91,7 @@ export function ComposeCompletionSuggestions({
                     styles.suggestionRow,
                     (highlighted || pressed) && { backgroundColor: theme.backgroundSelected },
                   ]}>
-                  <Avatar name={user.displayName} color={user.avatarColor} size={34} />
+                  <Avatar name={user.displayName} color={user.avatarColor} uri={user.avatarUrl} size={34} />
                   <View style={styles.suggestionUserCol}>
                     <View style={styles.suggestionNameRow}>
                       <Text

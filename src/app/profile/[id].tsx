@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -136,11 +137,19 @@ function PublicProfile({ userId }: { userId: string }) {
       ) : <ArticleCard article={item} variant="list" />}
       ListHeaderComponent={
         <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
-          <View style={[styles.banner, { backgroundColor: profile.bannerColor }]} />
+          <View style={[styles.banner, { backgroundColor: profile.bannerColor }]}>
+            {profile.bannerUrl ? (
+              <Image
+                source={{ uri: profile.bannerUrl }}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+              />
+            ) : null}
+          </View>
           <View style={styles.profileBody}>
             <View style={styles.avatarRow}>
               <View style={styles.avatarOffset}>
-                <Avatar name={profile.displayName} color={profile.avatarColor} size={78}
+                <Avatar name={profile.displayName} color={profile.avatarColor} uri={profile.avatarUrl} size={78}
                   borderWidth={4} borderColor={theme.background} />
               </View>
               <FollowButton userId={userId} />
@@ -216,7 +225,7 @@ const styles = StyleSheet.create({
   back: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   title: { flexShrink: 1, fontSize: 19, fontWeight: '800' },
   status: { padding: 32, textAlign: 'center', alignItems: 'center' },
-  banner: { height: 124 },
+  banner: { height: 124, overflow: 'hidden' },
   profileBody: { paddingHorizontal: 16, paddingBottom: 14 },
   avatarRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
   avatarOffset: { marginTop: -34 },

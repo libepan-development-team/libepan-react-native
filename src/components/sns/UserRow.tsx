@@ -14,7 +14,7 @@ export function UserRow({ user }: { user: UserProfile }) {
   return (
     <View style={[styles.container, { borderBottomColor: theme.border }]}>
       <ProfileLink userId={user.id} name={user.displayName} style={styles.profileLink}>
-        <Avatar name={user.displayName} color={user.avatarColor} size={42} />
+        <Avatar name={user.displayName} color={user.avatarColor} uri={user.avatarUrl} size={42} />
         <View style={styles.info}>
           <View style={styles.nameRow}>
             <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>

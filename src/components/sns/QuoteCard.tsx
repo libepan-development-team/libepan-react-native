@@ -28,7 +28,7 @@ export function QuoteCard({ post }: { post: Post }) {
         },
       ]}>
       <View style={styles.header}>
-        <Avatar name={post.author.displayName} color={post.author.avatarColor} size={20} />
+        <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={20} />
         <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
           {post.author.displayName}
         </Text>

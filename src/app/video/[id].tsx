@@ -137,7 +137,7 @@ export default function VideoDetailScreen() {
               <ProfileLink userId={video.authorId} name={video.author.displayName}>
                 <Avatar
                   name={video.author.displayName}
-                  color={video.author.avatarColor}
+                  color={video.author.avatarColor} uri={video.author.avatarUrl}
                   size={40}
                 />
               </ProfileLink>

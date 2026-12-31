@@ -15,7 +15,7 @@ export function ComposeReplyContext({ post }: { post: Post }) {
   return (
     <View style={styles.replyContext}>
       <View style={styles.avatarCol}>
-        <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />
+        <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={42} />
         <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
       </View>
       <View style={styles.parentTextCol}>

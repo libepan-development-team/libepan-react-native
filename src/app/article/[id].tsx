@@ -164,7 +164,7 @@ export default function ArticleReaderScreen() {
                 style={styles.authorLink}>
                 <Avatar
                   name={article.author.displayName}
-                  color={article.author.avatarColor}
+                  color={article.author.avatarColor} uri={article.author.avatarUrl}
                   size={44}
                 />
                 <View style={styles.authorMeta}>

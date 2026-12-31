@@ -83,6 +83,7 @@ export type AppIconName =
   | 'block'
   | 'logout'
   | 'image'
+  | 'camera'
   | 'poll';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
@@ -343,6 +344,10 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
     r(3.6, 5, 16.8, 14, 2.4),
     cf(9, 10, 1.5),
     p('M4.8 17.6 10 12.8l3.2 2.9 2.6-2.3 3.4 3.1'),
+  ],
+  camera: [
+    p('M4 8.2A1.8 1.8 0 0 1 5.8 6.4h1.7l1.6-2.2h5.8l1.6 2.2h1.7A1.8 1.8 0 0 1 20 8.2v9.4a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.6Z'),
+    c(12, 13, 3.4),
   ],
   poll: [
     l(4.6, 20.4, 19.4, 20.4),

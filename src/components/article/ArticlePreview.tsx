@@ -52,7 +52,7 @@ export function ArticlePreview({
           <View style={[styles.authorBar, { borderBottomColor: theme.border }]}>
             <Avatar
               name={currentUser.displayName}
-              color={currentUser.avatarColor}
+              color={currentUser.avatarColor} uri={currentUser.avatarUrl}
               size={44}
             />
             <View style={styles.authorMeta}>

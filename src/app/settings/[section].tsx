@@ -72,7 +72,7 @@ function AccountSection() {
     <>
       {currentUser && (
         <View style={styles.accountRow}>
-          <Avatar name={currentUser.displayName} color={currentUser.avatarColor} size={48} />
+          <Avatar name={currentUser.displayName} color={currentUser.avatarColor} uri={currentUser.avatarUrl} size={48} />
           <View style={styles.accountInfo}>
             <Text style={[styles.accountName, { color: theme.text }]} numberOfLines={1}>
               {currentUser.displayName}

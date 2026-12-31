@@ -67,7 +67,7 @@ export function PostCard({
     }
   };
 
-  const avatar = <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />;
+  const avatar = <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={42} />;
 
   return (
     <View style={[styles.container, { borderBottomColor: theme.border }]}>

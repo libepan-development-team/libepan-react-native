@@ -216,7 +216,7 @@ export function SideDrawer() {
                 accessibilityLabel={t('nav.openProfile')}>
                 <Avatar
                   name={currentUser?.displayName ?? 'L'}
-                  color={currentUser?.avatarColor ?? theme.accent}
+                  color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
                   size={46}
                 />
               </Pressable>

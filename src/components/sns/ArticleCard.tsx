@@ -98,7 +98,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
         },
       ]}>
       <View style={styles.listHeader}>
-        <Avatar name={article.author.displayName} color={article.author.avatarColor} size={24} />
+        <Avatar name={article.author.displayName} color={article.author.avatarColor} uri={article.author.avatarUrl} size={24} />
         <Text style={[styles.listAuthor, { color: theme.text }]} numberOfLines={1}>
           {article.author.displayName}
         </Text>

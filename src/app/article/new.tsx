@@ -202,7 +202,7 @@ export default function ArticleEditorScreen() {
                 <View style={styles.authorRow}>
                   <Avatar
                     name={currentUser.displayName}
-                    color={currentUser.avatarColor}
+                    color={currentUser.avatarColor} uri={currentUser.avatarUrl}
                     size={44}
                   />
                   <View style={styles.authorMeta}>

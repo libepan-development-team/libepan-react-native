@@ -1,3 +1,5 @@
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -57,7 +59,35 @@ export default function EditProfileScreen() {
   const [bio, setBio] = useState(currentUser?.bio ?? '');
   const [avatarColor, setAvatarColor] = useState(currentUser?.avatarColor ?? AVATAR_COLORS[0]);
   const [bannerColor, setBannerColor] = useState(currentUser?.bannerColor ?? BANNER_COLORS[0]);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(currentUser?.avatarUrl ?? null);
+  const [bannerUrl, setBannerUrl] = useState<string | null>(currentUser?.bannerUrl ?? null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const pickPhoto = async (kind: 'avatar' | 'banner') => {
+    setPhotoError(null);
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoError(t('profileEdit.photoPermissionDenied'));
+          return;
+        }
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: kind === 'avatar' ? [1, 1] : [3, 1],
+        quality: 0.85,
+      });
+      if (result.canceled || result.assets.length === 0) return;
+      const uri = result.assets[0].uri;
+      if (kind === 'avatar') setAvatarUrl(uri);
+      else setBannerUrl(uri);
+    } catch {
+      setPhotoError(t('profileEdit.photoPickFailed'));
+    }
+  };
 
   const trimmedName = displayName.trim();
   const trimmedHandle = handle.trim().replace(/^@/, '');
@@ -80,6 +110,8 @@ export default function EditProfileScreen() {
         bio: bio.trim(),
         avatarColor,
         bannerColor,
+        avatarUrl,
+        bannerUrl,
       });
       router.back();
     } finally {
@@ -144,16 +176,72 @@ export default function EditProfileScreen() {
           </View>
 
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <View style={[styles.previewBanner, { backgroundColor: bannerColor }]} />
+            <Pressable
+              onPress={() => void pickPhoto('banner')}
+              accessibilityRole="button"
+              accessibilityLabel={t('profileEdit.changeBanner')}
+              style={[styles.previewBanner, { backgroundColor: bannerColor }]}>
+              {bannerUrl ? (
+                <Image
+                  source={{ uri: bannerUrl }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                />
+              ) : null}
+              <View style={styles.photoOverlay}>
+                <View style={styles.photoBadge}>
+                  <AppIcon name="camera" size={20} color="#FFFFFF" />
+                </View>
+              </View>
+            </Pressable>
             <View style={styles.previewAvatarRow}>
-              <Avatar
-                name={trimmedName || currentUser?.displayName || 'L'}
-                color={avatarColor}
-                size={72}
-                borderColor={theme.background}
-                borderWidth={4}
-              />
+              <Pressable
+                onPress={() => void pickPhoto('avatar')}
+                accessibilityRole="button"
+                accessibilityLabel={t('profileEdit.changeAvatar')}
+                style={styles.avatarPressable}>
+                <Avatar
+                  name={trimmedName || currentUser?.displayName || 'L'}
+                  color={avatarColor}
+                  uri={avatarUrl ?? undefined}
+                  size={72}
+                  borderColor={theme.background}
+                  borderWidth={4}
+                />
+                <View style={[styles.avatarBadge, { backgroundColor: theme.accent }]}>
+                  <AppIcon name="camera" size={14} color="#FFFFFF" />
+                </View>
+              </Pressable>
             </View>
+            {(avatarUrl || bannerUrl || photoError) && (
+              <View style={styles.photoActions}>
+                {avatarUrl ? (
+                  <Pressable
+                    onPress={() => setAvatarUrl(null)}
+                    accessibilityRole="button"
+                    style={styles.photoRemoveBtn}>
+                    <AppIcon name="trash" size={14} color={theme.like} />
+                    <Text style={[styles.photoRemoveText, { color: theme.like }]}>
+                      {t('profileEdit.removeAvatar')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {bannerUrl ? (
+                  <Pressable
+                    onPress={() => setBannerUrl(null)}
+                    accessibilityRole="button"
+                    style={styles.photoRemoveBtn}>
+                    <AppIcon name="trash" size={14} color={theme.like} />
+                    <Text style={[styles.photoRemoveText, { color: theme.like }]}>
+                      {t('profileEdit.removeBanner')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {photoError ? (
+                  <Text style={[styles.errorText, { color: theme.like }]}>{photoError}</Text>
+                ) : null}
+              </View>
+            )}
             <View style={styles.previewText}>
               <Text style={[styles.previewName, { color: theme.text }]}>
                 {trimmedName || t('profileEdit.displayName')}
@@ -307,6 +395,55 @@ const styles = StyleSheet.create({
   previewBanner: {
     height: 96,
     borderRadius: Radius.large,
+    overflow: 'hidden',
+  },
+  photoOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+  },
+  photoBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  avatarPressable: {
+    alignSelf: 'flex-start',
+  },
+  avatarBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 26,
+    height: 26,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 16,
+    paddingHorizontal: 4,
+    marginTop: -6,
+  },
+  photoRemoveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  photoRemoveText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   previewAvatarRow: {
     marginTop: -52,

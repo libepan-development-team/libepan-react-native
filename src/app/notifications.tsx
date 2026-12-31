@@ -90,7 +90,7 @@ export default function NotificationsScreen() {
         </View>
         <View style={styles.bodyCol}>
           <View style={styles.actorHeader}>
-            <Avatar name={item.actor.displayName} color={item.actor.avatarColor} size={32} />
+            <Avatar name={item.actor.displayName} color={item.actor.avatarColor} uri={item.actor.avatarUrl} size={32} />
             <Text style={[styles.time, { color: theme.textSecondary }]}>
               {formatRelativeTime(item.createdAt, nowMs, locale)}
             </Text>

@@ -564,7 +564,11 @@ export function createMockRepositories(): DataRepositories {
         handle: input.handle.trim().replace(/^@/, ''),
         bio: input.bio.trim(),
         avatarColor: input.avatarColor,
+        avatarUrl:
+          input.avatarUrl === undefined ? me.avatarUrl : (input.avatarUrl ?? undefined),
         bannerColor: input.bannerColor,
+        bannerUrl:
+          input.bannerUrl === undefined ? me.bannerUrl : (input.bannerUrl ?? undefined),
       };
       users.set(CURRENT_USER_ID, updated);
       return { ...updated };

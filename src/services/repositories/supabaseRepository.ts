@@ -35,6 +35,7 @@ export interface ProfileRow {
   avatar_color: string;
   avatar_url: string | null;
   banner_color: string;
+  banner_url: string | null;
   verified: boolean;
   followers_count: number;
   following_count: number;
@@ -96,6 +97,7 @@ export function mapProfileRow(row: ProfileRow, isFollowing = false): UserProfile
     avatarColor: row.avatar_color,
     avatarUrl: row.avatar_url ?? undefined,
     bannerColor: row.banner_color,
+    bannerUrl: row.banner_url ?? undefined,
     verified: row.verified,
     followersCount: row.followers_count,
     followingCount: row.following_count,

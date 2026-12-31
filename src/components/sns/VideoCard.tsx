@@ -66,7 +66,7 @@ export function VideoCard({ video }: { video: VideoPost }) {
 
       <View style={styles.metaRow}>
         <ProfileLink userId={video.authorId} name={video.author.displayName}>
-          <Avatar name={video.author.displayName} color={video.author.avatarColor} size={36} />
+          <Avatar name={video.author.displayName} color={video.author.avatarColor} uri={video.author.avatarUrl} size={36} />
         </ProfileLink>
         <Pressable style={styles.metaText} onPress={open}>
           <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>

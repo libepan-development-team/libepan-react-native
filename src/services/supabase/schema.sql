@@ -11,6 +11,7 @@ create table if not exists public.profiles (
   avatar_color text not null default '#1D9BF0',
   avatar_url text,
   banner_color text not null default '#1D9BF0',
+  banner_url text,
   verified boolean not null default false,
   followers_count integer not null default 0,
   following_count integer not null default 0,

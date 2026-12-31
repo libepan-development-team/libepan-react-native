@@ -59,7 +59,7 @@ function AncestorPost({ post }: { post: Post }) {
       onPress={() => router.push(`/post/${post.id}`)}
       style={styles.ancestorRow}>
       <View style={styles.ancestorAvatarCol}>
-        <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />
+        <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={42} />
         <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
       </View>
       <View style={styles.ancestorContent}>
@@ -216,7 +216,7 @@ export default function PostDetailScreen() {
             ))}
             <View style={[styles.mainPost, { borderBottomColor: theme.border }]}>
               <ProfileLink userId={post.authorId} name={post.author.displayName} style={styles.authorRow}>
-                <Avatar name={post.author.displayName} color={post.author.avatarColor} size={46} />
+                <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={46} />
                 <View style={styles.authorInfo}>
                   <View style={styles.nameRow}>
                     <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
@@ -404,7 +404,7 @@ export default function PostDetailScreen() {
             ]}>
             <Avatar
               name={currentUser?.displayName ?? 'L'}
-              color={currentUser?.avatarColor ?? theme.accent}
+              color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
               size={34}
             />
             <TextInput

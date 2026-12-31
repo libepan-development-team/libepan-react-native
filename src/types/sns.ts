@@ -50,6 +50,7 @@ export interface UserProfile {
   avatarColor: string;
   avatarUrl?: string;
   bannerColor: string;
+  bannerUrl?: string;
   verified: boolean;
   followersCount: number;
   followingCount: number;
@@ -175,6 +176,10 @@ export interface UpdateProfileInput {
   bio: string;
   avatarColor: string;
   bannerColor: string;
+  /** Local/remote image URI; null clears back to the color avatar, undefined keeps current. */
+  avatarUrl?: string | null;
+  /** Local/remote image URI; null clears back to the color banner, undefined keeps current. */
+  bannerUrl?: string | null;
 }
 
 export interface CreatePostInput {

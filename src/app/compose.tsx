@@ -437,7 +437,7 @@ export default function ComposeScreen() {
               <View style={styles.avatarCol}>
                 <Avatar
                   name={currentUser?.displayName ?? 'L'}
-                  color={currentUser?.avatarColor ?? theme.accent}
+                  color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
                   size={40}
                 />
                 {(pollOptions !== null || quotedPost) && (

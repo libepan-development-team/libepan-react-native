@@ -63,7 +63,7 @@ export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
       style={({ pressed }) => pressed && styles.pressed}>
       <Avatar
         name={currentUser?.displayName ?? 'L'}
-        color={currentUser?.avatarColor ?? theme.accent}
+        color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
         size={avatarSize}
       />
     </Pressable>

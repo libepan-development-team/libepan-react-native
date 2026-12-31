@@ -147,7 +147,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
         ]}>
         <Avatar
           name={currentUser?.displayName ?? 'L'}
-          color={currentUser?.avatarColor ?? theme.accent}
+          color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
           size={40}
         />
         {!collapsed && (
