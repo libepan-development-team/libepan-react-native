@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Motion } from '@/constants/theme';
+import { Motion, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
@@ -91,8 +91,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-90deg' }],
   },
   count: {
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
     fontVariant: ['tabular-nums'],
   },
 });

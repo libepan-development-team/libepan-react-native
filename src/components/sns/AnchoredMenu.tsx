@@ -7,6 +7,17 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+
+import {
+  Elevation,
+  Hairline,
+  IconSize,
+  Motion,
+  Radius,
+  Spacing,
+  Typography,
+} from '@/constants/theme';
 
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -41,8 +52,9 @@ interface AnchorRect {
 }
 
 const MENU_WIDTH = 248;
-const ITEM_HEIGHT = 46;
-const SCREEN_MARGIN = 8;
+/** Above the 44pt HIG minimum so menu rows stay comfortable to hit. */
+const ITEM_HEIGHT = 48;
+const SCREEN_MARGIN: number = Spacing.sm;
 
 /**
  * Dropdown menu rendered in a Modal so it always paints above list content.
@@ -75,12 +87,12 @@ export function AnchoredMenuButton({
   };
   const close = () => setAnchor(null);
 
-  const menuHeight = items.length * ITEM_HEIGHT + 12;
+  const menuHeight = items.length * ITEM_HEIGHT + Spacing.md;
   let menuTop = 0;
   let menuLeft = SCREEN_MARGIN;
   if (anchor) {
-    const belowTop = anchor.y + anchor.height + 4;
-    const aboveTop = anchor.y - menuHeight - 4;
+    const belowTop = anchor.y + anchor.height + Spacing.xs;
+    const aboveTop = anchor.y - menuHeight - Spacing.xs;
     const fitsBelow = belowTop + menuHeight <= windowHeight - SCREEN_MARGIN;
     const fitsAbove = aboveTop >= SCREEN_MARGIN;
     if (placement === 'below') {
@@ -125,14 +137,15 @@ export function AnchoredMenuButton({
           accessibilityLabel={t('nav.closeMenu')}
           style={styles.backdrop}
           onPress={close}>
-          <View
+          <Animated.View
+            entering={FadeIn.duration(Motion.duration.fast)}
             style={[
               styles.menu,
               {
                 top: menuTop,
                 left: menuLeft,
                 backgroundColor: theme.background,
-                borderColor: theme.borderStrong,
+                borderColor: theme.border,
               },
             ]}>
             {items.map((item, index) => (
@@ -146,14 +159,14 @@ export function AnchoredMenuButton({
                 style={({ pressed }) => [
                   styles.item,
                   index > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopWidth: Hairline,
                     borderTopColor: theme.border,
                   },
                   pressed && { backgroundColor: theme.backgroundElement },
                 ]}>
                 <AppIcon
                   name={item.icon}
-                  size={18}
+                  size={IconSize.small}
                   color={item.destructive ? theme.like : theme.text}
                 />
                 <Text
@@ -166,7 +179,7 @@ export function AnchoredMenuButton({
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </Animated.View>
         </Pressable>
       </Modal>
     </>
@@ -175,7 +188,7 @@ export function AnchoredMenuButton({
 
 const styles = StyleSheet.create({
   pressed: {
-    opacity: 0.6,
+    opacity: Motion.pressedOpacity,
   },
   backdrop: {
     flex: 1,
@@ -183,25 +196,20 @@ const styles = StyleSheet.create({
   menu: {
     position: 'absolute',
     width: MENU_WIDTH,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
-    paddingVertical: 6,
-    shadowColor: '#000000',
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
+    borderWidth: Hairline,
+    borderRadius: Radius.large,
+    paddingVertical: Spacing.xs + 2,
+    ...Elevation.menu,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.md,
     height: ITEM_HEIGHT,
-    paddingHorizontal: 16,
+    paddingHorizontal: Spacing.lg,
   },
   itemText: {
+    ...Typography.body,
     flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
   },
 });

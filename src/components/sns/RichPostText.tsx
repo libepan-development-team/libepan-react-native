@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, Text, type TextStyle } from 'react-native';
 
+import { Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -77,7 +78,7 @@ export function RichPostText({
                 ? t('post.hashtagLabel', { tag: token.text })
                 : t('post.profileOf', { name: token.text })
             }
-            style={{ color: theme.accent, fontWeight: '500' }}
+            style={{ color: theme.accent, fontWeight: '600' }}
             onPress={(event) => {
               event.stopPropagation();
               if (isHashtag) {
@@ -96,7 +97,6 @@ export function RichPostText({
 
 const styles = StyleSheet.create({
   base: {
-    fontSize: 15,
-    lineHeight: 22,
+    ...Typography.callout,
   },
 });

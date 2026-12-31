@@ -1,6 +1,7 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { IconSize, Motion, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
@@ -42,7 +43,7 @@ export function PostCardActions({
         burstColor={theme.repost}>
         <AppIcon
           name="repost"
-          size={18}
+          size={IconSize.small}
           color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
         />
       </AnimatedEngagementIcon>
@@ -52,7 +53,9 @@ export function PostCardActions({
         resetKey={post.id}
         style={[
           styles.actionCount,
-          { color: post.viewerState.reposted ? theme.repost : theme.textSecondary },
+          {
+            color: post.viewerState.reposted ? theme.repost : theme.textSecondary,
+          },
         ]}
       />
     </>
@@ -62,63 +65,65 @@ export function PostCardActions({
     <View style={styles.actionsRow}>
       <Pressable
         onPress={onReply}
-        hitSlop={8}
+        hitSlop={{ left: Spacing.xxs, right: Spacing.xxs }}
         accessibilityLabel={t('post.reply')}
         style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
-        <AppIcon name="reply" size={17} color={theme.textSecondary} />
+        <AppIcon name="reply" size={IconSize.small} color={theme.textSecondary} />
         <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
           {formatCount(post.stats.replies, locale)}
         </Text>
       </Pressable>
 
-      {Platform.OS === 'web' ? (
-        <AnchoredMenuButton
-          accessibilityLabel={t('post.repostMenu')}
-          align="left"
-          placement="above"
-          items={[
-            {
-              id: 'repost',
-              title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
-              icon: 'repost',
-              onPress: onRepost,
-            },
-            {
-              id: 'quote',
-              title: t('post.quote'),
-              icon: 'quote',
-              onPress: onQuote,
-            },
-          ]}>
-          <View style={styles.actionBtn}>{repostButtonContent}</View>
-        </AnchoredMenuButton>
-      ) : (
-        <MenuView
-          actions={[
-            {
-              id: 'repost',
-              title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
-              image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
-            },
-            {
-              id: 'quote',
-              title: t('post.quote'),
-              image: Platform.OS === 'ios' ? 'quote.bubble' : undefined,
-            },
-          ]}
-          onPressAction={({ nativeEvent }) => {
-            if (nativeEvent.event === 'repost') onRepost();
-            if (nativeEvent.event === 'quote') onQuote();
-          }}>
-          <View style={styles.actionBtn} accessibilityLabel={t('post.repostMenu')}>
-            {repostButtonContent}
-          </View>
-        </MenuView>
-      )}
+      <View style={styles.actionCell}>
+        {Platform.OS === 'web' ? (
+          <AnchoredMenuButton
+            accessibilityLabel={t('post.repostMenu')}
+            align="left"
+            placement="above"
+            items={[
+              {
+                id: 'repost',
+                title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
+                icon: 'repost',
+                onPress: onRepost,
+              },
+              {
+                id: 'quote',
+                title: t('post.quote'),
+                icon: 'quote',
+                onPress: onQuote,
+              },
+            ]}>
+            <View style={styles.actionBtn}>{repostButtonContent}</View>
+          </AnchoredMenuButton>
+        ) : (
+          <MenuView
+            actions={[
+              {
+                id: 'repost',
+                title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
+                image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
+              },
+              {
+                id: 'quote',
+                title: t('post.quote'),
+                image: Platform.OS === 'ios' ? 'quote.bubble' : undefined,
+              },
+            ]}
+            onPressAction={({ nativeEvent }) => {
+              if (nativeEvent.event === 'repost') onRepost();
+              if (nativeEvent.event === 'quote') onQuote();
+            }}>
+            <View style={styles.actionBtn} accessibilityLabel={t('post.repostMenu')}>
+              {repostButtonContent}
+            </View>
+          </MenuView>
+        )}
+      </View>
 
       <Pressable
         onPress={onLike}
-        hitSlop={8}
+        hitSlop={{ left: Spacing.xxs, right: Spacing.xxs }}
         accessibilityLabel={t('post.like')}
         accessibilityState={{ selected: post.viewerState.liked }}
         style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
@@ -129,7 +134,7 @@ export function PostCardActions({
           burstColor={theme.like}>
           <AppIcon
             name={post.viewerState.liked ? 'likeFilled' : 'like'}
-            size={17}
+            size={IconSize.small}
             color={post.viewerState.liked ? theme.like : theme.textSecondary}
           />
         </AnimatedEngagementIcon>
@@ -139,13 +144,15 @@ export function PostCardActions({
           resetKey={post.id}
           style={[
             styles.actionCount,
-            { color: post.viewerState.liked ? theme.like : theme.textSecondary },
+            {
+              color: post.viewerState.liked ? theme.like : theme.textSecondary,
+            },
           ]}
         />
       </Pressable>
 
       <View style={styles.viewsGroup}>
-        <AppIcon name="views" size={15} color={theme.textSecondary} />
+        <AppIcon name="views" size={IconSize.small} color={theme.textSecondary} />
         <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
           {formatCount(post.stats.views, locale)}
         </Text>
@@ -154,10 +161,10 @@ export function PostCardActions({
       <View style={styles.trailingActions}>
         <Pressable
           onPress={onBookmark}
-          hitSlop={8}
+          hitSlop={{ left: Spacing.xs, right: Spacing.xs }}
           accessibilityLabel={t('post.bookmark')}
           accessibilityState={{ selected: post.viewerState.bookmarked }}
-          style={({ pressed }) => pressed && styles.actionPressed}>
+          style={({ pressed }) => [styles.iconBtn, pressed && styles.actionPressed]}>
           <AnimatedEngagementIcon
             kind="bookmark"
             active={post.viewerState.bookmarked}
@@ -165,7 +172,7 @@ export function PostCardActions({
             burstColor={theme.accent}>
             <AppIcon
               name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
-              size={17}
+              size={IconSize.small}
               color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
             />
           </AnimatedEngagementIcon>
@@ -173,10 +180,10 @@ export function PostCardActions({
 
         <Pressable
           onPress={onShare}
-          hitSlop={8}
+          hitSlop={{ left: Spacing.xs, right: Spacing.xs }}
           accessibilityLabel={t('common.share')}
-          style={({ pressed }) => pressed && styles.actionPressed}>
-          <AppIcon name="share" size={16} color={theme.textSecondary} />
+          style={({ pressed }) => [styles.iconBtn, pressed && styles.actionPressed]}>
+          <AppIcon name="share" size={IconSize.small} color={theme.textSecondary} />
         </Pressable>
       </View>
     </View>
@@ -187,34 +194,54 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    paddingRight: 2,
+    // Buttons are a full 44pt tall (HIG tap target); the negative bottom
+    // margin lets that height overlap the card's bottom padding so the
+    // visual rhythm stays compact and even above/below the icons.
+    marginTop: Spacing.xs,
+    marginBottom: -Spacing.sm,
+  },
+  actionCell: {
+    flex: 1,
+    minWidth: 0,
   },
   actionBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    minWidth: 44,
-    paddingVertical: 2,
+    gap: Spacing.xs,
+    minWidth: TouchTarget,
+    minHeight: TouchTarget,
+    paddingRight: Spacing.sm,
   },
   viewsGroup: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    minWidth: 44,
+    gap: Spacing.xs,
+    minHeight: TouchTarget,
+    paddingRight: Spacing.sm,
   },
   trailingActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    // Pull the share icon's optical edge in line with the content column.
+    marginRight: -Spacing.sm,
+  },
+  iconBtn: {
+    // 36pt wide + 4pt hitSlop each side = 44pt tap target, while the
+    // flexible count cells above absorb narrow-screen shrinkage.
+    width: TouchTarget - Spacing.sm,
+    minHeight: TouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actionCount: {
-    fontSize: 12,
+    ...Typography.caption,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   actionPressed: {
-    opacity: 0.6,
+    opacity: Motion.pressedOpacity,
+    transform: [{ scale: Motion.pressedScale }],
   },
 });

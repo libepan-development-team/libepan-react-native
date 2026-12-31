@@ -12,6 +12,7 @@ import {
   SettingsRow,
   type SettingsSection,
 } from '@/components/sns/SettingsUI';
+import { IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useAppSettings } from '@/context/AppSettingsContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,6 +24,7 @@ export default function SettingsScreen() {
   const { currentUser } = useFeed();
   const { languagePreference } = useAppSettings();
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const languageValue =
     languagePreference === 'system'
@@ -53,8 +55,15 @@ export default function SettingsScreen() {
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <SettingsHeader>
-          <View style={[styles.searchBar, { backgroundColor: theme.backgroundSelected }]}>
-            <AppIcon name="search" size={18} color={theme.textSecondary} />
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: theme.backgroundElement,
+                borderColor: searchFocused ? theme.accent : 'transparent',
+              },
+            ]}>
+            <AppIcon name="search" size={IconSize.small} color={theme.textSecondary} />
             <TextInput
               accessibilityLabel={t('settings.searchPlaceholder')}
               value={query}
@@ -63,6 +72,8 @@ export default function SettingsScreen() {
               placeholderTextColor={theme.textSecondary}
               returnKeyType="search"
               autoCorrect={false}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
               style={[styles.searchInput, { color: theme.text }]}
             />
             {query.length > 0 && (
@@ -70,8 +81,13 @@ export default function SettingsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('settings.clearSearch')}
                 hitSlop={8}
-                onPress={() => setQuery('')}>
-                <AppIcon name="close" size={16} color={theme.textSecondary} />
+                onPress={() => setQuery('')}
+                style={({ pressed }) => [
+                  styles.clearButton,
+                  { backgroundColor: theme.backgroundSelected },
+                  pressed && { opacity: Motion.pressedOpacity },
+                ]}>
+                <AppIcon name="close" size={14} color={theme.textSecondary} />
               </Pressable>
             )}
           </View>
@@ -99,6 +115,7 @@ export default function SettingsScreen() {
           ))}
           {results.length === 0 && (
             <EmptyState
+              icon="search"
               title={t('settings.noResults', { query: query.trim() })}
               message={t('settings.noResultsHint')}
               style={styles.empty}
@@ -116,20 +133,28 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    height: 44,
-    borderRadius: 999,
-    paddingHorizontal: 16,
+    gap: Spacing.sm,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.lg,
+  },
+  clearButton: {
+    width: 24,
+    height: 24,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
+    ...Typography.callout,
     paddingVertical: 0,
   },
-  body: { paddingTop: 8, paddingBottom: 48 },
+  body: { paddingTop: Spacing.sm, paddingBottom: 48 },
   empty: {
-    gap: 6,
-    paddingHorizontal: 32,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.xxxl,
     paddingTop: 64,
   },
 });

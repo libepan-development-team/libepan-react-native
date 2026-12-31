@@ -62,37 +62,31 @@ function RootLayoutInner() {
     void SplashScreen.hideAsync();
   }, []);
 
-  const navigationTheme = isDark
-    ? {
-        ...DarkTheme,
-        colors: {
-          ...DarkTheme.colors,
-          background: palette.background,
-          card: palette.background,
-          text: palette.text,
-          border: palette.border,
-          primary: palette.accent,
-        },
-      }
-    : {
-        ...DefaultTheme,
-        colors: {
-          ...DefaultTheme.colors,
-          background: palette.background,
-          card: palette.background,
-          text: palette.text,
-          border: palette.border,
-          primary: palette.accent,
-        },
-      };
+  // `card` is react-navigation's chrome surface (headers / tab bars), so it
+  // takes the translucent header material rather than the opaque page
+  // background; `border` is its hairline separator.
+  const baseTheme = isDark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...baseTheme,
+    colors: {
+      ...baseTheme.colors,
+      background: palette.background,
+      card: palette.headerBg,
+      text: palette.text,
+      border: palette.border,
+      primary: palette.accent,
+      notification: palette.accent,
+    },
+  };
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
       <ThemeProvider value={navigationTheme}>
         <FeedProvider>
           <DrawerProvider>
             <StatusBar style={isDark ? 'light' : 'dark'} />
-            <View style={{ flex: 1, flexDirection: 'row' }}>
+            <View
+              style={{ flex: 1, flexDirection: 'row', backgroundColor: palette.background }}>
               {showDesktopSidebar && (
                 <DesktopSidebar collapsed={width < DesktopSidebarBreakpoint} />
               )}

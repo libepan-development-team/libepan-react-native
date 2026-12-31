@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import {
@@ -44,15 +44,19 @@ export function ComposePollEditor({
   return (
     <View style={[styles.container, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
       <View style={styles.headerRow}>
-        <AppIcon name="poll" size={17} color={theme.accent} />
+        <AppIcon name="poll" size={IconSize.small} color={theme.accent} />
         <Text style={[styles.title, { color: theme.text }]}>{t('poll.title')}</Text>
         <Pressable
           onPress={onRemovePoll}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t('poll.remove')}
-          style={styles.removeButton}>
-          <AppIcon name="close" size={16} color={theme.textSecondary} />
+          style={({ pressed }) => [
+            styles.removeButton,
+            { backgroundColor: theme.backgroundSelected },
+            pressed && { opacity: Motion.pressedOpacity },
+          ]}>
+          <AppIcon name="close" size={14} color={theme.textSecondary} />
         </Pressable>
       </View>
 
@@ -68,7 +72,7 @@ export function ComposePollEditor({
             <Text
               style={[
                 styles.optionBadgeText,
-                { color: option.trim() ? '#FFFFFF' : theme.textSecondary },
+                { color: option.trim() ? theme.inverseText : theme.textSecondary },
               ]}>
               {String.fromCharCode(65 + index)}
             </Text>
@@ -77,8 +81,9 @@ export function ComposePollEditor({
             style={[
               styles.optionInputWrap,
               {
-                borderColor: focusedIndex === index ? theme.accent : theme.borderStrong,
-                borderWidth: focusedIndex === index ? 1.5 : 1,
+                backgroundColor: theme.background,
+                borderColor: focusedIndex === index ? theme.accent : 'transparent',
+                borderWidth: 1,
               },
             ]}>
             <TextInput
@@ -124,7 +129,14 @@ export function ComposePollEditor({
           onPress={() => onChangeOptions([...options, ''])}
           accessibilityRole="button"
           accessibilityLabel={t('poll.addOption')}
-          style={[styles.addOptionButton, { borderColor: theme.borderStrong }]}>
+          style={({ pressed }) => [
+            styles.addOptionButton,
+            { borderColor: theme.borderStrong },
+            pressed && {
+              backgroundColor: theme.accentSoft,
+              transform: [{ scale: Motion.pressedScale }],
+            },
+          ]}>
           <AppIcon name="add" size={16} color={theme.accent} />
           <Text style={[styles.addOptionText, { color: theme.accent }]}>
             {t('poll.addOption')}
@@ -145,11 +157,15 @@ export function ComposePollEditor({
               accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={durationLabel(hours)}
-              style={[
+              style={({ pressed }) => [
                 styles.durationChip,
                 {
-                  backgroundColor: selected ? theme.accent : theme.backgroundElement,
+                  backgroundColor: selected ? theme.accent : theme.background,
                   borderColor: selected ? theme.accent : theme.borderStrong,
+                },
+                pressed && {
+                  opacity: Motion.pressedOpacity,
+                  transform: [{ scale: Motion.pressedScale }],
                 },
               ]}>
               <Text
@@ -174,55 +190,59 @@ export function ComposePollEditor({
 const styles = StyleSheet.create({
   container: {
     marginLeft: 54,
-    padding: 14,
-    gap: 10,
-    borderWidth: 1,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+    borderWidth: Hairline,
     borderRadius: Radius.large,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Spacing.sm,
   },
   title: {
     flex: 1,
-    fontSize: 15,
-    fontWeight: '800',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   removeButton: {
-    padding: 2,
+    width: 28,
+    height: 28,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Spacing.sm,
   },
   optionInputWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    minHeight: 42,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    minHeight: TouchTarget,
     borderWidth: 1,
     borderRadius: Radius.medium,
   },
   optionInput: {
     flex: 1,
     minWidth: 0,
-    fontSize: 15,
-    paddingVertical: 10,
+    ...Typography.callout,
+    paddingVertical: Spacing.md,
   },
   optionCounter: {
-    fontSize: 11,
+    ...Typography.caption,
     fontVariant: ['tabular-nums'],
   },
   addOptionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
+    gap: Spacing.sm,
+    minHeight: TouchTarget,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: Radius.medium,
@@ -230,39 +250,38 @@ const styles = StyleSheet.create({
   optionBadge: {
     width: 26,
     height: 26,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionBadgeText: {
-    fontSize: 12,
-    fontWeight: '800',
+    ...Typography.captionStrong,
   },
   addOptionText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   durationLabel: {
-    fontSize: 13,
+    ...Typography.footnote,
     fontWeight: '600',
-    marginTop: 2,
+    marginTop: Spacing.xxs,
   },
   durationRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: Spacing.sm,
   },
   durationChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: Spacing.md,
     borderWidth: 1,
     borderRadius: Radius.pill,
   },
   durationChipText: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...Typography.footnote,
+    fontWeight: '600',
   },
   hint: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
 });

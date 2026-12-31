@@ -15,10 +15,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { VideoFeed } from '@/components/sns/VideoFeed';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
@@ -121,10 +123,10 @@ export default function HomeTimelineScreen() {
               styles.iconCircle,
               {
                 backgroundColor: theme.backgroundElement,
-                opacity: pressed ? 0.7 : 1,
+                opacity: pressed ? Motion.pressedOpacity : 1,
               },
             ]}>
-            <AppIcon name="editNote" size={18} color={theme.text} />
+            <AppIcon name="editNote" size={IconSize.small} color={theme.text} />
           </Pressable>
 
         </View>
@@ -147,7 +149,7 @@ export default function HomeTimelineScreen() {
               ]}>
               <AppIcon
                 name={icon}
-                size={20}
+                size={IconSize.medium}
                 color={selected ? theme.accent : theme.textSecondary}
               />
               <Text
@@ -156,7 +158,7 @@ export default function HomeTimelineScreen() {
                   styles.tabLabel,
                   {
                     color: selected ? theme.text : theme.textSecondary,
-                    fontWeight: selected ? '700' : '500',
+                    fontWeight: selected ? '600' : '500',
                   },
                 ]}>
                 {label}
@@ -179,11 +181,11 @@ export default function HomeTimelineScreen() {
         {
           backgroundColor: theme.backgroundElement,
           borderBottomColor: theme.border,
-          opacity: pressed ? 0.8 : 1,
+          opacity: pressed ? Motion.pressedOpacity : 1,
         },
       ]}>
       <View style={[styles.writeBannerIcon, { backgroundColor: theme.accentSoft }]}>
-        <AppIcon name="article" size={20} color={theme.accent} />
+        <AppIcon name="article" size={IconSize.medium} color={theme.accent} />
       </View>
       <View style={styles.writeBannerText}>
         <Text style={[styles.writeBannerTitle, { color: theme.text }]} numberOfLines={1}>
@@ -253,14 +255,7 @@ export default function HomeTimelineScreen() {
                 />
               }
               ListHeaderComponent={writeBanner}
-              ListEmptyComponent={
-                <View style={styles.emptyWrap}>
-                  <AppIcon name="book" size={32} color={theme.textSecondary} />
-                  <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    {t('home.noArticles')}
-                  </Text>
-                </View>
-              }
+              ListEmptyComponent={<EmptyState icon="book" title={t('home.noArticles')} />}
             />
           ) : (
             <Animated.FlatList
@@ -280,22 +275,28 @@ export default function HomeTimelineScreen() {
                 />
               }
               ListEmptyComponent={
-                <View style={styles.emptyWrap}>
-                  <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
-                  <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    {t('home.noPosts')}
-                  </Text>
-                  <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
-                    {t('home.noPostsHint')}
-                  </Text>
+                <EmptyState
+                  icon="sparkles"
+                  title={t('home.noPosts')}
+                  message={t('home.noPostsHint')}>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => router.push('/explore')}
-                    style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
-                    <Text style={styles.emptyCtaText} numberOfLines={1}>
+                    style={({ pressed }) => [
+                      styles.emptyCta,
+                      { backgroundColor: theme.accent },
+                      pressed && {
+                        opacity: Motion.pressedOpacity,
+                        transform: [{ scale: Motion.pressedScale }],
+                      },
+                    ]}>
+                    <Text
+                      style={[styles.emptyCtaText, { color: theme.inverseText }]}
+                      numberOfLines={1}>
                       {t('home.findUsers')}
                     </Text>
                   </Pressable>
-                </View>
+                </EmptyState>
               }
             />
           )}
@@ -323,42 +324,40 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   topHeader: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Hairline,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 8,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
   },
   logoWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginLeft: 28,
+    gap: Spacing.xs,
+    marginLeft: Spacing.xxxl,
   },
   logoText: {
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    ...Typography.title,
   },
   logoDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginTop: 6,
+    marginTop: Spacing.sm,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Spacing.sm,
   },
   iconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -367,15 +366,15 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
-    paddingHorizontal: 2,
+    paddingHorizontal: Spacing.xxs,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
-    gap: 2,
-    paddingBottom: 4,
+    gap: Spacing.xxs,
+    paddingBottom: Spacing.xs,
   },
   tabLabel: {
-    fontSize: 11,
+    ...Typography.caption,
     maxWidth: '100%',
   },
   tabIndicator: {
@@ -383,77 +382,60 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: 3,
     width: 44,
-    borderRadius: 2,
+    borderRadius: Radius.pill,
   },
   writeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    borderBottomWidth: Hairline,
   },
   writeBannerIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.medium,
     alignItems: 'center',
     justifyContent: 'center',
   },
   writeBannerText: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: Spacing.xxs,
   },
   writeBannerTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   writeBannerSub: {
-    fontSize: 12,
-    lineHeight: 17,
+    ...Typography.footnote,
   },
   writeBannerCta: {
     flexShrink: 0,
-    fontSize: 13,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   loadingWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: Spacing.md,
   },
   loadingText: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   listContent: {
     paddingBottom: 140,
   },
-  emptyWrap: {
-    padding: 40,
-    alignItems: 'center',
-    gap: 10,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  emptyDesc: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
   emptyCta: {
     maxWidth: '100%',
-    marginTop: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 999,
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    marginTop: Spacing.sm,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
   },
   emptyCtaText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
 });

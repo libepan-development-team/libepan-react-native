@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Hairline, Motion, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { FanClub, FanClubCategory } from '@/types/sns';
@@ -80,7 +80,7 @@ export function FanClubCard({ club }: { club: FanClub }) {
       style={({ pressed }) => [
         styles.card,
         { borderColor: theme.border, backgroundColor: theme.background },
-        pressed && { backgroundColor: theme.backgroundElement },
+        pressed && { backgroundColor: theme.backgroundElement, opacity: Motion.pressedOpacity },
       ]}>
       <FanClubCover club={club} height={84} />
       <View style={styles.body}>
@@ -127,7 +127,7 @@ export function FanClubCard({ club }: { club: FanClub }) {
 
 const styles = StyleSheet.create({
   card: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Hairline,
     overflow: 'hidden',
   },
   cover: {
@@ -153,9 +153,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
   body: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    gap: 3,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.xs,
   },
   iconRow: {
     flexDirection: 'row',
@@ -173,45 +173,41 @@ const styles = StyleSheet.create({
   joinedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
   },
   joinedText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   categoryBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
   },
   categoryText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...Typography.captionStrong,
   },
   name: {
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 6,
+    ...Typography.headline,
+    marginTop: Spacing.sm,
   },
   owner: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   description: {
-    fontSize: 14,
-    lineHeight: 19,
-    marginTop: 2,
+    ...Typography.subhead,
+    marginTop: Spacing.xxs,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    marginTop: 7,
+    gap: Spacing.xs,
+    marginTop: Spacing.sm,
   },
   metaText: {
-    fontSize: 13,
-    marginRight: 8,
+    ...Typography.footnote,
+    marginRight: Spacing.sm,
   },
 });

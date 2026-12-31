@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Elevation, Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -46,6 +46,7 @@ export function FanClubCommentsSheet({ post, visible, onClose }: FanClubComments
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -115,8 +116,12 @@ export function FanClubCommentsSheet({ post, visible, onClose }: FanClubComments
                 accessibilityLabel={t('common.close')}
                 hitSlop={8}
                 onPress={onClose}
-                style={({ pressed }) => pressed && { opacity: 0.6 }}>
-                <AppIcon name="close" size={20} color={theme.textSecondary} />
+                style={({ pressed }) => [
+                  styles.closeButton,
+                  { backgroundColor: theme.backgroundElement },
+                  pressed && { opacity: Motion.pressedOpacity },
+                ]}>
+                <AppIcon name="close" size={IconSize.small} color={theme.textSecondary} />
               </Pressable>
             </View>
 
@@ -172,7 +177,7 @@ export function FanClubCommentsSheet({ post, visible, onClose }: FanClubComments
                           onPress={() => handleDelete(comment)}
                           style={({ pressed }) => [
                             styles.deleteButton,
-                            pressed && { opacity: 0.6 },
+                            pressed && { opacity: Motion.pressedOpacity },
                           ]}>
                           {deletingId === comment.id ? (
                             <ActivityIndicator size="small" color={theme.textSecondary} />
@@ -202,9 +207,15 @@ export function FanClubCommentsSheet({ post, visible, onClose }: FanClubComments
                 placeholder={t('fanClub.commentPlaceholder')}
                 placeholderTextColor={theme.textSecondary}
                 multiline
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
                 style={[
                   styles.input,
-                  { color: theme.text, backgroundColor: theme.backgroundElement },
+                  {
+                    color: theme.text,
+                    backgroundColor: theme.backgroundElement,
+                    borderColor: inputFocused ? theme.accent : 'transparent',
+                  },
                 ]}
               />
               <Pressable
@@ -216,15 +227,19 @@ export function FanClubCommentsSheet({ post, visible, onClose }: FanClubComments
                 style={({ pressed }) => [
                   styles.sendButton,
                   { backgroundColor: canSend ? theme.accent : theme.backgroundSelected },
-                  pressed && canSend && { opacity: 0.8 },
+                  pressed &&
+                    canSend && {
+                      opacity: Motion.pressedOpacity,
+                      transform: [{ scale: Motion.pressedScale }],
+                    },
                 ]}>
                 {sending ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={theme.inverseText} />
                 ) : (
                   <AppIcon
                     name="send"
                     size={17}
-                    color={canSend ? '#FFFFFF' : theme.textSecondary}
+                    color={canSend ? theme.inverseText : theme.textSecondary}
                   />
                 )}
               </Pressable>
@@ -242,101 +257,110 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: Radius.large,
-    borderTopRightRadius: Radius.large,
+    ...Elevation.sheet,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
     maxHeight: '82%',
   },
   sheetInner: {
-    paddingTop: 8,
+    paddingTop: Spacing.sm,
   },
   handle: {
     alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: 8,
+    width: 36,
+    height: 5,
+    borderRadius: Radius.pill,
+    marginBottom: Spacing.sm,
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   list: {
     flexGrow: 0,
   },
   listContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 16,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    gap: Spacing.lg,
   },
   loading: {
-    paddingVertical: 28,
+    paddingVertical: Spacing.xxxl,
   },
   empty: {
-    fontSize: 14,
+    ...Typography.subhead,
     textAlign: 'center',
-    paddingVertical: 28,
+    paddingVertical: Spacing.xxxl,
   },
   commentRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: Spacing.md,
     alignItems: 'flex-start',
   },
   commentBody: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: Spacing.xxs,
   },
   commentMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   commentAuthor: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
     flexShrink: 1,
   },
   commentMeta: {
-    fontSize: 12,
+    ...Typography.caption,
     flexShrink: 1,
   },
   commentText: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.callout,
   },
   deleteButton: {
-    padding: 4,
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xl,
+    borderTopWidth: Hairline,
   },
   input: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 20,
+    ...Typography.callout,
+    minHeight: TouchTarget,
     maxHeight: 110,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
     borderRadius: Radius.large,
+    borderWidth: 1,
     textAlignVertical: 'top',
   },
   sendButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

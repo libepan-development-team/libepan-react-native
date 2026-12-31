@@ -25,7 +25,7 @@ import {
   FanClubIcon,
 } from '@/components/sns/FanClubCard';
 import { FanClubPostCard } from '@/components/sns/FanClubPostCard';
-import { Radius } from '@/constants/theme';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -67,6 +67,7 @@ export default function FanClubDetailScreen() {
   const [videoId, setVideoId] = useState<string | null>(null);
   const [articleId, setArticleId] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
+  const [composerFocused, setComposerFocused] = useState(false);
 
   const posts = useMemo(() => fanClubPostsByClub[clubId] ?? [], [clubId, fanClubPostsByClub]);
   const visiblePosts = useMemo(
@@ -83,8 +84,12 @@ export default function FanClubDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('common.back')}
               hitSlop={8}
-              onPress={() => router.back()}>
-              <AppIcon name="back" size={22} color={theme.text} />
+              onPress={() => router.back()}
+              style={({ pressed }) => [
+                styles.headerBack,
+                pressed && { opacity: Motion.pressedOpacity },
+              ]}>
+              <AppIcon name="back" size={IconSize.medium} color={theme.text} />
             </Pressable>
           </View>
           <EmptyState icon="fanClub" title={t('fanClub.emptySearch')} />
@@ -184,9 +189,9 @@ export default function FanClubDetailScreen() {
                 onPress={() => router.back()}
                 style={({ pressed }) => [
                   styles.backButton,
-                  pressed && { opacity: 0.7 },
+                  pressed && { opacity: Motion.pressedOpacity },
                 ]}>
-                <AppIcon name="back" size={20} color="#FFFFFF" />
+                <AppIcon name="back" size={IconSize.medium} color="#FFFFFF" />
               </Pressable>
             </View>
 
@@ -214,18 +219,23 @@ export default function FanClubDetailScreen() {
                       club.isMember
                         ? { borderColor: theme.borderStrong, borderWidth: 1 }
                         : { backgroundColor: theme.accent },
-                      pressed && { opacity: 0.8 },
+                      pressed &&
+                        !membershipBusy && {
+                          opacity: Motion.pressedOpacity,
+                          transform: [{ scale: Motion.pressedScale }],
+                        },
+                      membershipBusy && { opacity: 0.5 },
                     ]}>
                     {membershipBusy ? (
                       <ActivityIndicator
                         size="small"
-                        color={club.isMember ? theme.text : '#FFFFFF'}
+                        color={club.isMember ? theme.text : theme.inverseText}
                       />
                     ) : (
                       <Text
                         style={[
                           styles.joinText,
-                          { color: club.isMember ? theme.text : '#FFFFFF' },
+                          { color: club.isMember ? theme.text : theme.inverseText },
                         ]}>
                         {club.isMember ? t('fanClub.leave') : t('fanClub.join')}
                       </Text>
@@ -264,8 +274,8 @@ export default function FanClubDetailScreen() {
 
             {!club.isMember ? (
               <View style={[styles.lockedBlock, { borderTopColor: theme.border }]}>
-                <View style={[styles.lockedIcon, { backgroundColor: theme.backgroundElement }]}>
-                  <AppIcon name="lock" size={28} color={theme.textSecondary} />
+                <View style={[styles.lockedIcon, { backgroundColor: theme.accentSoft }]}>
+                  <AppIcon name="lock" size={IconSize.xlarge} color={theme.accent} />
                 </View>
                 <Text style={[styles.lockedTitle, { color: theme.text }]}>
                   {t('fanClub.lockedTitle')}
@@ -281,9 +291,16 @@ export default function FanClubDetailScreen() {
                   style={({ pressed }) => [
                     styles.lockedJoinButton,
                     { backgroundColor: theme.accent },
-                    pressed && { opacity: 0.8 },
+                    pressed &&
+                      !membershipBusy && {
+                        opacity: Motion.pressedOpacity,
+                        transform: [{ scale: Motion.pressedScale }],
+                      },
+                    membershipBusy && { opacity: 0.5 },
                   ]}>
-                  <Text style={styles.joinText}>{t('fanClub.join')}</Text>
+                  <Text style={[styles.joinText, { color: theme.inverseText }]}>
+                    {t('fanClub.join')}
+                  </Text>
                 </Pressable>
               </View>
             ) : (
@@ -305,7 +322,16 @@ export default function FanClubDetailScreen() {
                       placeholder={t('fanClub.composerPlaceholder')}
                       placeholderTextColor={theme.textSecondary}
                       multiline
-                      style={[styles.composerInput, { color: theme.text }]}
+                      onFocus={() => setComposerFocused(true)}
+                      onBlur={() => setComposerFocused(false)}
+                      style={[
+                        styles.composerInput,
+                        {
+                          color: theme.text,
+                          backgroundColor: theme.backgroundElement,
+                          borderColor: composerFocused ? theme.accent : 'transparent',
+                        },
+                      ]}
                     />
                   </View>
 
@@ -326,7 +352,7 @@ export default function FanClubDetailScreen() {
                           { borderColor: theme.borderStrong },
                           pressed && { backgroundColor: theme.backgroundElement },
                         ]}>
-                        <AppIcon name="image" size={26} color={theme.accent} />
+                        <AppIcon name="image" size={IconSize.large} color={theme.accent} />
                         <Text style={[styles.pickText, { color: theme.accent }]}>
                           {t('fanClub.pickImage')}
                         </Text>
@@ -353,7 +379,7 @@ export default function FanClubDetailScreen() {
                                   ? theme.accentSoft
                                   : theme.backgroundElement,
                               },
-                              pressed && { opacity: 0.8 },
+                              pressed && { opacity: Motion.pressedOpacity },
                             ]}>
                             <AppIcon
                               name="video"
@@ -392,7 +418,7 @@ export default function FanClubDetailScreen() {
                                   ? theme.accentSoft
                                   : theme.backgroundElement,
                               },
-                              pressed && { opacity: 0.8 },
+                              pressed && { opacity: Motion.pressedOpacity },
                             ]}>
                             <AppIcon
                               name="article"
@@ -429,7 +455,7 @@ export default function FanClubDetailScreen() {
                                   ? theme.accentSoft
                                   : theme.backgroundElement,
                               },
-                              pressed && { opacity: 0.8 },
+                              pressed && { opacity: Motion.pressedOpacity },
                             ]}>
                             <AppIcon
                               name={option.icon}
@@ -456,15 +482,19 @@ export default function FanClubDetailScreen() {
                       style={({ pressed }) => [
                         styles.postButton,
                         { backgroundColor: canPost ? theme.accent : theme.backgroundSelected },
-                        pressed && canPost && { opacity: 0.8 },
+                        pressed &&
+                          canPost && {
+                            opacity: Motion.pressedOpacity,
+                            transform: [{ scale: Motion.pressedScale }],
+                          },
                       ]}>
                       {posting ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={theme.inverseText} />
                       ) : (
                         <Text
                           style={[
                             styles.postButtonText,
-                            { color: canPost ? '#FFFFFF' : theme.textSecondary },
+                            { color: canPost ? theme.inverseText : theme.textSecondary },
                           ]}>
                           {t('fanClub.postButton')}
                         </Text>
@@ -502,7 +532,7 @@ export default function FanClubDetailScreen() {
                             styles.filterTabText,
                             {
                               color: selected ? theme.text : theme.textSecondary,
-                              fontWeight: selected ? '800' : '600',
+                              fontWeight: selected ? '600' : '500',
                             },
                           ]}>
                           {tab.label}
@@ -542,9 +572,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   scrollContent: {
     paddingBottom: 48,
@@ -552,21 +582,28 @@ const styles = StyleSheet.create({
   coverWrap: {
     position: 'relative',
   },
+  headerBack: {
+    width: TouchTarget,
+    height: TouchTarget,
+    marginLeft: -Spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   backButton: {
     position: 'absolute',
-    left: 14,
-    top: 14,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(15,20,25,0.55)',
+    left: Spacing.lg,
+    top: Spacing.lg,
+    width: 40,
+    height: 40,
+    borderRadius: Radius.pill,
+    backgroundColor: 'rgba(10,14,12,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   profileBlock: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 4,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.xs,
   },
   iconRow: {
     flexDirection: 'row',
@@ -579,97 +616,96 @@ const styles = StyleSheet.create({
   ownerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
     borderRadius: Radius.pill,
   },
   ownerBadgeText: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   joinButton: {
-    minWidth: 92,
+    minWidth: 96,
+    minHeight: TouchTarget,
     alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 9,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xl,
     borderRadius: Radius.pill,
   },
   joinText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   name: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 8,
+    ...Typography.title,
+    marginTop: Spacing.sm,
   },
   ownerLine: {
-    fontSize: 13,
+    ...Typography.subhead,
   },
   description: {
-    fontSize: 15,
-    lineHeight: 21,
-    marginTop: 6,
+    ...Typography.callout,
+    marginTop: Spacing.sm,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    marginTop: 10,
+    gap: Spacing.xs,
+    marginTop: Spacing.md,
     flexWrap: 'wrap',
   },
   metaText: {
-    fontSize: 13,
-    marginRight: 10,
+    ...Typography.footnote,
+    marginRight: Spacing.md,
   },
   lockedBlock: {
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 32,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.xxxl,
     paddingVertical: 44,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: Hairline,
   },
   lockedIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 72,
+    height: 72,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   lockedTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    ...Typography.headline,
+    marginTop: Spacing.sm,
   },
   lockedBody: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.subhead,
     textAlign: 'center',
+    maxWidth: 320,
   },
   lockedJoinButton: {
-    marginTop: 10,
-    paddingHorizontal: 28,
-    paddingVertical: 11,
+    marginTop: Spacing.md,
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xxxl,
     borderRadius: Radius.pill,
   },
   composer: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    borderTopWidth: Hairline,
+    gap: Spacing.md,
   },
   composerRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: Spacing.md,
     alignItems: 'flex-start',
   },
   composerInput: {
     flex: 1,
-    fontSize: 16,
-    lineHeight: 22,
-    minHeight: 44,
-    paddingTop: 8,
+    ...Typography.body,
+    minHeight: 52,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.medium,
+    borderWidth: 1,
     textAlignVertical: 'top',
   },
   composerImage: {
@@ -679,100 +715,101 @@ const styles = StyleSheet.create({
   },
   pickArea: {
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 26,
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xxl,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
   },
   pickText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   pickList: {
-    gap: 6,
+    gap: Spacing.sm,
   },
   pickLabel: {
-    fontSize: 13,
+    ...Typography.footnote,
     fontWeight: '600',
-    marginBottom: 2,
+    marginBottom: Spacing.xxs,
   },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    gap: Spacing.md,
+    minHeight: 52,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
     borderRadius: Radius.medium,
   },
   pickRowText: {
     flex: 1,
-    fontSize: 14,
+    ...Typography.subhead,
   },
   composerFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: Spacing.md,
     flexWrap: 'wrap',
   },
   kindRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: Spacing.sm,
     flexWrap: 'wrap',
   },
   kindChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: Spacing.xs,
+    minHeight: 36,
+    paddingHorizontal: Spacing.md,
     borderRadius: Radius.pill,
   },
   kindChipText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   postButton: {
-    minWidth: 72,
+    minWidth: 80,
+    minHeight: TouchTarget,
     alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 9,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xl,
     borderRadius: Radius.pill,
   },
   postButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   ownerOnlyNotice: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    borderTopWidth: Hairline,
   },
   ownerOnlyText: {
-    fontSize: 13,
+    ...Typography.footnote,
     textAlign: 'center',
   },
   filterBar: {
     flexDirection: 'row',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Hairline,
   },
   filterTab: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: 12,
+    justifyContent: 'flex-end',
+    minHeight: 48,
+    paddingTop: Spacing.md,
   },
   filterTabText: {
-    fontSize: 14,
+    ...Typography.subhead,
   },
   filterIndicator: {
-    marginTop: 10,
+    marginTop: Spacing.md,
     height: 3,
     width: 44,
-    borderRadius: 2,
+    borderRadius: Radius.pill,
   },
 });

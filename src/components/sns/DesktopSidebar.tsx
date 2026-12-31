@@ -1,7 +1,17 @@
 import { router, usePathname } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { DesktopSidebarWidth } from '@/constants/theme';
+import {
+  DesktopSidebarWidth,
+  Elevation,
+  Hairline,
+  IconSize,
+  Motion,
+  Radius,
+  Spacing,
+  TouchTarget,
+  Typography,
+} from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -72,7 +82,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
           style={({ pressed }) => [
             styles.logoRow,
             collapsed && styles.logoRowCollapsed,
-            pressed && { opacity: 0.72 },
+            pressed && { opacity: Motion.pressedOpacity },
           ]}>
           <View style={[styles.logoMark, { backgroundColor: theme.text }]}>
             <Text style={[styles.logoLetter, { color: theme.background }]}>L</Text>
@@ -89,20 +99,30 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
                 key={item.id}
                 onPress={item.onPress}
                 accessibilityLabel={item.label}
+                accessibilityState={{ selected: active }}
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                   styles.navRow,
                   collapsed && styles.navRowCollapsed,
-                  (pressed || hovered) && { backgroundColor: theme.backgroundElement },
+                  {
+                    backgroundColor: active
+                      ? theme.accentSoft
+                      : pressed || hovered
+                        ? theme.backgroundElement
+                        : 'transparent',
+                    opacity: pressed ? Motion.pressedOpacity : 1,
+                  },
                 ]}>
                 <View>
                   <AppIcon
                     name={active && item.activeIcon ? item.activeIcon : item.icon}
-                    size={26}
-                    color={theme.text}
+                    size={IconSize.large}
+                    color={active ? theme.accent : theme.text}
                   />
                   {item.badge && (
                     <View style={[styles.badge, { backgroundColor: theme.accent }]}>
-                      <Text style={styles.badgeText}>{item.badge}</Text>
+                      <Text style={[styles.badgeText, { color: theme.inverseText }]}>
+                        {item.badge}
+                      </Text>
                     </View>
                   )}
                 </View>
@@ -111,7 +131,10 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
                     numberOfLines={1}
                     style={[
                       styles.navLabel,
-                      { color: theme.text, fontWeight: active ? '800' : '500' },
+                      {
+                        color: active ? theme.accent : theme.text,
+                        fontWeight: active ? '700' : '500',
+                      },
                     ]}>
                     {item.label}
                   </Text>
@@ -127,11 +150,18 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
           style={({ pressed }) => [
             styles.composeBtn,
             collapsed && styles.composeBtnCollapsed,
-            { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
+            {
+              backgroundColor: theme.accent,
+              transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+            },
           ]}>
-          <AppIcon name="edit" size={collapsed ? 22 : 17} color="#FFFFFF" />
+          <AppIcon
+            name="edit"
+            size={collapsed ? IconSize.medium : IconSize.small}
+            color={theme.inverseText}
+          />
           {!collapsed && (
-            <Text style={styles.composeText} numberOfLines={1}>
+            <Text style={[styles.composeText, { color: theme.inverseText }]} numberOfLines={1}>
               {t('compose.postAction')}
             </Text>
           )}
@@ -145,6 +175,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
           styles.profileRow,
           collapsed && styles.profileRowCollapsed,
           (pressed || hovered) && { backgroundColor: theme.backgroundElement },
+          pressed && { opacity: Motion.pressedOpacity },
         ]}>
         <Avatar
           name={currentUser?.displayName ?? 'L'}
@@ -158,7 +189,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
                 {currentUser?.displayName ?? 'Libepan Dev'}
               </Text>
               {currentUser?.verified && (
-                <AppIcon name="verified" size={15} color={theme.accent} />
+                <AppIcon name="verified" size={16} color={theme.accent} />
               )}
             </View>
             <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -174,9 +205,9 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
 const styles = StyleSheet.create({
   container: {
     height: '100%',
-    borderRightWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 16,
+    borderRightWidth: Hairline,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.lg,
   },
   scroll: {
     flexGrow: 1,
@@ -184,10 +215,11 @@ const styles = StyleSheet.create({
   logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 14,
+    gap: Spacing.sm,
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    marginBottom: Spacing.md,
     alignSelf: 'flex-start',
   },
   logoRowCollapsed: {
@@ -197,7 +229,7 @@ const styles = StyleSheet.create({
   logoMark: {
     width: 38,
     height: 38,
-    borderRadius: 10,
+    borderRadius: Radius.small,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -217,20 +249,19 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
   },
   logoText: {
-    fontSize: 21,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    ...Typography.title,
   },
   nav: {
-    gap: 2,
+    gap: Spacing.xxs,
   },
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 18,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    gap: Spacing.lg,
+    minHeight: 52,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
     alignSelf: 'flex-start',
     maxWidth: '100%',
     minWidth: 200,
@@ -238,10 +269,10 @@ const styles = StyleSheet.create({
   navRowCollapsed: {
     alignSelf: 'center',
     minWidth: 0,
-    paddingHorizontal: 12,
+    paddingHorizontal: Spacing.md,
   },
   navLabel: {
-    fontSize: 19,
+    ...Typography.headline,
     flexShrink: 1,
   },
   badge: {
@@ -250,25 +281,25 @@ const styles = StyleSheet.create({
     right: -8,
     minWidth: 18,
     height: 18,
-    paddingHorizontal: 4,
-    borderRadius: 9,
+    paddingHorizontal: Spacing.xs,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeText: {
-    color: '#FFFFFF',
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   composeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: Spacing.sm,
     height: 52,
-    borderRadius: 999,
-    marginTop: 18,
-    marginHorizontal: 4,
+    borderRadius: Radius.pill,
+    marginTop: Spacing.xl,
+    marginHorizontal: Spacing.xs,
+    ...Elevation.card,
   },
   composeBtnCollapsed: {
     width: 52,
@@ -276,22 +307,22 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
   },
   composeText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
+    ...Typography.headline,
+    fontWeight: '700',
     flexShrink: 1,
   },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    borderRadius: 999,
-    marginTop: 12,
+    gap: Spacing.sm,
+    minHeight: TouchTarget,
+    padding: Spacing.sm,
+    borderRadius: Radius.pill,
+    marginTop: Spacing.md,
   },
   profileRowCollapsed: {
     justifyContent: 'center',
-    padding: 6,
+    padding: Spacing.xs + 2,
   },
   profileText: {
     flex: 1,
@@ -300,14 +331,14 @@ const styles = StyleSheet.create({
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   displayName: {
-    fontSize: 15,
-    fontWeight: '800',
+    ...Typography.callout,
+    fontWeight: '700',
     flexShrink: 1,
   },
   handle: {
-    fontSize: 14,
+    ...Typography.subhead,
   },
 });

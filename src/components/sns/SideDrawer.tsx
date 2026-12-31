@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import {
   Platform,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   useAnimatedStyle,
@@ -24,7 +25,17 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
-import { SidebarRailBreakpoint } from '@/constants/theme';
+import {
+  Elevation,
+  Hairline,
+  IconSize,
+  Motion,
+  Radius,
+  SidebarRailBreakpoint,
+  Spacing,
+  TouchTarget,
+  Typography,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatCount } from '@/utils/format';
@@ -37,14 +48,16 @@ interface MenuItemSpec {
   id: string;
   label: string;
   icon: AppIconName;
+  activeIcon?: AppIconName;
+  active: boolean;
   badge?: string;
   onPress: () => void;
 }
 
-const SPRING_CONFIG = {
-  damping: 26,
-  stiffness: 260,
-  mass: 0.9,
+const SPRING_CONFIG = Motion.spring.settle;
+const CLOSE_TIMING = {
+  duration: Motion.duration.standard,
+  easing: Easing.bezier(...Motion.easing.out),
 };
 
 export function SideDrawer() {
@@ -55,6 +68,7 @@ export function SideDrawer() {
   const { width: windowWidth } = useWindowDimensions();
   const { isOpen, openDrawer, closeDrawer } = useDrawer();
   const { currentUser, myArticles, unreadNotificationsCount, dataSourceMode } = useFeed();
+  const pathname = usePathname();
 
   const drawerWidth = Math.min(310, Math.max(256, Math.round(windowWidth * 0.8)));
 
@@ -79,7 +93,7 @@ export function SideDrawer() {
         progress.set(withSpring(1, SPRING_CONFIG));
         scheduleOnRN(openDrawer);
       } else {
-        progress.set(withTiming(0, { duration: 180 }));
+        progress.set(withTiming(0, CLOSE_TIMING));
         scheduleOnRN(closeDrawer);
       }
     });
@@ -98,7 +112,7 @@ export function SideDrawer() {
     .onEnd((event) => {
       const shouldClose = progress.get() < 0.72 || event.velocityX < -480;
       if (shouldClose) {
-        progress.set(withTiming(0, { duration: 180 }));
+        progress.set(withTiming(0, CLOSE_TIMING));
         scheduleOnRN(closeDrawer);
       } else {
         progress.set(withSpring(1, SPRING_CONFIG));
@@ -106,7 +120,7 @@ export function SideDrawer() {
     });
 
   useEffect(() => {
-    progress.set(isOpen ? withSpring(1, SPRING_CONFIG) : withTiming(0, { duration: 220 }));
+    progress.set(isOpen ? withSpring(1, SPRING_CONFIG) : withTiming(0, CLOSE_TIMING));
   }, [isOpen, progress]);
 
   // Web Escape key closes the drawer
@@ -164,6 +178,8 @@ export function SideDrawer() {
       id: id === 'article' ? 'articles' : dest.id,
       label: t(labelKey ?? dest.labelKey),
       icon: dest.icon,
+      activeIcon: dest.activeIcon,
+      active: dest.isActive(pathname),
       badge: id === 'notifications' ? unreadBadge(unreadNotificationsCount) : undefined,
       onPress: () => navigateAndClose(dest.navigate),
     };
@@ -203,8 +219,8 @@ export function SideDrawer() {
               width: drawerWidth,
               backgroundColor: theme.background,
               borderRightColor: theme.border,
-              paddingTop: Math.max(insets.top, 16),
-              paddingBottom: Math.max(insets.bottom, 16),
+              paddingTop: Math.max(insets.top, Spacing.lg),
+              paddingBottom: Math.max(insets.bottom, Spacing.lg),
             },
             drawerPanelStyle,
           ]}>
@@ -214,7 +230,8 @@ export function SideDrawer() {
             <View style={styles.topRow}>
               <Pressable
                 onPress={() => navigateAndClose(() => router.push('/profile'))}
-                accessibilityLabel={t('nav.openProfile')}>
+                accessibilityLabel={t('nav.openProfile')}
+                style={({ pressed }) => pressed && { opacity: Motion.pressedOpacity }}>
                 <Avatar
                   name={currentUser?.displayName ?? 'L'}
                   color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
@@ -226,14 +243,24 @@ export function SideDrawer() {
                 onPress={closeDrawer}
                 hitSlop={10}
                 accessibilityLabel={t('nav.closeSidebar')}
-                style={[styles.closeBtn, { backgroundColor: theme.backgroundElement }]}>
-                <AppIcon name="close" size={18} color={theme.text} />
+                style={({ pressed }) => [
+                  styles.closeBtn,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    opacity: pressed ? Motion.pressedOpacity : 1,
+                    transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+                  },
+                ]}>
+                <AppIcon name="close" size={IconSize.small} color={theme.textSecondary} />
               </Pressable>
             </View>
 
             <Pressable
               onPress={() => navigateAndClose(() => router.push('/profile'))}
-              style={styles.identityBlock}>
+              style={({ pressed }) => [
+                styles.identityBlock,
+                pressed && { opacity: Motion.pressedOpacity },
+              ]}>
               <View style={styles.nameRow}>
                 <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
                   {currentUser?.displayName ?? 'Libepan Dev'}
@@ -275,19 +302,40 @@ export function SideDrawer() {
                 <Pressable
                   key={item.id}
                   onPress={item.onPress}
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ selected: item.active }}
                   style={({ pressed }) => [
                     styles.menuRow,
                     {
-                      backgroundColor: pressed ? theme.backgroundElement : 'transparent',
+                      backgroundColor: item.active
+                        ? theme.accentSoft
+                        : pressed
+                          ? theme.backgroundElement
+                          : 'transparent',
+                      opacity: pressed ? Motion.pressedOpacity : 1,
                     },
                   ]}>
-                  <AppIcon name={item.icon} size={22} color={theme.text} />
-                  <Text style={[styles.menuLabel, { color: theme.text }]} numberOfLines={1}>
+                  <AppIcon
+                    name={item.active && item.activeIcon ? item.activeIcon : item.icon}
+                    size={IconSize.medium}
+                    color={item.active ? theme.accent : theme.text}
+                  />
+                  <Text
+                    style={[
+                      styles.menuLabel,
+                      {
+                        color: item.active ? theme.accent : theme.text,
+                        fontWeight: item.active ? '700' : '600',
+                      },
+                    ]}
+                    numberOfLines={1}>
                     {item.label}
                   </Text>
                   {item.badge && (
                     <View style={[styles.badge, { backgroundColor: theme.accent }]}>
-                      <Text style={styles.badgeText}>{item.badge}</Text>
+                      <Text style={[styles.badgeText, { color: theme.inverseText }]}>
+                        {item.badge}
+                      </Text>
                     </View>
                   )}
                 </Pressable>
@@ -301,10 +349,15 @@ export function SideDrawer() {
                 onPress={() => navigateAndClose(() => router.push('/compose'))}
                 style={({ pressed }) => [
                   styles.composeBtn,
-                  { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
+                  {
+                    backgroundColor: theme.accent,
+                    transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+                  },
                 ]}>
-                <AppIcon name="edit" size={16} color="#FFFFFF" />
-                <Text style={styles.composeBtnText} numberOfLines={1}>
+                <AppIcon name="edit" size={IconSize.small} color={theme.inverseText} />
+                <Text
+                  style={[styles.composeBtnText, { color: theme.inverseText }]}
+                  numberOfLines={1}>
                   {t('compose.postAction')}
                 </Text>
               </Pressable>
@@ -351,133 +404,128 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     zIndex: 110,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 16,
+    borderRightWidth: Hairline,
+    ...Elevation.sheet,
+    // The sheet shadow points up; the drawer casts sideways instead.
+    shadowOffset: { width: 6, height: 0 },
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xl,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: Spacing.md,
   },
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   identityBlock: {
-    gap: 2,
+    gap: Spacing.xxs,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing.xs,
   },
   displayName: {
-    fontSize: 18,
-    fontWeight: '800',
+    ...Typography.headline,
+    fontWeight: '700',
     flexShrink: 1,
   },
   handle: {
-    fontSize: 14,
+    ...Typography.subhead,
   },
   statsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 14,
+    gap: Spacing.md,
+    marginTop: Spacing.md,
   },
   statText: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   statNum: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   divider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: 18,
+    height: Hairline,
+    marginVertical: Spacing.lg,
   },
   menuList: {
-    gap: 4,
+    gap: Spacing.xxs,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderRadius: 12,
+    gap: Spacing.lg,
+    minHeight: 52,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
   },
   menuLabel: {
-    fontSize: 17,
-    fontWeight: '700',
+    ...Typography.headline,
     flex: 1,
   },
   badge: {
     minWidth: 22,
     height: 22,
-    paddingHorizontal: 6,
-    borderRadius: 11,
+    paddingHorizontal: Spacing.xs + 2,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
+    ...Typography.captionStrong,
   },
   quickComposeWrap: {
-    marginTop: 2,
+    marginTop: Spacing.xxs,
   },
   composeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    height: 44,
-    borderRadius: 999,
+    gap: Spacing.sm,
+    height: TouchTarget + 4,
+    borderRadius: Radius.pill,
+    ...Elevation.card,
   },
   composeBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
+    ...Typography.headline,
+    fontWeight: '700',
     flexShrink: 1,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    borderTopWidth: Hairline,
   },
   statusPill: {
     flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.xs + 2,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
+    borderWidth: Hairline,
   },
   statusText: {
-    fontSize: 11,
-    fontWeight: '600',
+    ...Typography.captionStrong,
     flexShrink: 1,
   },
   themeText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...Typography.caption,
   },
 });

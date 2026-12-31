@@ -17,8 +17,9 @@ import { FanClubCard } from '@/components/sns/FanClubCard';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
-import { UserRow } from '@/components/sns/UserRow';
 import { EmptyState } from '@/components/sns/EmptyState';
+import { UserRow } from '@/components/sns/UserRow';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -81,6 +82,7 @@ export default function ExploreScreen() {
   };
 
   const isSearching = query.trim().length > 0;
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const matchedUsers = useMemo(() => {
     if (!isSearching) return suggestedUsers;
@@ -133,8 +135,15 @@ export default function ExploreScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={[styles.searchHeader, { borderBottomColor: theme.border }]}>
           <SidebarTrigger />
-          <View style={[styles.searchBox, { backgroundColor: theme.backgroundElement }]}>
-            <AppIcon name="search" size={18} color={theme.textSecondary} />
+          <View
+            style={[
+              styles.searchBox,
+              {
+                backgroundColor: theme.backgroundElement,
+                borderColor: searchFocused ? theme.accent : 'transparent',
+              },
+            ]}>
+            <AppIcon name="search" size={IconSize.small} color={theme.textSecondary} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -144,6 +153,8 @@ export default function ExploreScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
               onSubmitEditing={(event) => submitSearch(event.nativeEvent.text)}
             />
             {isSearching && (
@@ -151,8 +162,13 @@ export default function ExploreScreen() {
                 onPress={() => setQuery('')}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={t('settings.clearSearch')}>
-                <AppIcon name="close" size={16} color={theme.textSecondary} />
+                accessibilityLabel={t('settings.clearSearch')}
+                style={({ pressed }) => [
+                  styles.clearButton,
+                  { backgroundColor: theme.backgroundSelected },
+                  pressed && { opacity: Motion.pressedOpacity },
+                ]}>
+                <AppIcon name="close" size={14} color={theme.textSecondary} />
               </Pressable>
             )}
           </View>
@@ -181,7 +197,7 @@ export default function ExploreScreen() {
                       styles.filterTabText,
                       {
                         color: selected ? theme.text : theme.textSecondary,
-                        fontWeight: selected ? '800' : '600',
+                        fontWeight: selected ? '600' : '500',
                       },
                     ]}>
                     {tab.label}
@@ -204,7 +220,7 @@ export default function ExploreScreen() {
               {recentSearches.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                    <AppIcon name="clock" size={18} color={theme.accent} />
+                    <AppIcon name="clock" size={IconSize.small} color={theme.accent} />
                     <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                       {t('explore.recentSearches')}
                     </Text>
@@ -213,7 +229,7 @@ export default function ExploreScreen() {
                       accessibilityLabel={t('explore.clearRecentSearches')}
                       hitSlop={8}
                       onPress={() => setRecentSearches(clearSearchHistory())}
-                      style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                      style={({ pressed }) => pressed && { opacity: Motion.pressedOpacity }}>
                       <Text style={[styles.clearAllText, { color: theme.accent }]}>
                         {t('explore.clearRecentSearches')}
                       </Text>
@@ -231,7 +247,7 @@ export default function ExploreScreen() {
                           styles.recentMain,
                           pressed && { backgroundColor: theme.backgroundElement },
                         ]}>
-                        <AppIcon name="clock" size={18} color={theme.textSecondary} />
+                        <AppIcon name="clock" size={IconSize.small} color={theme.textSecondary} />
                         <Text
                           style={[styles.recentText, { color: theme.text }]}
                           numberOfLines={1}>
@@ -261,7 +277,7 @@ export default function ExploreScreen() {
                   { borderBottomColor: theme.border },
                   recentSearches.length > 0 && { borderTopColor: theme.border },
                 ]}>
-                <AppIcon name="trending" size={18} color={theme.accent} />
+                <AppIcon name="trending" size={IconSize.small} color={theme.accent} />
                 <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                   {t('explore.trends')}
                 </Text>
@@ -316,7 +332,7 @@ export default function ExploreScreen() {
                       styles.spacedSection,
                       { borderBottomColor: theme.border, borderTopColor: theme.border },
                     ]}>
-                    <AppIcon name="article" size={18} color={theme.accent} />
+                    <AppIcon name="article" size={IconSize.small} color={theme.accent} />
                     <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                       {t('explore.featuredArticles')}
                     </Text>
@@ -337,11 +353,11 @@ export default function ExploreScreen() {
                   { borderBottomColor: theme.border, borderTopColor: theme.border },
                   pressed && { backgroundColor: theme.backgroundElement },
                 ]}>
-                <AppIcon name="fanClub" size={18} color={theme.accent} />
+                <AppIcon name="fanClub" size={IconSize.small} color={theme.accent} />
                 <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                   {t('explore.fanClubs')}
                 </Text>
-                <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+                <AppIcon name="chevronRight" size={IconSize.small} color={theme.textSecondary} />
               </Pressable>
               {joinedFanClubs.slice(0, 2).map((club) => (
                 <FanClubCard key={club.id} club={club} />
@@ -353,7 +369,7 @@ export default function ExploreScreen() {
                   styles.spacedSection,
                   { borderBottomColor: theme.border, borderTopColor: theme.border },
                 ]}>
-                <AppIcon name="personAdd" size={18} color={theme.accent} />
+                <AppIcon name="personAdd" size={IconSize.small} color={theme.accent} />
                 <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                   {t('explore.recommendedUsers')}
                 </Text>
@@ -368,7 +384,7 @@ export default function ExploreScreen() {
               {filter === 'all' && hashtagSuggestions.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                    <AppIcon name="trending" size={18} color={theme.accent} />
+                    <AppIcon name="trending" size={IconSize.small} color={theme.accent} />
                     <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                       {t('explore.hashtags')}
                     </Text>
@@ -399,7 +415,7 @@ export default function ExploreScreen() {
                           {hashtagQuery?.key === stat.key ? t('explore.viewPage') : ''}
                         </Text>
                       </View>
-                      <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+                      <AppIcon name="chevronRight" size={IconSize.small} color={theme.textSecondary} />
                     </Pressable>
                   ))}
                 </>
@@ -421,7 +437,7 @@ export default function ExploreScreen() {
               {(filter === 'all' || filter === 'fanClubs') && matchedFanClubs.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                    <AppIcon name="fanClub" size={18} color={theme.accent} />
+                    <AppIcon name="fanClub" size={IconSize.small} color={theme.accent} />
                     <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                       {t('explore.fanClubs')}
                     </Text>
@@ -468,6 +484,7 @@ export default function ExploreScreen() {
                       : matchedPosts
                   ).length === 0 ? (
                     <EmptyState
+                      icon="search"
                       message={
                         filter === 'media' ? t('explore.noMediaResults') : t('explore.noResults')
                       }
@@ -493,13 +510,13 @@ export default function ExploreScreen() {
               )}
 
               {filter === 'users' && matchedUsers.length === 0 && (
-                <EmptyState message={t('explore.noUserResults')} style={styles.emptyWrap} />
+                <EmptyState icon="person" message={t('explore.noUserResults')} style={styles.emptyWrap} />
               )}
               {filter === 'articles' && matchedArticles.length === 0 && (
-                <EmptyState message={t('home.noArticles')} style={styles.emptyWrap} />
+                <EmptyState icon="book" message={t('home.noArticles')} style={styles.emptyWrap} />
               )}
               {filter === 'fanClubs' && matchedFanClubs.length === 0 && (
-                <EmptyState message={t('fanClub.emptySearch')} style={styles.emptyWrap} />
+                <EmptyState icon="fanClub" message={t('fanClub.emptySearch')} style={styles.emptyWrap} />
               )}
             </>
           )}
@@ -518,46 +535,54 @@ const styles = StyleSheet.create({
   searchHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   searchBox: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    height: 40,
-    borderRadius: 999,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  clearButton: {
+    width: 24,
+    height: 24,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
-    fontSize: 15,
+    ...Typography.callout,
     paddingVertical: 0,
   },
   filterBar: {
     flexDirection: 'row',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Hairline,
   },
   filterTab: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: 12,
-    minHeight: 44,
+    paddingTop: Spacing.md,
+    minHeight: TouchTarget,
   },
   filterTabText: {
-    fontSize: 14,
-    paddingHorizontal: 4,
+    ...Typography.subhead,
+    paddingHorizontal: Spacing.xs,
   },
   filterIndicator: {
-    marginTop: 10,
+    marginTop: Spacing.md,
     height: 3,
     width: 44,
     maxWidth: '80%',
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
   scrollContent: {
     paddingBottom: 140,
@@ -565,87 +590,83 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   spacedSection: {
-    marginTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: Spacing.sm,
+    borderTopWidth: Hairline,
   },
   sectionTitle: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   clearAllText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   recentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Hairline,
   },
   recentMain: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.md,
     minHeight: 48,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   recentText: {
     flex: 1,
     minWidth: 0,
-    fontSize: 15,
-    fontWeight: '600',
+    ...Typography.callout,
+    fontWeight: '500',
   },
   recentRemove: {
-    width: 44,
-    height: 44,
+    width: TouchTarget,
+    height: TouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
   trendRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   trendTextCol: {
-    gap: 2,
+    gap: Spacing.xxs,
     flex: 1,
     minWidth: 0,
   },
   trendCategory: {
-    fontSize: 12,
+    ...Typography.caption,
   },
   trendTopic: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...Typography.bodyStrong,
   },
   trendCount: {
-    fontSize: 12,
+    ...Typography.footnote,
   },
   velocityPill: {
     flexShrink: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
   },
   velocityText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...Typography.captionStrong,
     fontVariant: ['tabular-nums'],
   },
   emptyWrap: {
-    padding: 36,
+    padding: Spacing.xxxl,
   },
 });

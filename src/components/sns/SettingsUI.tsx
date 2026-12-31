@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { NativeSwitch } from '@/components/sns/NativeSwitch';
+import { IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { LOCALE_INFO, useTranslation, type TranslationKey } from '@/i18n';
 
@@ -163,8 +164,8 @@ export function SettingsHeader({
         accessibilityLabel={t('common.back')}
         hitSlop={10}
         onPress={() => goBackFromSettings(backFallback)}
-        style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.6 }]}>
-        <AppIcon name="chevronLeft" size={24} color={theme.text} />
+        style={({ pressed }) => [styles.backButton, pressed && { opacity: Motion.pressedOpacity }]}>
+        <AppIcon name="chevronLeft" size={IconSize.large} color={theme.text} />
       </Pressable>
       {title ? (
         <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
@@ -210,12 +211,20 @@ export function SettingsRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        pressed && !disabled && { backgroundColor: theme.backgroundElement },
+        pressed && !disabled && { backgroundColor: theme.backgroundSelected },
         disabled && styles.rowDisabled,
       ]}>
       {icon ? (
-        <View style={styles.rowIcon}>
-          <AppIcon name={icon} size={25} color={labelColor} />
+        <View
+          style={[
+            styles.rowIcon,
+            { backgroundColor: destructive ? theme.likeSoft : theme.accentSoft },
+          ]}>
+          <AppIcon
+            name={icon}
+            size={IconSize.medium}
+            color={destructive ? theme.like : theme.accent}
+          />
         </View>
       ) : null}
       <View style={styles.rowText}>
@@ -234,9 +243,9 @@ export function SettingsRow({
         </Text>
       ) : null}
       {selected ? (
-        <AppIcon name="check" size={20} color={theme.accent} />
+        <AppIcon name="check" size={IconSize.medium} color={theme.accent} />
       ) : onPress && !disabled && !hideChevron ? (
-        <AppIcon name="chevronRight" size={18} color={theme.textTertiary} />
+        <AppIcon name="chevronRight" size={IconSize.small} color={theme.textTertiary} />
       ) : null}
     </Pressable>
   );
@@ -288,49 +297,52 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 12,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.sm,
   },
   backButton: {
-    width: 36,
-    height: 36,
+    width: TouchTarget,
+    height: TouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     flex: 1,
-    fontSize: 19,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 18,
-    paddingHorizontal: 20,
-    paddingVertical: 17,
+    gap: Spacing.md,
+    minHeight: 56,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
-  rowDisabled: { opacity: 0.55 },
+  rowDisabled: { opacity: 0.5 },
   rowIcon: {
-    width: 28,
+    width: 36,
+    height: 36,
+    borderRadius: Radius.small,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  rowText: { flex: 1, minWidth: 0, gap: 2 },
-  rowLabel: { fontSize: 17, fontWeight: '500' },
-  rowSubtitle: { fontSize: 13, lineHeight: 18 },
-  rowValue: { fontSize: 15, maxWidth: '45%', flexShrink: 1 },
+  rowText: { flex: 1, minWidth: 0, gap: Spacing.xxs },
+  rowLabel: { ...Typography.headline, fontWeight: '500' },
+  rowSubtitle: { ...Typography.footnote },
+  rowValue: { ...Typography.callout, maxWidth: '45%', flexShrink: 1, textAlign: 'right' },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 18,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    gap: Spacing.lg,
+    minHeight: 56,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   note: {
-    fontSize: 13,
-    lineHeight: 19,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    ...Typography.footnote,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
 });

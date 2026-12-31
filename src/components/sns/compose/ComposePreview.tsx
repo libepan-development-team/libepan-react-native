@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { QuoteCard } from '@/components/sns/QuoteCard';
+import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
@@ -63,7 +64,7 @@ export function ComposeQuotePreview({ post }: { post: Post }) {
 const styles = StyleSheet.create({
   replyContext: {
     flexDirection: 'row',
-    gap: 12,
+    gap: Spacing.md,
   },
   avatarCol: {
     alignItems: 'center',
@@ -73,52 +74,50 @@ const styles = StyleSheet.create({
     width: 2,
     flex: 1,
     minHeight: 32,
-    marginTop: 6,
-    borderRadius: 1,
+    marginTop: Spacing.sm,
+    borderRadius: Radius.pill,
   },
   parentTextCol: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
-    paddingBottom: 10,
+    gap: Spacing.xs,
+    paddingBottom: Spacing.md,
   },
   parentNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   parentName: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
     flexShrink: 1,
   },
   parentHandle: {
-    fontSize: 14,
+    ...Typography.subhead,
     flexShrink: 1,
   },
   parentContent: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Typography.callout,
   },
   replyingTo: {
-    fontSize: 13,
-    marginTop: 4,
+    ...Typography.footnote,
+    marginTop: Spacing.xs,
   },
   quotePreview: {
     paddingLeft: 54,
-    gap: 8,
+    gap: Spacing.sm,
   },
   quoteLabelChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing.xs,
     alignSelf: 'flex-start',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
   },
   quoteLabelText: {
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
 });

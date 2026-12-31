@@ -8,7 +8,7 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { FanClubCard } from '@/components/sns/FanClubCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
-import { Radius } from '@/constants/theme';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -19,6 +19,7 @@ export default function FanClubsScreen() {
   const { t } = useTranslation();
   const { fanClubs, searchFanClubs } = useFeed();
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const isSearching = query.trim().length > 0;
   const results = useMemo(() => searchFanClubs(query), [query, searchFanClubs]);
@@ -27,7 +28,7 @@ export default function FanClubsScreen() {
 
   const sectionHeader = (title: string) => (
     <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-      <AppIcon name="fanClub" size={18} color={theme.accent} />
+      <AppIcon name="fanClub" size={IconSize.small} color={theme.accent} />
       <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
         {title}
       </Text>
@@ -48,16 +49,28 @@ export default function FanClubsScreen() {
             style={({ pressed }) => [
               styles.createButton,
               { backgroundColor: theme.accent },
-              pressed && { opacity: 0.8 },
+              pressed && {
+                opacity: Motion.pressedOpacity,
+                transform: [{ scale: Motion.pressedScale }],
+              },
             ]}>
-            <AppIcon name="add" size={16} color="#FFFFFF" />
-            <Text style={styles.createText}>{t('fanClub.createButton')}</Text>
+            <AppIcon name="add" size={IconSize.small} color={theme.inverseText} />
+            <Text style={[styles.createText, { color: theme.inverseText }]}>
+              {t('fanClub.createButton')}
+            </Text>
           </Pressable>
         </View>
 
         <View style={styles.searchWrap}>
-          <View style={[styles.searchBox, { backgroundColor: theme.backgroundElement }]}>
-            <AppIcon name="search" size={18} color={theme.textSecondary} />
+          <View
+            style={[
+              styles.searchBox,
+              {
+                backgroundColor: theme.backgroundElement,
+                borderColor: searchFocused ? theme.accent : 'transparent',
+              },
+            ]}>
+            <AppIcon name="search" size={IconSize.small} color={theme.textSecondary} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -67,14 +80,21 @@ export default function FanClubsScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
             />
             {isSearching && (
               <Pressable
                 onPress={() => setQuery('')}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={t('settings.clearSearch')}>
-                <AppIcon name="close" size={16} color={theme.textSecondary} />
+                accessibilityLabel={t('settings.clearSearch')}
+                style={({ pressed }) => [
+                  styles.clearButton,
+                  { backgroundColor: theme.backgroundSelected },
+                  pressed && { opacity: Motion.pressedOpacity },
+                ]}>
+                <AppIcon name="close" size={14} color={theme.textSecondary} />
               </Pressable>
             )}
           </View>
@@ -120,59 +140,64 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   headerTitle: {
     flex: 1,
-    fontSize: 19,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   createButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    gap: Spacing.xs,
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Radius.pill,
   },
   createText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   searchWrap: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    gap: Spacing.sm,
+    height: TouchTarget,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  clearButton: {
+    width: 24,
+    height: 24,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    ...Typography.callout,
     padding: 0,
   },
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: Spacing.xxxl,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '800',
+    ...Typography.headline,
   },
 });

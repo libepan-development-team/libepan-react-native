@@ -2,9 +2,20 @@ import { MenuView } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SidebarRailBreakpoint } from '@/constants/theme';
+import {
+  Elevation,
+  Hairline,
+  IconSize,
+  Motion,
+  Radius,
+  SidebarRailBreakpoint,
+  Spacing,
+  TouchTarget,
+  Typography,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
@@ -28,7 +39,7 @@ export function FloatingComposeButton() {
   const bottomOffset = Platform.select({
     ios: Math.max(insets.bottom + 68, 92),
     android: Math.max(insets.bottom + 82, 92),
-    web: Math.max(20, insets.bottom + 20),
+    web: Math.max(Spacing.xl, insets.bottom + Spacing.xl),
     default: 84,
   });
 
@@ -72,7 +83,7 @@ export function FloatingComposeButton() {
             tintColor={theme.accent}
             fallbackColor={theme.accent}
             style={styles.fab}>
-            <AppIcon name="add" size={26} color="#FFFFFF" />
+            <AppIcon name="add" size={IconSize.large} color={theme.inverseText} />
           </GlassSurface>
         </MenuView>
       </View>
@@ -83,6 +94,7 @@ export function FloatingComposeButton() {
     <>
       {open && (
         <Pressable
+          accessibilityLabel={t('compose.closeCreateMenu')}
           style={[styles.backdrop, { backgroundColor: theme.overlay }]}
           onPress={() => setOpen(false)}
         />
@@ -90,60 +102,63 @@ export function FloatingComposeButton() {
 
       <View style={[styles.anchor, { bottom: bottomOffset }]} pointerEvents="box-none">
         {open && (
-          <View style={styles.menu}>
+          <Animated.View
+            entering={FadeInDown.duration(Motion.duration.standard)}
+            exiting={FadeOutDown.duration(Motion.duration.fast)}
+            style={styles.menu}>
             <Pressable
               onPress={handleOpenArticle}
+              accessibilityRole="button"
               style={({ pressed }) => [
                 styles.menuItem,
                 {
-                  backgroundColor: theme.background,
+                  backgroundColor: pressed ? theme.backgroundElement : theme.background,
                   borderColor: theme.border,
-                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
                 },
               ]}>
               <Text style={[styles.menuLabel, { color: theme.text }]} numberOfLines={1}>
                 {t('nav.writeArticle')}
               </Text>
               <View style={[styles.menuIconWrap, { backgroundColor: theme.accentSoft }]}>
-                <AppIcon name="article" size={18} color={theme.accent} />
+                <AppIcon name="article" size={IconSize.small} color={theme.accent} />
               </View>
             </Pressable>
 
             <Pressable
               onPress={handleOpenPost}
+              accessibilityRole="button"
               style={({ pressed }) => [
                 styles.menuItem,
                 {
-                  backgroundColor: theme.background,
+                  backgroundColor: pressed ? theme.backgroundElement : theme.background,
                   borderColor: theme.border,
-                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
                 },
               ]}>
               <Text style={[styles.menuLabel, { color: theme.text }]} numberOfLines={1}>
                 {t('compose.post')}
               </Text>
               <View style={[styles.menuIconWrap, { backgroundColor: theme.accentSoft }]}>
-                <AppIcon name="edit" size={18} color={theme.accent} />
+                <AppIcon name="edit" size={IconSize.small} color={theme.accent} />
               </View>
             </Pressable>
-          </View>
+          </Animated.View>
         )}
 
         <Pressable
           onPress={() => setOpen((prev) => !prev)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
           accessibilityLabel={open ? t('compose.closeCreateMenu') : t('compose.create')}
           style={({ pressed }) => [
             styles.fab,
             {
               backgroundColor: open ? theme.inverseBg : theme.accent,
-              transform: [{ scale: pressed ? 0.94 : 1 }],
+              transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
             },
           ]}>
-          <AppIcon
-            name={open ? 'close' : 'add'}
-            size={24}
-            color={open ? theme.inverseText : '#FFFFFF'}
-          />
+          <AppIcon name={open ? 'close' : 'add'} size={IconSize.large} color={theme.inverseText} />
         </Pressable>
       </View>
     </>
@@ -157,51 +172,44 @@ const styles = StyleSheet.create({
   },
   anchor: {
     position: 'absolute',
-    right: 18,
+    right: Spacing.lg,
     alignItems: 'flex-end',
-    gap: 12,
+    gap: Spacing.md,
     zIndex: 30,
   },
   menu: {
     alignItems: 'flex-end',
-    gap: 10,
+    gap: Spacing.sm,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingLeft: 14,
-    paddingRight: 8,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 6,
-    elevation: 4,
+    gap: Spacing.sm,
+    minHeight: TouchTarget + 4,
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.sm,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
+    borderWidth: Hairline,
+    ...Elevation.card,
   },
   menuLabel: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   menuIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   fab: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.24,
-    shadowRadius: 8,
-    elevation: 6,
+    ...Elevation.menu,
   },
 });

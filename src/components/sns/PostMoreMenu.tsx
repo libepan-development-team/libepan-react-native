@@ -2,6 +2,7 @@ import { MenuView, type MenuAction } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 
+import { IconSize, Radius, Spacing } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -139,7 +140,7 @@ export function PostMoreMenu({
 
   const trigger = (
     <View style={styles.trigger} accessibilityLabel={t('post.menu')}>
-      <AppIcon name="more" size={16} color={theme.textSecondary} />
+      <AppIcon name="more" size={IconSize.small} color={theme.textTertiary} />
     </View>
   );
 
@@ -179,8 +180,8 @@ export function PostMoreMenu({
 
 const styles = StyleSheet.create({
   trigger: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.xs + 2,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
   },
 });

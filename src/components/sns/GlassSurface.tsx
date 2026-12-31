@@ -8,6 +8,9 @@ import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
  * glass material itself is intentionally not unified: iOS uses the native
  * Liquid Glass material, while Android and Web render the same shape with a
  * solid fallback color. Layout, radius, and content stay identical.
+ * On Web the fallback additionally gets a real backdrop blur, so a
+ * translucent `fallbackColor` (e.g. `theme.headerBg`) frosts whatever
+ * scrolls underneath, matching the native material's behavior.
  */
 let GlassView: typeof import('expo-glass-effect').GlassView | null = null;
 let glassAvailable = false;
@@ -38,6 +41,12 @@ export interface GlassSurfaceProps {
   accessibilityLabel?: string;
 }
 
+/** Web-only frosted-glass blur; not part of React Native's ViewStyle. */
+const webBackdropBlur =
+  Platform.OS === 'web'
+    ? ({ backdropFilter: 'blur(20px) saturate(180%)' } as ViewStyle)
+    : null;
+
 export function GlassSurface({
   children,
   style,
@@ -62,7 +71,7 @@ export function GlassSurface({
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      style={[style, { backgroundColor: fallbackColor }]}>
+      style={[style, { backgroundColor: fallbackColor }, webBackdropBlur]}>
       {children}
     </View>
   );

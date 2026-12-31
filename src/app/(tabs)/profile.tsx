@@ -11,8 +11,9 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
-import { RichPostText } from '@/components/sns/RichPostText';
 import { EmptyState } from '@/components/sns/EmptyState';
+import { RichPostText } from '@/components/sns/RichPostText';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -108,7 +109,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             <Avatar
               name={currentUser.displayName}
               color={currentUser.avatarColor} uri={currentUser.avatarUrl}
-              size={78}
+              size={84}
               borderColor={theme.background}
               borderWidth={4}
             />
@@ -124,12 +125,12 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
               }
               style={({ pressed }) => [
                 styles.iconActionBtn,
-                { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
+                { borderColor: theme.borderStrong, opacity: pressed ? Motion.pressedOpacity : 1 },
               ]}>
-              <AppIcon name="notifications" size={16} color={theme.text} />
+              <AppIcon name="notifications" size={IconSize.small} color={theme.text} />
               {unreadNotificationsCount > 0 && (
                 <View style={[styles.notificationBadge, { backgroundColor: theme.accent }]}>
-                  <Text style={styles.notificationBadgeText}>
+                  <Text style={[styles.notificationBadgeText, { color: theme.inverseText }]}>
                     {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                   </Text>
                 </View>
@@ -140,7 +141,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
               accessibilityLabel={t('profile.editProfile')}
               style={({ pressed }) => [
                 styles.actionChip,
-                { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
+                { borderColor: theme.borderStrong, opacity: pressed ? Motion.pressedOpacity : 1 },
               ]}>
               <Text style={[styles.actionChipText, { color: theme.text }]} numberOfLines={1}>
                 {t('common.edit')}
@@ -154,7 +155,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             {currentUser.displayName}
           </Text>
           {currentUser.verified && (
-            <AppIcon name="verified" size={18} color={theme.accent} />
+            <AppIcon name="verified" size={IconSize.small} color={theme.accent} />
           )}
         </View>
         <Text style={[styles.handle, { color: theme.textSecondary }]}>
@@ -224,7 +225,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
         )}
       </View>
 
-      <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
+      <View style={{ borderBottomWidth: Hairline, borderBottomColor: theme.border }}>
         <NativeSegmentedTabs
           items={[
             { id: 'posts', label: t('profile.posts') },
@@ -251,7 +252,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
-              <EmptyState message={t('profile.noArticlesYet')} style={styles.emptyWrap} />
+              <EmptyState icon="book" message={t('profile.noArticlesYet')} style={styles.emptyWrap} />
             }
           />
         ) : (
@@ -271,7 +272,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
-              <EmptyState message={t('profile.noPostsInTab')} style={styles.emptyWrap} />
+              <EmptyState icon="editNote" message={t('profile.noPostsInTab')} style={styles.emptyWrap} />
             }
           />
         )}
@@ -292,60 +293,59 @@ const styles = StyleSheet.create({
   banner: {
     height: 124,
     overflow: 'hidden',
-    padding: 12,
+    padding: Spacing.md,
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
   },
   backendChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing.xs,
     backgroundColor: 'rgba(0,0,0,0.45)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
   },
   backendChipText: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   profileBody: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.lg,
   },
   avatarRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
   avatarOffset: {
-    marginTop: -38,
+    marginTop: -42,
   },
   profileActions: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
   },
   actionChip: {
     flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 999,
+    justifyContent: 'center',
+    gap: Spacing.xs,
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
     borderWidth: 1,
   },
   actionChipText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   iconActionBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 999,
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -356,97 +356,67 @@ const styles = StyleSheet.create({
     right: -5,
     minWidth: 16,
     height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.xs,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   notificationBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
+    ...Typography.captionStrong,
     fontVariant: ['tabular-nums'],
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing.xs,
   },
   displayName: {
     flexShrink: 1,
-    fontSize: 21,
-    fontWeight: '800',
+    ...Typography.title,
   },
   handle: {
-    fontSize: 14,
-    marginTop: 1,
+    ...Typography.subhead,
+    marginTop: Spacing.xxs,
   },
   bio: {
-    marginTop: 10,
-    fontSize: 14,
-    lineHeight: 20,
+    marginTop: Spacing.md,
+    ...Typography.callout,
   },
   statsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    marginTop: 12,
+    gap: Spacing.lg,
+    marginTop: Spacing.md,
   },
   statText: {
-    fontSize: 13,
+    ...Typography.subhead,
   },
   statNum: {
-    fontWeight: '700',
+    ...Typography.subheadStrong,
+    fontVariant: ['tabular-nums'],
   },
   interestWrap: {
-    marginTop: 14,
-    gap: 6,
+    marginTop: Spacing.lg,
+    gap: Spacing.sm,
   },
   interestTitle: {
-    fontSize: 11,
-    fontWeight: '600',
+    ...Typography.captionStrong,
   },
   interestChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: Spacing.sm,
   },
   interestChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
   },
   interestChipText: {
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
     fontVariant: ['tabular-nums'],
   },
-  tabRow: {
-    flexDirection: 'row',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingTop: 10,
-  },
-  tabLabelWrap: {
-    alignItems: 'center',
-    paddingBottom: 12,
-    position: 'relative',
-  },
-  tabLabel: {
-    fontSize: 14,
-  },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    height: 3,
-    width: '100%',
-    minWidth: 44,
-    borderRadius: 2,
-  },
   emptyWrap: {
-    padding: 36,
+    padding: Spacing.xxxl,
   },
 });

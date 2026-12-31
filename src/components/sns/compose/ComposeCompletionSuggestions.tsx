@@ -2,7 +2,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
-import { Radius } from '@/constants/theme';
+import { Elevation, Hairline, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { UserProfile } from '@/types/sns';
@@ -42,7 +42,6 @@ export function ComposeCompletionSuggestions({
           {
             borderColor: theme.border,
             backgroundColor: theme.background,
-            shadowColor: theme.text,
           },
         ]}>
         <Text style={[styles.cardLabel, { color: theme.textSecondary }]}>
@@ -124,51 +123,48 @@ export function ComposeCompletionSuggestions({
 
 const styles = StyleSheet.create({
   outer: {
-    paddingHorizontal: 12,
-    paddingTop: 8,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
   },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
+    ...Elevation.menu,
+    borderWidth: Hairline,
     borderRadius: Radius.large,
-    paddingVertical: 6,
+    paddingVertical: Spacing.sm,
     maxHeight: 320,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    elevation: 6,
   },
   cardLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
+    ...Typography.captionStrong,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    paddingHorizontal: 14,
-    paddingTop: 6,
-    paddingBottom: 2,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.xxs,
   },
   suggestionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    gap: Spacing.md,
+    minHeight: 52,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
   tagIconWrap: {
     width: 34,
     height: 34,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   suggestionTag: {
     flex: 1,
     minWidth: 0,
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   suggestionCount: {
-    fontSize: 12,
+    ...Typography.footnote,
   },
   suggestionUserCol: {
     flex: 1,
@@ -177,17 +173,16 @@ const styles = StyleSheet.create({
   suggestionNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   suggestionName: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
     flexShrink: 1,
   },
   keyboardHint: {
-    fontSize: 11,
-    paddingHorizontal: 14,
-    paddingTop: 4,
-    paddingBottom: 4,
+    ...Typography.caption,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.xs,
   },
 });

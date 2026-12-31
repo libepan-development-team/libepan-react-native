@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -14,7 +15,13 @@ import { Avatar } from './Avatar';
 import { ProfileLink } from './ProfileLink';
 
 /** Gradient placeholder thumbnail with title text and duration badge. */
-export function VideoThumbnail({ video, showPlay = false }: { video: VideoPost; showPlay?: boolean }) {
+export function VideoThumbnail({
+  video,
+  showPlay = false,
+}: {
+  video: VideoPost;
+  showPlay?: boolean;
+}) {
   return (
     <View style={[styles.thumb, { backgroundColor: video.accentColors[0] }]}>
       <View style={[styles.thumbGlow, { backgroundColor: video.accentColors[1] }]} />
@@ -25,7 +32,7 @@ export function VideoThumbnail({ video, showPlay = false }: { video: VideoPost; 
       {showPlay && (
         <View style={styles.playOverlay}>
           <View style={styles.playCircle}>
-            <AppIcon name="play" size={26} color="#FFFFFF" />
+            <AppIcon name="play" size={IconSize.large} color="#FFFFFF" />
           </View>
         </View>
       )}
@@ -60,15 +67,24 @@ export function VideoCard({ video }: { video: VideoPost }) {
         onPress={open}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
-        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        style={({ pressed }) => pressed && styles.thumbPressed}>
         <VideoThumbnail video={video} showPlay={hovered} />
       </Pressable>
 
       <View style={styles.metaRow}>
         <ProfileLink userId={video.authorId} name={video.author.displayName}>
-          <Avatar name={video.author.displayName} color={video.author.avatarColor} uri={video.author.avatarUrl} size={36} />
+          <Avatar
+            name={video.author.displayName}
+            color={video.author.avatarColor}
+            uri={video.author.avatarUrl}
+            size={36}
+          />
         </ProfileLink>
-        <Pressable style={styles.metaText} onPress={open}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('video.playVideo', { title: video.title })}
+          onPress={open}
+          style={({ pressed }) => [styles.metaText, pressed && { opacity: Motion.pressedOpacity }]}>
           <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
             {video.title}
           </Text>
@@ -100,7 +116,7 @@ export function VideoCard({ video }: { video: VideoPost }) {
             },
           ]}>
           <View style={styles.moreBtn}>
-            <AppIcon name="more" size={18} color={theme.textSecondary} />
+            <AppIcon name="more" size={IconSize.small} color={theme.textSecondary} />
           </View>
         </AnchoredMenuButton>
       </View>
@@ -111,15 +127,20 @@ export function VideoCard({ video }: { video: VideoPost }) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    paddingHorizontal: 8,
-    paddingBottom: 22,
+    paddingHorizontal: Spacing.sm,
+    paddingBottom: Spacing.xl,
   },
   thumb: {
     aspectRatio: 16 / 9,
-    borderRadius: 12,
+    borderRadius: Radius.medium,
     overflow: 'hidden',
     justifyContent: 'flex-end',
-    padding: 12,
+    padding: Spacing.md,
+  },
+  thumbPressed: {
+    // Large surface: subtle scale/opacity instead of the button fade.
+    opacity: 0.94,
+    transform: [{ scale: 0.995 }],
   },
   thumbGlow: {
     position: 'absolute',
@@ -127,7 +148,7 @@ const styles = StyleSheet.create({
     top: -60,
     width: 190,
     height: 190,
-    borderRadius: 95,
+    borderRadius: Radius.pill,
     opacity: 0.55,
   },
   thumbGlowSmall: {
@@ -136,14 +157,13 @@ const styles = StyleSheet.create({
     bottom: -50,
     width: 120,
     height: 120,
-    borderRadius: 60,
+    borderRadius: Radius.pill,
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
   thumbTitle: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
-    lineHeight: 23,
+    ...Typography.headline,
+    fontWeight: '700',
     textShadowColor: 'rgba(0,0,0,0.35)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
@@ -162,47 +182,53 @@ const styles = StyleSheet.create({
   playCircle: {
     width: 54,
     height: 54,
-    borderRadius: 27,
+    borderRadius: Radius.pill,
     backgroundColor: 'rgba(0,0,0,0.65)',
     alignItems: 'center',
     justifyContent: 'center',
+    // Optical centering of the play triangle.
     paddingLeft: 3,
   },
   durationBadge: {
     position: 'absolute',
-    right: 8,
-    bottom: 8,
+    right: Spacing.sm,
+    bottom: Spacing.sm,
     backgroundColor: 'rgba(0,0,0,0.8)',
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
+    borderRadius: Radius.xsmall,
+    paddingHorizontal: 6,
+    paddingVertical: Spacing.xxs,
   },
   durationText: {
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '600',
+    ...Typography.captionStrong,
     fontVariant: ['tabular-nums'],
   },
   metaRow: {
     flexDirection: 'row',
-    gap: 10,
-    paddingTop: 10,
-    paddingHorizontal: 2,
+    gap: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingHorizontal: Spacing.xxs,
   },
   metaText: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: Spacing.xxs,
   },
   title: {
-    fontSize: 15,
+    ...Typography.callout,
     fontWeight: '600',
-    lineHeight: 20,
   },
   sub: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Typography.footnote,
   },
   moreBtn: {
-    padding: 2,
+    // 44pt tap target; negative margins keep the meta row compact and
+    // the icon optically aligned with the thumbnail's right edge.
+    width: TouchTarget,
+    height: TouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -Spacing.sm,
+    marginRight: -Spacing.md,
   },
 });

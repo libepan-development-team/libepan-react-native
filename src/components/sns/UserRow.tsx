@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Hairline, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { UserProfile } from '@/types/sns';
 
@@ -12,7 +13,7 @@ export function UserRow({ user }: { user: UserProfile }) {
   const theme = useTheme();
 
   return (
-    <View style={[styles.container, { borderBottomColor: theme.border }]}>
+    <View style={styles.container}>
       <ProfileLink userId={user.id} name={user.displayName} style={styles.profileLink}>
         <Avatar name={user.displayName} color={user.avatarColor} uri={user.avatarUrl} size={42} />
         <View style={styles.info}>
@@ -33,6 +34,8 @@ export function UserRow({ user }: { user: UserProfile }) {
         </View>
       </ProfileLink>
       <FollowButton userId={user.id} />
+      {/* Separator indented past the avatar, aligned with the text. */}
+      <View style={[styles.separator, { backgroundColor: theme.border }]} />
     </View>
   );
 }
@@ -41,33 +44,38 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    gap: Spacing.md,
   },
-  profileLink: { flex: 1, flexDirection: 'row', gap: 12, minWidth: 0 },
+  separator: {
+    position: 'absolute',
+    left: Spacing.lg + 42 + Spacing.md,
+    right: 0,
+    bottom: 0,
+    height: Hairline,
+  },
+  profileLink: { flex: 1, flexDirection: 'row', gap: Spacing.md, minWidth: 0 },
   info: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: Spacing.xxs,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   displayName: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
     flexShrink: 1,
   },
   handle: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   bio: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 2,
+    ...Typography.subhead,
+    marginTop: Spacing.xxs,
   },
 });

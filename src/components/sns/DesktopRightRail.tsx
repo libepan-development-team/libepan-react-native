@@ -1,7 +1,16 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { DesktopRightRailWidth } from '@/constants/theme';
+import {
+  DesktopRightRailWidth,
+  Hairline,
+  IconSize,
+  Motion,
+  Radius,
+  Spacing,
+  TouchTarget,
+  Typography,
+} from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -22,8 +31,12 @@ export function DesktopRightRail() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.searchBox, { backgroundColor: theme.backgroundElement }]}>
-        <AppIcon name="search" size={18} color={theme.textSecondary} />
+      <View
+        style={[
+          styles.searchBox,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        ]}>
+        <AppIcon name="search" size={IconSize.small} color={theme.textTertiary} />
         <TextInput
           accessibilityLabel={t('explore.placeholder')}
           value={exploreQuery}
@@ -33,7 +46,7 @@ export function DesktopRightRail() {
             router.push('/explore');
           }}
           placeholder={t('explore.placeholder')}
-          placeholderTextColor={theme.textSecondary}
+          placeholderTextColor={theme.textTertiary}
           returnKeyType="search"
           style={[styles.searchInput, { color: theme.text }]}
           autoCapitalize="none"
@@ -59,12 +72,12 @@ export function DesktopRightRail() {
             onPress={() => router.push('/explore')}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
               styles.cardHeading,
-              (pressed || hovered) && { opacity: 0.76 },
+              (pressed || hovered) && { opacity: Motion.pressedOpacity },
             ]}>
             <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={1}>
               {t('explore.trends')}
             </Text>
-            <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+            <AppIcon name="chevronRight" size={IconSize.small} color={theme.textTertiary} />
           </Pressable>
 
           {trends.slice(0, 4).map((trend, index) => (
@@ -96,7 +109,7 @@ export function DesktopRightRail() {
                   {postsCountLabel(trend.postCount)}
                 </Text>
               </View>
-              <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+              <AppIcon name="chevronRight" size={IconSize.small} color={theme.textTertiary} />
             </Pressable>
           ))}
         </View>
@@ -116,12 +129,12 @@ export function DesktopRightRail() {
               onPress={() => router.push('/explore')}
               style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                 styles.cardHeading,
-                (pressed || hovered) && { opacity: 0.76 },
+                (pressed || hovered) && { opacity: Motion.pressedOpacity },
               ]}>
               <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={1}>
                 {t('explore.featuredArticles')}
               </Text>
-              <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+              <AppIcon name="chevronRight" size={IconSize.small} color={theme.textTertiary} />
             </Pressable>
             {publishedArticles.slice(0, 2).map((article) => (
               <Pressable
@@ -164,12 +177,12 @@ export function DesktopRightRail() {
             onPress={() => router.push('/explore')}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
               styles.cardHeading,
-              (pressed || hovered) && { opacity: 0.76 },
+              (pressed || hovered) && { opacity: Motion.pressedOpacity },
             ]}>
             <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={1}>
               {t('explore.recommendedUsers')}
             </Text>
-            <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+            <AppIcon name="chevronRight" size={IconSize.small} color={theme.textTertiary} />
           </Pressable>
           {suggestedUsers.slice(0, 3).map((user) => (
             <UserRow key={user.id} user={user} />
@@ -185,89 +198,87 @@ const styles = StyleSheet.create({
     flex: 1,
     width: DesktopRightRailWidth,
     minWidth: 0,
-    paddingTop: 10,
-    paddingBottom: 16,
-    gap: 14,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.md,
   },
   searchBox: {
-    height: 44,
+    height: TouchTarget,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
+    borderWidth: Hairline,
   },
   searchInput: {
+    ...Typography.subhead,
     flex: 1,
     minWidth: 0,
     paddingVertical: 0,
-    fontSize: 14,
   },
   scroll: {
     flex: 1,
     minHeight: 0,
   },
   scrollContent: {
-    gap: 14,
-    paddingBottom: 24,
+    gap: Spacing.md,
+    paddingBottom: Spacing.xxl,
   },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 16,
+    borderWidth: Hairline,
+    borderRadius: Radius.large,
     overflow: 'hidden',
-    paddingTop: 8,
+    paddingTop: Spacing.sm,
   },
   cardHeading: {
-    minHeight: 48,
+    minHeight: TouchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   cardTitle: {
+    ...Typography.headline,
+    fontWeight: '700',
     flex: 1,
-    fontSize: 18,
-    fontWeight: '800',
   },
   trendRow: {
-    minHeight: 82,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderTopWidth: Hairline,
   },
   trendText: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: Spacing.xxs,
   },
   trendCategory: {
-    fontSize: 12,
+    ...Typography.caption,
   },
   trendTopic: {
-    fontSize: 15,
-    fontWeight: '800',
+    ...Typography.callout,
+    fontWeight: '700',
   },
   trendCount: {
-    fontSize: 12,
+    ...Typography.caption,
   },
   articleRow: {
-    gap: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderTopWidth: Hairline,
   },
   articleTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
+    ...Typography.subheadStrong,
   },
   articleMeta: {
-    fontSize: 12,
+    ...Typography.caption,
   },
 });

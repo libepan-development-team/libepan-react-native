@@ -4,6 +4,7 @@ import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   DesktopColumnGap,
+  Hairline,
   DesktopRightRailBreakpoint,
   DesktopRightRailWidth,
   TimelineMaxWidth,
@@ -35,8 +36,8 @@ export function ColumnShell({ children }: { children: ReactNode }) {
             backgroundColor: theme.background,
             borderLeftColor: theme.border,
             borderRightColor: theme.border,
-            borderLeftWidth: isWide ? StyleSheet.hairlineWidth : 0,
-            borderRightWidth: isWide ? StyleSheet.hairlineWidth : 0,
+            borderLeftWidth: isWide ? Hairline : 0,
+            borderRightWidth: isWide ? Hairline : 0,
           },
         ]}>
         {children}

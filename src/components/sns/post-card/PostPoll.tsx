@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 
-import { Motion, Radius } from '@/constants/theme';
+import { Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -73,7 +74,7 @@ export function PostPoll({ postId, poll }: PostPollProps) {
               {option.label}
             </Text>
           </Pressable>
-        )
+        ),
       )}
       <Text style={[styles.meta, { color: theme.textSecondary }]}>
         {t('poll.votes', { count: total }).replace(String(total), formatCount(total, locale))}
@@ -100,7 +101,12 @@ function PollResultRow({
   const animatedPercent = useSharedValue(0);
 
   useEffect(() => {
-    animatedPercent.set(withTiming(percent, { duration: Motion.duration.slow }));
+    animatedPercent.set(
+      withTiming(percent, {
+        duration: Motion.duration.slow,
+        easing: Easing.bezier(...Motion.easing.out),
+      }),
+    );
   }, [animatedPercent, percent]);
 
   const barStyle = useAnimatedStyle(() => ({
@@ -116,7 +122,9 @@ function PollResultRow({
         style={[
           styles.resultBar,
           barStyle,
-          { backgroundColor: isViewerChoice ? theme.accentSoft : theme.backgroundSelected },
+          {
+            backgroundColor: isViewerChoice ? theme.accentSoft : theme.backgroundSelected,
+          },
         ]}
       />
       <View style={styles.resultContent}>
@@ -129,7 +137,7 @@ function PollResultRow({
           numberOfLines={1}>
           {option.label}
         </Text>
-        {isViewerChoice && <AppIcon name="check" size={15} color={theme.accent} />}
+        {isViewerChoice && <AppIcon name="check" size={16} color={theme.accent} />}
         <Text
           style={[
             styles.resultPercent,
@@ -145,23 +153,23 @@ function PollResultRow({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 10,
-    gap: 8,
+    marginTop: Spacing.md,
+    gap: Spacing.sm,
   },
   voteButton: {
-    minHeight: 38,
+    minHeight: TouchTarget,
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
     borderWidth: 1,
     borderRadius: Radius.pill,
   },
   voteLabel: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   resultRow: {
-    minHeight: 38,
+    minHeight: TouchTarget,
     justifyContent: 'center',
     borderRadius: Radius.small,
     overflow: 'hidden',
@@ -176,24 +184,24 @@ const styles = StyleSheet.create({
   resultContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
   },
   resultLabel: {
     flex: 1,
     minWidth: 0,
-    fontSize: 15,
+    ...Typography.callout,
   },
   resultLabelStrong: {
-    fontWeight: '800',
+    fontWeight: '700',
   },
   resultPercent: {
-    fontSize: 15,
+    ...Typography.callout,
     fontVariant: ['tabular-nums'],
   },
   meta: {
-    fontSize: 13,
-    marginTop: 2,
+    ...Typography.footnote,
+    marginTop: Spacing.xxs,
   },
 });

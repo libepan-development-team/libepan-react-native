@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
+import { IconSize, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 interface EmptyStateProps {
@@ -18,7 +19,11 @@ export function EmptyState({ icon, title, message, children, style }: EmptyState
   const theme = useTheme();
   return (
     <View style={[styles.wrap, style]}>
-      {icon ? <AppIcon name={icon} size={32} color={theme.textSecondary} /> : null}
+      {icon ? (
+        <View style={[styles.iconCircle, { backgroundColor: theme.accentSoft }]}>
+          <AppIcon name={icon} size={IconSize.xlarge} color={theme.accent} />
+        </View>
+      ) : null}
       {title ? <Text style={[styles.title, { color: theme.text }]}>{title}</Text> : null}
       {message ? (
         <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
@@ -31,16 +36,25 @@ export function EmptyState({ icon, title, message, children, style }: EmptyState
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
-    gap: 8,
-    padding: 40,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.xxxl,
+    paddingVertical: Spacing.xxxl,
+  },
+  iconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.xs,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
+    ...Typography.headline,
     textAlign: 'center',
   },
   message: {
-    fontSize: 14,
+    ...Typography.subhead,
     textAlign: 'center',
+    maxWidth: 320,
   },
 });

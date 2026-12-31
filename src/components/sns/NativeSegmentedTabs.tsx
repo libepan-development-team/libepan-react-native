@@ -1,6 +1,29 @@
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
+import {
+  Elevation,
+  Hairline,
+  Motion,
+  Radius,
+  Spacing,
+  TouchTarget,
+  Typography,
+} from '@/constants/theme';
 import { useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -17,11 +40,17 @@ export interface NativeSegmentedTabsProps<T extends string> {
   variant?: 'underline' | 'pill';
 }
 
+const INDICATOR_TIMING = {
+  duration: Motion.duration.standard,
+  easing: Easing.bezier(...Motion.easing.inOut),
+};
+
 /**
  * Uses true native segmented controls on mobile:
  * - iOS: SwiftUI Picker (.segmented)
  * - Android: Jetpack Compose SingleChoiceSegmentedButtonRow
- * Keeps X-style crisp underline/pill tabs on web.
+ * Web gets the same quiet treatment: a jade underline / pill thumb that
+ * slides between segments on the shared Motion timing instead of jumping.
  */
 export function NativeSegmentedTabs<T extends string>({
   items,
@@ -57,62 +86,159 @@ export function NativeSegmentedTabs<T extends string>({
 
   if (variant === 'pill') {
     return (
-      <View
-        style={[
-          styles.pillContainer,
-          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-        ]}>
-        {items.map((item) => {
-          const active = item.id === selectedId;
-          return (
-            <Pressable
-              key={item.id}
-              onPress={() => onSelect(item.id)}
-              style={[
-                styles.pillItem,
-                active && { backgroundColor: theme.background },
-              ]}>
-              <Text
-                style={[
-                  styles.pillLabel,
-                  { color: active ? theme.text : theme.textSecondary },
-                ]}>
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <PillTabs items={items} selectedIndex={selectedIndex} onSelect={onSelect} />
     );
   }
 
   return (
-    <View accessibilityRole="tablist" style={styles.tabRow}>
-      {items.map((item) => {
-        const active = item.id === selectedId;
+    <UnderlineTabs items={items} selectedIndex={selectedIndex} onSelect={onSelect} />
+  );
+}
+
+interface WebTabsProps<T extends string> {
+  items: readonly SegmentedTabItem<T>[];
+  selectedIndex: number;
+  onSelect: (id: T) => void;
+}
+
+function UnderlineTabs<T extends string>({ items, selectedIndex, onSelect }: WebTabsProps<T>) {
+  const theme = useTheme();
+  const [rowWidth, setRowWidth] = useState(0);
+  const indicatorX = useSharedValue(0);
+  const placed = useRef(false);
+
+  const segmentWidth = items.length > 0 ? rowWidth / items.length : 0;
+  const indicatorWidth = Math.max(0, Math.min(56, segmentWidth - Spacing.lg));
+  const targetX = segmentWidth * selectedIndex + (segmentWidth - indicatorWidth) / 2;
+
+  useEffect(() => {
+    if (rowWidth === 0) return;
+    if (!placed.current) {
+      placed.current = true;
+      indicatorX.set(targetX);
+    } else {
+      indicatorX.set(withTiming(targetX, INDICATOR_TIMING));
+    }
+  }, [indicatorX, rowWidth, targetX]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: indicatorX.value }],
+  }));
+
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={styles.tabRow}
+      onLayout={(event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width)}>
+      {items.map((item, index) => {
+        const active = index === selectedIndex;
         return (
           <Pressable
             key={item.id}
             accessibilityRole="tab"
             aria-selected={active}
             onPress={() => onSelect(item.id)}
-            style={({ pressed }) => [
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
               styles.tabBtn,
-              pressed && { backgroundColor: theme.backgroundElement },
+              (pressed || hovered) && { backgroundColor: theme.backgroundElement },
+              pressed && { opacity: Motion.pressedOpacity },
             ]}>
-            <View style={styles.tabLabelWrap}>
-              <Text
-                style={[
-                  styles.tabLabel,
-                  {
-                    color: active ? theme.text : theme.textSecondary,
-                    fontWeight: active ? '700' : '500',
-                  },
-                ]}>
-                {item.label}
-              </Text>
-              {active && <View style={[styles.tabIndicator, { backgroundColor: theme.accent }]} />}
-            </View>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.tabLabel,
+                {
+                  color: active ? theme.text : theme.textSecondary,
+                  fontWeight: active ? '700' : '500',
+                },
+              ]}>
+              {item.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+      {rowWidth > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tabIndicator,
+            { width: indicatorWidth, backgroundColor: theme.accent },
+            indicatorStyle,
+          ]}
+        />
+      )}
+    </View>
+  );
+}
+
+function PillTabs<T extends string>({ items, selectedIndex, onSelect }: WebTabsProps<T>) {
+  const theme = useTheme();
+  const [layouts, setLayouts] = useState<Record<number, { x: number; width: number }>>({});
+  const thumbX = useSharedValue(0);
+  const thumbWidth = useSharedValue(0);
+  const placed = useRef(false);
+
+  const selectedLayout = layouts[selectedIndex];
+
+  useEffect(() => {
+    if (!selectedLayout) return;
+    if (!placed.current) {
+      placed.current = true;
+      thumbX.set(selectedLayout.x);
+      thumbWidth.set(selectedLayout.width);
+    } else {
+      thumbX.set(withTiming(selectedLayout.x, INDICATOR_TIMING));
+      thumbWidth.set(withTiming(selectedLayout.width, INDICATOR_TIMING));
+    }
+  }, [selectedLayout, thumbWidth, thumbX]);
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    width: thumbWidth.value,
+    transform: [{ translateX: thumbX.value }],
+  }));
+
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[
+        styles.pillContainer,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+      ]}>
+      {selectedLayout && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.pillThumb, { backgroundColor: theme.background }, thumbStyle]}
+        />
+      )}
+      {items.map((item, index) => {
+        const active = index === selectedIndex;
+        return (
+          <Pressable
+            key={item.id}
+            accessibilityRole="tab"
+            aria-selected={active}
+            hitSlop={{ top: Spacing.sm, bottom: Spacing.sm }}
+            onPress={() => onSelect(item.id)}
+            onLayout={(event: LayoutChangeEvent) => {
+              const { x, width } = event.nativeEvent.layout;
+              setLayouts((prev) =>
+                prev[index]?.x === x && prev[index]?.width === width
+                  ? prev
+                  : { ...prev, [index]: { x, width } }
+              );
+            }}
+            style={({ pressed }) => [
+              styles.pillItem,
+              pressed && { opacity: Motion.pressedOpacity },
+            ]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.pillLabel,
+                { color: active ? theme.text : theme.textSecondary },
+              ]}>
+              {item.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -122,48 +248,55 @@ export function NativeSegmentedTabs<T extends string>({
 
 const styles = StyleSheet.create({
   nativeWrap: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 10,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xs + 2,
+    paddingBottom: Spacing.sm + 2,
   },
   tabRow: {
     flexDirection: 'row',
+    position: 'relative',
   },
   tabBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 10,
-  },
-  tabLabelWrap: {
-    alignItems: 'center',
-    paddingBottom: 12,
-    position: 'relative',
+    minHeight: TouchTarget,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.md,
+    paddingHorizontal: Spacing.xs,
   },
   tabLabel: {
-    fontSize: 14,
+    ...Typography.subhead,
   },
   tabIndicator: {
     position: 'absolute',
+    left: 0,
     bottom: 0,
     height: 3,
-    width: '100%',
-    minWidth: 44,
-    borderRadius: 2,
+    borderRadius: Radius.pill,
   },
   pillContainer: {
     flexDirection: 'row',
-    padding: 3,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    position: 'relative',
+    padding: Spacing.xxs,
+    borderRadius: Radius.pill,
+    borderWidth: Hairline,
+  },
+  pillThumb: {
+    position: 'absolute',
+    top: Spacing.xxs,
+    bottom: Spacing.xxs,
+    left: 0,
+    borderRadius: Radius.pill,
+    ...Elevation.card,
   },
   pillItem: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: Radius.pill,
+    zIndex: 1,
   },
   pillLabel: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
 });

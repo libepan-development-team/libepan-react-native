@@ -2,6 +2,7 @@ import { Link, router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Motion } from '@/constants/theme';
 import { useTranslation } from '@/i18n';
 
 function profileHref(id: string) {
@@ -22,7 +23,7 @@ export function ProfileLink({ userId, name, style, children }: {
   return (
     <Link href={profileHref(userId)} push asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={t('post.profileOf', { name })}
-        style={({ pressed }) => [style, pressed && { opacity: 0.65 }]}>
+        style={({ pressed }) => [style, pressed && { opacity: Motion.pressedOpacity }]}>
         {children}
       </Pressable>
     </Link>

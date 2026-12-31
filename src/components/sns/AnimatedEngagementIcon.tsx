@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextStyle, View } from 'react-native';
 import Animated, {
+  Easing,
   type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
@@ -10,7 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Motion } from '@/constants/theme';
+import { IconSize, Motion, Radius } from '@/constants/theme';
 
 export type EngagementKind = 'like' | 'repost' | 'bookmark';
 
@@ -63,8 +64,8 @@ export function AnimatedEngagementIcon({
       scale.set(
         withSequence(
           withTiming(0.78, { duration: Motion.duration.fast }),
-          withSpring(1, { damping: 14, stiffness: 320 })
-        )
+          withSpring(1, Motion.spring.press),
+        ),
       );
       return;
     }
@@ -73,18 +74,28 @@ export function AnimatedEngagementIcon({
       scale.set(
         withSequence(
           withTiming(0.55, { duration: Motion.duration.fast }),
-          withSpring(1, { damping: 9, stiffness: 260 })
-        )
+          withSpring(1, { damping: 9, stiffness: 260 }),
+        ),
       );
       burst.set(0);
-      burst.set(withTiming(1, { duration: 460 }));
+      burst.set(
+        withTiming(1, {
+          duration: Motion.duration.slow,
+          easing: Easing.bezier(...Motion.easing.out),
+        }),
+      );
     } else if (kind === 'repost') {
-      rotation.set(withTiming(rotation.value + 360, { duration: 380 }));
+      rotation.set(
+        withTiming(rotation.value + 360, {
+          duration: Motion.duration.slow,
+          easing: Easing.bezier(...Motion.easing.inOut),
+        }),
+      );
       scale.set(
         withSequence(
           withTiming(1.18, { duration: Motion.duration.standard }),
-          withSpring(1, { damping: 12, stiffness: 300 })
-        )
+          withSpring(1, { damping: 12, stiffness: 300 }),
+        ),
       );
     } else {
       translateY.set(-5);
@@ -92,8 +103,8 @@ export function AnimatedEngagementIcon({
       scale.set(
         withSequence(
           withTiming(1.15, { duration: Motion.duration.fast }),
-          withSpring(1, { damping: 12, stiffness: 300 })
-        )
+          withSpring(1, { damping: 12, stiffness: 300 }),
+        ),
       );
     }
   }, [active, burst, kind, reducedMotion, resetKey, rotation, scale, translateY]);
@@ -181,8 +192,12 @@ export function AnimatedCount({ value, label, resetKey, style }: AnimatedCountPr
     if (reducedMotion) return;
     translateY.set(value > prev.value ? 7 : -7);
     opacity.set(0.25);
-    translateY.set(withTiming(0, { duration: Motion.duration.standard }));
-    opacity.set(withTiming(1, { duration: Motion.duration.standard }));
+    const roll = {
+      duration: Motion.duration.standard,
+      easing: Easing.bezier(...Motion.easing.out),
+    };
+    translateY.set(withTiming(0, roll));
+    opacity.set(withTiming(1, roll));
   }, [opacity, reducedMotion, resetKey, translateY, value]);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -204,15 +219,15 @@ const styles = StyleSheet.create({
   },
   ring: {
     position: 'absolute',
-    width: 22,
-    height: 22,
-    borderRadius: 999,
+    width: IconSize.medium,
+    height: IconSize.medium,
+    borderRadius: Radius.pill,
     borderWidth: 1.5,
   },
   particle: {
     position: 'absolute',
     width: 3.5,
     height: 3.5,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
 });

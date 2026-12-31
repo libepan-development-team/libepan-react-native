@@ -1,6 +1,6 @@
 import { Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 
-import { SidebarRailBreakpoint } from '@/constants/theme';
+import { Hairline, IconSize, Motion, Radius, SidebarRailBreakpoint } from '@/constants/theme';
 import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,18 +37,25 @@ export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
       <Pressable
         onPress={toggleDrawer}
         hitSlop={8}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
         accessibilityLabel={isOpen ? t('nav.closeSidebar') : t('nav.expandSidebar')}
-        style={({ pressed }) => [
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.webBtn,
           {
-            backgroundColor: isOpen ? theme.accentSoft : theme.backgroundElement,
+            backgroundColor: isOpen
+              ? theme.accentSoft
+              : hovered
+                ? theme.backgroundSelected
+                : theme.backgroundElement,
             borderColor: isOpen ? theme.accent : theme.border,
-            opacity: pressed ? 0.72 : 1,
+            opacity: pressed ? Motion.pressedOpacity : 1,
+            transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
           },
         ]}>
         <AppIcon
           name={isOpen ? 'sidebarClose' : 'sidebarOpen'}
-          size={18}
+          size={IconSize.small}
           color={isOpen ? theme.accent : theme.text}
         />
       </Pressable>
@@ -59,11 +66,19 @@ export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
     <Pressable
       onPress={toggleDrawer}
       hitSlop={8}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: isOpen }}
       accessibilityLabel={t('nav.openSidebar')}
-      style={({ pressed }) => pressed && styles.pressed}>
+      style={({ pressed }) => [
+        pressed && {
+          opacity: Motion.pressedOpacity,
+          transform: [{ scale: Motion.pressedScale }],
+        },
+      ]}>
       <Avatar
         name={currentUser?.displayName ?? 'L'}
-        color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
+        color={currentUser?.avatarColor ?? theme.accent}
+        uri={currentUser?.avatarUrl}
         size={avatarSize}
       />
     </Pressable>
@@ -72,14 +87,11 @@ export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
 
 const styles = StyleSheet.create({
   webBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  pressed: {
-    opacity: 0.72,
+    borderWidth: Hairline,
   },
 });

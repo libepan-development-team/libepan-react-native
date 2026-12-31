@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Hairline, IconSize, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Article } from '@/types/sns';
@@ -31,7 +32,10 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
       return;
     }
     if (isDraft) {
-      router.push({ pathname: '/article/new', params: { draftId: article.id } });
+      router.push({
+        pathname: '/article/new',
+        params: { draftId: article.id },
+      });
     } else {
       router.push(`/article/${article.id}`);
     }
@@ -40,21 +44,18 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
   if (variant === 'embedded') {
     return (
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={article.title.trim() || t('article.untitled')}
         onPress={handleOpen}
         style={({ pressed }) => [
           styles.embeddedCard,
           {
-            borderColor: theme.borderStrong,
+            borderColor: theme.border,
             backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement,
           },
         ]}>
         <View style={[styles.embeddedCover, { backgroundColor: article.coverColors[0] }]}>
-          <View
-            style={[
-              styles.coverGlow,
-              { backgroundColor: article.coverColors[1] },
-            ]}
-          />
+          <View style={[styles.coverGlow, { backgroundColor: article.coverColors[1] }]} />
           <View style={styles.embeddedBadgeRow}>
             <View style={styles.coverBadge}>
               <AppIcon name="article" size={12} color="#FFFFFF" />
@@ -62,7 +63,9 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             </View>
             <View style={styles.readTimeBadge}>
               <Text style={styles.readTimeText}>
-                {t('article.readingTimeShort', { minutes: article.readingMinutes })}
+                {t('article.readingTimeShort', {
+                  minutes: article.readingMinutes,
+                })}
               </Text>
             </View>
           </View>
@@ -73,7 +76,9 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
 
         <View style={styles.embeddedFooter}>
           {excerpt.length > 0 && (
-            <Text style={[styles.embeddedExcerpt, { color: theme.textSecondary }]} numberOfLines={2}>
+            <Text
+              style={[styles.embeddedExcerpt, { color: theme.textSecondary }]}
+              numberOfLines={2}>
               {excerpt}
             </Text>
           )}
@@ -89,6 +94,8 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={article.title.trim() || t('article.untitled')}
       onPress={handleOpen}
       style={({ pressed }) => [
         styles.listCard,
@@ -98,11 +105,16 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
         },
       ]}>
       <View style={styles.listHeader}>
-        <Avatar name={article.author.displayName} color={article.author.avatarColor} uri={article.author.avatarUrl} size={24} />
+        <Avatar
+          name={article.author.displayName}
+          color={article.author.avatarColor}
+          uri={article.author.avatarUrl}
+          size={24}
+        />
         <Text style={[styles.listAuthor, { color: theme.text }]} numberOfLines={1}>
           {article.author.displayName}
         </Text>
-        {article.author.verified && <AppIcon name="verified" size={13} color={theme.accent} />}
+        {article.author.verified && <AppIcon name="verified" size={14} color={theme.accent} />}
         <Text style={[styles.listDot, { color: theme.textSecondary }]}>·</Text>
         <Text style={[styles.listTime, { color: theme.textSecondary }]}>
           {formatRelativeTime(article.publishedAt ?? article.updatedAt, undefined, locale)}
@@ -128,16 +140,18 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
 
         <View style={[styles.thumb, { backgroundColor: article.coverColors[0] }]}>
           <View style={[styles.thumbGlow, { backgroundColor: article.coverColors[1] }]} />
-          <AppIcon name="article" size={22} color="#FFFFFF" />
+          <AppIcon name="article" size={IconSize.medium} color="#FFFFFF" />
         </View>
       </View>
 
       <View style={styles.listFooter}>
         <View style={styles.tagsRow}>
           <View style={[styles.metaChip, { backgroundColor: theme.backgroundElement }]}>
-            <AppIcon name="clock" size={12} color={theme.textSecondary} />
+            <AppIcon name="clock" size={13} color={theme.textSecondary} />
             <Text style={[styles.metaChipText, { color: theme.textSecondary }]}>
-              {t('article.readingTimeShort', { minutes: article.readingMinutes })}
+              {t('article.readingTimeShort', {
+                minutes: article.readingMinutes,
+              })}
             </Text>
           </View>
           {article.tags.slice(0, 2).map((tag) => (
@@ -145,7 +159,12 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
               key={tag}
               accessibilityRole="link"
               accessibilityLabel={t('post.hashtagPage', { tag })}
-              hitSlop={6}
+              hitSlop={{
+                top: 12,
+                bottom: 12,
+                left: Spacing.xs,
+                right: Spacing.xs,
+              }}
               onPress={(event) => {
                 event.stopPropagation();
                 openHashtag(tag);
@@ -160,7 +179,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             <View style={styles.statItem}>
               <AppIcon
                 name={article.viewerState.liked ? 'likeFilled' : 'like'}
-                size={13}
+                size={14}
                 color={article.viewerState.liked ? theme.like : theme.textSecondary}
               />
               <Text style={[styles.statCount, { color: theme.textSecondary }]}>
@@ -170,7 +189,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             <View style={styles.statItem}>
               <AppIcon
                 name={article.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
-                size={13}
+                size={14}
                 color={article.viewerState.bookmarked ? theme.accent : theme.textSecondary}
               />
               <Text style={[styles.statCount, { color: theme.textSecondary }]}>
@@ -179,7 +198,9 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             </View>
           </View>
         ) : (
-          <Text style={[styles.editHint, { color: theme.accent }]}>{t('article.continueEditing')}</Text>
+          <Text style={[styles.editHint, { color: theme.accent }]}>
+            {t('article.continueEditing')}
+          </Text>
         )}
       </View>
     </Pressable>
@@ -188,13 +209,13 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
 
 const styles = StyleSheet.create({
   embeddedCard: {
-    marginTop: 10,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: Spacing.md,
+    borderRadius: Radius.medium,
+    borderWidth: Hairline,
     overflow: 'hidden',
   },
   embeddedCover: {
-    padding: 16,
+    padding: Spacing.lg,
     minHeight: 118,
     justifyContent: 'space-between',
     overflow: 'hidden',
@@ -205,117 +226,113 @@ const styles = StyleSheet.create({
     top: -36,
     width: 170,
     height: 170,
-    borderRadius: 85,
+    borderRadius: Radius.pill,
     opacity: 0.42,
   },
   embeddedBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: Spacing.md,
   },
   coverBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
     backgroundColor: 'rgba(0,0,0,0.34)',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
   },
   coverBadgeText: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   readTimeBadge: {
     backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.pill,
   },
   readTimeText: {
     color: '#FFFFFF',
-    fontSize: 11,
+    ...Typography.caption,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   embeddedCoverTitle: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
-    lineHeight: 24,
+    ...Typography.headline,
+    fontWeight: '700',
   },
   embeddedFooter: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    gap: 6,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    gap: Spacing.xs,
   },
   embeddedExcerpt: {
-    fontSize: 13,
-    lineHeight: 19,
+    ...Typography.footnote,
   },
   embeddedMeta: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   embeddedMetaText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...Typography.captionStrong,
   },
   listCard: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
+    gap: Spacing.md,
   },
   listHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing.xs,
   },
   listAuthor: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...Typography.footnote,
+    fontWeight: '600',
     flexShrink: 1,
   },
   listDot: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   listTime: {
-    fontSize: 12,
+    ...Typography.caption,
+    fontVariant: ['tabular-nums'],
   },
   draftPill: {
     marginLeft: 'auto',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xxs,
+    borderRadius: Radius.pill,
   },
   draftText: {
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   listMain: {
     flexDirection: 'row',
-    gap: 14,
+    gap: Spacing.md,
     alignItems: 'center',
   },
   listTextCol: {
     flex: 1,
-    gap: 5,
+    minWidth: 0,
+    gap: Spacing.xs,
   },
   listTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    lineHeight: 24,
+    ...Typography.headline,
+    fontWeight: '700',
   },
   listExcerpt: {
-    fontSize: 13,
-    lineHeight: 19,
+    ...Typography.footnote,
   },
   thumb: {
     width: 78,
     height: 78,
-    borderRadius: 12,
+    borderRadius: Radius.medium,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -327,54 +344,54 @@ const styles = StyleSheet.create({
     top: -18,
     width: 68,
     height: 68,
-    borderRadius: 34,
+    borderRadius: Radius.pill,
     opacity: 0.45,
   },
   listFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: Spacing.sm,
   },
   tagsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Spacing.sm,
     flexShrink: 1,
     flexWrap: 'wrap',
   },
   metaChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xxs,
+    borderRadius: Radius.pill,
   },
   metaChipText: {
-    fontSize: 11,
+    ...Typography.caption,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   tagLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...Typography.captionStrong,
   },
   statsInline: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.md,
   },
   statItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: Spacing.xs,
   },
   statCount: {
-    fontSize: 12,
+    ...Typography.caption,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   editHint: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
 });

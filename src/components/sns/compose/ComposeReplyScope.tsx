@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
-import { Radius } from '@/constants/theme';
+import { Elevation, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { ReplyScope } from '@/types/sns';
@@ -56,8 +56,8 @@ export function ComposeReplyScope({ value, onChange }: ComposeReplyScopeProps) {
         onPress={() => setSheetVisible(true)}
         accessibilityRole="button"
         accessibilityLabel={t('compose.replyScopeTitle')}
-        style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
-        <AppIcon name={current.icon} size={18} color={theme.accent} />
+        style={({ pressed }) => [styles.row, { opacity: pressed ? Motion.pressedOpacity : 1 }]}>
+        <AppIcon name={current.icon} size={IconSize.small} color={theme.accent} />
         <Text style={[styles.rowText, { color: theme.accent }]} numberOfLines={1}>
           {t(current.labelKey)}
         </Text>
@@ -100,8 +100,16 @@ export function ComposeReplyScope({ value, onChange }: ComposeReplyScopeProps) {
                     styles.optionRow,
                     { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
                   ]}>
-                  <View style={[styles.optionIcon, { backgroundColor: theme.accent }]}>
-                    <AppIcon name={option.icon} size={20} color="#FFFFFF" />
+                  <View
+                    style={[
+                      styles.optionIcon,
+                      { backgroundColor: selected ? theme.accent : theme.accentSoft },
+                    ]}>
+                    <AppIcon
+                      name={option.icon}
+                      size={IconSize.small}
+                      color={selected ? theme.inverseText : theme.accent}
+                    />
                   </View>
                   <View style={styles.optionTextCol}>
                     <Text style={[styles.optionLabel, { color: theme.text }]}>
@@ -111,7 +119,7 @@ export function ComposeReplyScope({ value, onChange }: ComposeReplyScopeProps) {
                       {t(option.descKey)}
                     </Text>
                   </View>
-                  {selected && <AppIcon name="check" size={20} color={theme.accent} />}
+                  {selected && <AppIcon name="check" size={IconSize.medium} color={theme.accent} />}
                 </Pressable>
               );
             })}
@@ -126,13 +134,12 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: Spacing.sm,
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.lg,
   },
   rowText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
     flexShrink: 1,
   },
   scrim: {
@@ -140,42 +147,42 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: Radius.large,
-    borderTopRightRadius: Radius.large,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
-    gap: 4,
+    ...Elevation.sheet,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.xs,
   },
   handle: {
     alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: 10,
+    width: 36,
+    height: 5,
+    borderRadius: Radius.pill,
+    marginBottom: Spacing.md,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   message: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 10,
+    ...Typography.subhead,
+    marginBottom: Spacing.md,
   },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
-    marginHorizontal: -8,
-    borderRadius: Radius.medium,
+    gap: Spacing.lg,
+    minHeight: 64,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    marginHorizontal: -Spacing.sm,
+    borderRadius: Radius.large,
   },
   optionIcon: {
     width: 42,
     height: 42,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -185,11 +192,10 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   optionLabel: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   optionDesc: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Typography.footnote,
   },
 });

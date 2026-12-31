@@ -18,10 +18,12 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { PostCard } from '@/components/sns/PostCard';
 import { PostMoreMenu } from '@/components/sns/PostMoreMenu';
 import { ProfileLink } from '@/components/sns/ProfileLink';
 import { RichPostText } from '@/components/sns/RichPostText';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -57,7 +59,10 @@ function AncestorPost({ post }: { post: Post }) {
       accessibilityRole="button"
       accessibilityLabel={t('post.openDetail')}
       onPress={() => router.push(`/post/${post.id}`)}
-      style={styles.ancestorRow}>
+      style={({ pressed }) => [
+        styles.ancestorRow,
+        pressed && { backgroundColor: theme.backgroundElement },
+      ]}>
       <View style={styles.ancestorAvatarCol}>
         <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={42} />
         <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
@@ -139,6 +144,7 @@ export default function PostDetailScreen() {
 
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
+  const [replyFocused, setReplyFocused] = useState(false);
 
   const post = id ? getPostById(id) : null;
   const replies = id ? getRepliesForPost(id) : [];
@@ -175,18 +181,22 @@ export default function PostDetailScreen() {
       <ColumnShell>
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
-              <AppIcon name="back" size={22} color={theme.text} />
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && { opacity: Motion.pressedOpacity },
+              ]}>
+              <AppIcon name="back" size={IconSize.medium} color={theme.text} />
             </Pressable>
             <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
               {t('post.title')}
             </Text>
           </View>
-          <View style={styles.notFoundWrap}>
-            <Text style={[styles.notFoundText, { color: theme.textSecondary }]}>
-              {t('post.notFound')}
-            </Text>
-          </View>
+          <EmptyState icon="search" title={t('post.notFound')} style={styles.notFoundWrap} />
         </SafeAreaView>
       </ColumnShell>
     );
@@ -199,8 +209,16 @@ export default function PostDetailScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
-              <AppIcon name="back" size={22} color={theme.text} />
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && { opacity: Motion.pressedOpacity },
+              ]}>
+              <AppIcon name="back" size={IconSize.medium} color={theme.text} />
             </Pressable>
             <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
               {t('post.title')}
@@ -304,7 +322,11 @@ export default function PostDetailScreen() {
                   accessibilityLabel={t(
                     post.viewerState.reposted ? 'post.undoRepost' : 'post.repost'
                   )}
-                  accessibilityState={{ selected: post.viewerState.reposted }}>
+                  accessibilityState={{ selected: post.viewerState.reposted }}
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    pressed && { backgroundColor: theme.backgroundElement },
+                  ]}>
                   <AnimatedEngagementIcon
                     kind="repost"
                     active={post.viewerState.reposted}
@@ -312,7 +334,7 @@ export default function PostDetailScreen() {
                     burstColor={theme.repost}>
                     <AppIcon
                       name="repost"
-                      size={22}
+                      size={IconSize.medium}
                       color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
                     />
                   </AnimatedEngagementIcon>
@@ -322,7 +344,11 @@ export default function PostDetailScreen() {
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={t('post.like')}
-                  accessibilityState={{ selected: post.viewerState.liked }}>
+                  accessibilityState={{ selected: post.viewerState.liked }}
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    pressed && { backgroundColor: theme.backgroundElement },
+                  ]}>
                   <AnimatedEngagementIcon
                     kind="like"
                     active={post.viewerState.liked}
@@ -330,7 +356,7 @@ export default function PostDetailScreen() {
                     burstColor={theme.like}>
                     <AppIcon
                       name={post.viewerState.liked ? 'likeFilled' : 'like'}
-                      size={22}
+                      size={IconSize.medium}
                       color={post.viewerState.liked ? theme.like : theme.textSecondary}
                     />
                   </AnimatedEngagementIcon>
@@ -342,7 +368,11 @@ export default function PostDetailScreen() {
                   accessibilityLabel={t(
                     post.viewerState.bookmarked ? 'post.removeBookmark' : 'post.bookmark'
                   )}
-                  accessibilityState={{ selected: post.viewerState.bookmarked }}>
+                  accessibilityState={{ selected: post.viewerState.bookmarked }}
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    pressed && { backgroundColor: theme.backgroundElement },
+                  ]}>
                   <AnimatedEngagementIcon
                     kind="bookmark"
                     active={post.viewerState.bookmarked}
@@ -350,7 +380,7 @@ export default function PostDetailScreen() {
                     burstColor={theme.accent}>
                     <AppIcon
                       name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
-                      size={22}
+                      size={IconSize.medium}
                       color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
                     />
                   </AnimatedEngagementIcon>
@@ -363,8 +393,12 @@ export default function PostDetailScreen() {
                       message: `${post.author.displayName}: ${post.content}`,
                     });
                   }}
-                  hitSlop={8}>
-                  <AppIcon name="share" size={20} color={theme.textSecondary} />
+                  hitSlop={8}
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    pressed && { backgroundColor: theme.backgroundElement },
+                  ]}>
+                  <AppIcon name="share" size={IconSize.medium} color={theme.textSecondary} />
                 </Pressable>
               </View>
 
@@ -377,11 +411,7 @@ export default function PostDetailScreen() {
             </View>
 
             {replies.length === 0 ? (
-              <View style={styles.noRepliesWrap}>
-                <Text style={[styles.noRepliesText, { color: theme.textSecondary }]}>
-                  {t('post.firstReply')}
-                </Text>
-              </View>
+              <EmptyState icon="reply" message={t('post.firstReply')} />
             ) : (
               replies.map((reply) => (
                 <ReplyThread
@@ -405,29 +435,46 @@ export default function PostDetailScreen() {
             <Avatar
               name={currentUser?.displayName ?? 'L'}
               color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
-              size={34}
+              size={36}
             />
             <TextInput
               value={replyText}
               onChangeText={setReplyText}
               placeholder={t('post.replyPlaceholder')}
               placeholderTextColor={theme.textSecondary}
+              onFocus={() => setReplyFocused(true)}
+              onBlur={() => setReplyFocused(false)}
               style={[
                 styles.replyInput,
-                { color: theme.text, backgroundColor: theme.backgroundElement },
+                {
+                  color: theme.text,
+                  backgroundColor: theme.backgroundElement,
+                  borderColor: replyFocused ? theme.accent : 'transparent',
+                },
               ]}
             />
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('post.reply')}
+              accessibilityState={{ disabled: !replyText.trim() || sending, busy: sending }}
               onPress={() => void handleSendReply()}
               disabled={!replyText.trim() || sending}
-              style={[
+              style={({ pressed }) => [
                 styles.sendBtn,
                 {
-                  backgroundColor: theme.accent,
-                  opacity: !replyText.trim() || sending ? 0.4 : 1,
+                  backgroundColor:
+                    replyText.trim() && !sending ? theme.accent : theme.backgroundSelected,
+                },
+                pressed && {
+                  opacity: Motion.pressedOpacity,
+                  transform: [{ scale: Motion.pressedScale }],
                 },
               ]}>
-              <AppIcon name="send" size={16} color="#FFFFFF" />
+              <AppIcon
+                name="send"
+                size={IconSize.small}
+                color={replyText.trim() && !sending ? theme.inverseText : theme.textSecondary}
+              />
             </Pressable>
           </View>
         </KeyboardAvoidingView>
@@ -446,35 +493,36 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderBottomWidth: Hairline,
+  },
+  backButton: {
+    width: TouchTarget,
+    height: TouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
     flexShrink: 1,
-    fontSize: 18,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   headerMenu: {
     marginLeft: 'auto',
   },
   notFoundWrap: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
   },
-  notFoundText: {
-    fontSize: 15,
-  },
   scrollContent: {
-    paddingBottom: 24,
+    paddingBottom: Spacing.xxl,
   },
   ancestorRow: {
     flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
   },
   ancestorAvatarCol: {
     alignItems: 'center',
@@ -483,37 +531,36 @@ const styles = StyleSheet.create({
   threadLine: {
     width: 2,
     flex: 1,
-    marginTop: 6,
+    marginTop: Spacing.sm,
     borderRadius: 1,
   },
   ancestorContent: {
     flex: 1,
     minWidth: 0,
-    paddingBottom: 12,
-    gap: 4,
+    paddingBottom: Spacing.md,
+    gap: Spacing.xs,
   },
   ancestorHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   ancestorText: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Typography.callout,
   },
   replyChildren: {
-    marginLeft: 28,
+    marginLeft: Spacing.xxxl,
     borderLeftWidth: 2,
   },
   mainPost: {
-    padding: 16,
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.md,
   },
   authorInfo: {
     flex: 1,
@@ -521,87 +568,86 @@ const styles = StyleSheet.create({
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   displayName: {
     flexShrink: 1,
-    fontSize: 16,
-    fontWeight: '700',
+    ...Typography.bodyStrong,
   },
   handle: {
-    fontSize: 14,
+    ...Typography.subhead,
   },
   contentText: {
-    fontSize: 17,
-    lineHeight: 26,
+    ...Typography.headline,
+    fontWeight: '400',
   },
   timestamp: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   replyScopeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing.sm,
   },
   replyScopeText: {
-    fontSize: 13,
+    ...Typography.footnote,
     fontWeight: '600',
   },
   statsBar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderTopWidth: Hairline,
+    borderBottomWidth: Hairline,
   },
   statText: {
     flexShrink: 1,
-    fontSize: 13,
+    ...Typography.subhead,
   },
   statBold: {
-    fontWeight: '700',
+    ...Typography.subheadStrong,
+    fontVariant: ['tabular-nums'],
   },
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 4,
+  },
+  actionBtn: {
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   repliesHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   repliesTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  noRepliesWrap: {
-    padding: 28,
-    alignItems: 'center',
-  },
-  noRepliesText: {
-    fontSize: 13,
+    ...Typography.headline,
   },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderTopWidth: Hairline,
   },
   replyInput: {
     flex: 1,
-    height: 38,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    fontSize: 14,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.lg,
+    ...Typography.callout,
   },
   sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

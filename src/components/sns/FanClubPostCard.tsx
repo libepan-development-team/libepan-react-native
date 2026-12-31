@@ -3,7 +3,15 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import {
+  Hairline,
+  IconSize,
+  Motion,
+  Radius,
+  Spacing,
+  TouchTarget,
+  Typography,
+} from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -45,9 +53,7 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
             <Text style={[styles.authorName, { color: theme.text }]} numberOfLines={1}>
               {post.author.displayName}
             </Text>
-            {post.author.verified && (
-              <AppIcon name="verified" size={14} color={theme.accent} />
-            )}
+            {post.author.verified && <AppIcon name="verified" size={15} color={theme.accent} />}
           </View>
           <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
             @{post.author.handle} · {formatRelativeTime(post.createdAt, undefined, locale)}
@@ -55,9 +61,7 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
         </View>
         <View style={[styles.kindBadge, { backgroundColor: theme.accentSoft }]}>
           <AppIcon name={KIND_ICONS[post.kind]} size={13} color={theme.accent} />
-          <Text style={[styles.kindText, { color: theme.accent }]}>
-            {t('fanClub.membersOnly')}
-          </Text>
+          <Text style={[styles.kindText, { color: theme.accent }]}>{t('fanClub.membersOnly')}</Text>
         </View>
       </View>
 
@@ -85,7 +89,7 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
           accessibilityRole="link"
           accessibilityLabel={post.video.title}
           onPress={() => router.push(`/video/${post.video!.id}`)}
-          style={({ pressed }) => [styles.videoWrap, pressed && { opacity: 0.85 }]}>
+          style={({ pressed }) => [styles.videoWrap, pressed && styles.videoPressed]}>
           <VideoThumbnail video={post.video} showPlay />
           <Text style={[styles.videoTitle, { color: theme.text }]} numberOfLines={2}>
             {post.video.title}
@@ -104,26 +108,25 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
           accessibilityRole="button"
           accessibilityLabel={t('post.like')}
           accessibilityState={{ selected: liked }}
-          hitSlop={8}
+          hitSlop={{ left: Spacing.xs, right: Spacing.xs }}
           onPress={() => toggleFanClubPostLike(post.clubId, post.id)}
-          style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+          style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}>
           <AppIcon
             name={liked ? 'likeFilled' : 'like'}
-            size={19}
+            size={IconSize.small}
             color={liked ? theme.like : theme.textSecondary}
           />
-          <Text
-            style={[styles.actionText, { color: liked ? theme.like : theme.textSecondary }]}>
+          <Text style={[styles.actionText, { color: liked ? theme.like : theme.textSecondary }]}>
             {formatCount(post.stats.likes, locale)}
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('fanClub.comments')}
-          hitSlop={8}
+          hitSlop={{ left: Spacing.xs, right: Spacing.xs }}
           onPress={() => setCommentsVisible(true)}
-          style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-          <AppIcon name="reply" size={19} color={theme.textSecondary} />
+          style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}>
+          <AppIcon name="reply" size={IconSize.small} color={theme.textSecondary} />
           <Text style={[styles.actionText, { color: theme.textSecondary }]}>
             {formatCount(post.stats.comments, locale)}
           </Text>
@@ -143,47 +146,47 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
 
 const styles = StyleSheet.create({
   card: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
+    gap: Spacing.md,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: Spacing.md,
   },
   headerText: {
     flex: 1,
     minWidth: 0,
+    gap: Spacing.xxs,
   },
   authorNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
   },
   authorName: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
+    flexShrink: 1,
   },
   meta: {
-    fontSize: 13,
+    ...Typography.footnote,
   },
   kindBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
   },
   kindText: {
-    fontSize: 11,
-    fontWeight: '700',
+    ...Typography.captionStrong,
   },
   content: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Typography.callout,
   },
   image: {
     width: '100%',
@@ -204,32 +207,48 @@ const styles = StyleSheet.create({
     top: -70,
     width: 220,
     height: 220,
-    borderRadius: 110,
+    borderRadius: Radius.pill,
     opacity: 0.55,
   },
   videoWrap: {
-    gap: 8,
+    gap: Spacing.sm,
+  },
+  videoPressed: {
+    opacity: 0.94,
+    transform: [{ scale: 0.995 }],
   },
   videoTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 20,
+    ...Typography.callout,
+    fontWeight: '600',
   },
   articleWrap: {
+    // Cancel ArticleCard's own top margin; the card gap already spaces it.
+    marginTop: -Spacing.md,
     borderRadius: Radius.medium,
     overflow: 'hidden',
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 28,
-    marginTop: 2,
+    gap: Spacing.xxl,
+    // 44pt-tall buttons overlapping the card gap/padding, same rhythm
+    // as the timeline PostCard action row.
+    marginTop: -Spacing.sm,
+    marginBottom: -Spacing.sm,
   },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: Spacing.xs,
+    minWidth: TouchTarget,
+    minHeight: TouchTarget,
+  },
+  actionPressed: {
+    opacity: Motion.pressedOpacity,
+    transform: [{ scale: Motion.pressedScale }],
   },
   actionText: {
-    fontSize: 13,
+    ...Typography.caption,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
 });

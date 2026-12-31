@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/sns/AppIcon';
-import { Motion } from '@/constants/theme';
+import { IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
@@ -46,7 +46,7 @@ export function ComposeHeader({
           styles.closeButton,
           { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
         ]}>
-        <AppIcon name="close" size={22} color={theme.text} />
+        <AppIcon name="close" size={IconSize.medium} color={theme.text} />
       </Pressable>
 
       <View style={styles.rightGroup}>
@@ -56,7 +56,7 @@ export function ComposeHeader({
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('compose.drafts')}
-            style={({ pressed }) => [styles.draftsLink, { opacity: pressed ? 0.6 : 1 }]}>
+            style={({ pressed }) => [styles.draftsLink, { opacity: pressed ? Motion.pressedOpacity : 1 }]}>
             <Text style={[styles.draftsText, { color: theme.accent }]} numberOfLines={1}>
               {t('compose.drafts')}
             </Text>
@@ -73,18 +73,17 @@ export function ComposeHeader({
             styles.postBtn,
             {
               backgroundColor: enabled ? theme.accent : theme.backgroundSelected,
-              opacity: pressed && canSubmit ? 0.85 : 1,
+              opacity: pressed && canSubmit ? Motion.pressedOpacity : 1,
               transform: [{ scale: pressed && canSubmit ? Motion.pressedScale : 1 }],
             },
           ]}>
           {submitting ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={theme.inverseText} />
           ) : (
             <Text
               style={[
                 styles.postBtnText,
-                // White on accent; secondary gray on the pale disabled pill.
-                { color: enabled ? '#FFFFFF' : theme.textSecondary },
+                { color: enabled ? theme.inverseText : theme.textSecondary },
               ]}
               numberOfLines={1}>
               {submitLabel}
@@ -101,39 +100,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.sm,
   },
   closeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 999,
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: Spacing.lg,
   },
   draftsLink: {
-    paddingVertical: 6,
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xs,
   },
   draftsText: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
   postBtn: {
-    minWidth: 84,
-    minHeight: 38,
+    minWidth: 88,
+    minHeight: TouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 9,
-    borderRadius: 999,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
   },
   postBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.subheadStrong,
   },
 });

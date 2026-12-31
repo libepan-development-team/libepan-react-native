@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -35,7 +36,8 @@ export function FollowButton({ userId }: { userId: string }) {
           {
             backgroundColor: following ? theme.background : theme.inverseBg,
             borderColor: following ? theme.borderStrong : theme.inverseBg,
-            opacity: pending || pressed ? 0.65 : 1,
+            opacity: pending ? 0.5 : pressed ? Motion.pressedOpacity : 1,
+            transform: [{ scale: pressed && !pending ? Motion.pressedScale : 1 }],
           },
         ]}>
         <Text style={[styles.label, { color: following ? theme.text : theme.inverseText }]}>
@@ -54,13 +56,15 @@ export function FollowButton({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   container: { alignItems: 'flex-end', alignSelf: 'center', flexShrink: 1, maxWidth: '50%' },
   button: {
-    minHeight: 44,
+    minHeight: TouchTarget,
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
+    minWidth: 96,
+    alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
     borderWidth: 1,
   },
-  label: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  error: { fontSize: 12, marginTop: 4 },
+  label: { ...Typography.subheadStrong, textAlign: 'center' },
+  error: { ...Typography.caption, marginTop: Spacing.xs },
 });

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Share, StyleSheet, Text, View } from 'react-native';
 
+import { Hairline, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
@@ -67,14 +68,21 @@ export function PostCard({
     }
   };
 
-  const avatar = <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={42} />;
+  const avatar = (
+    <Avatar
+      name={post.author.displayName}
+      color={post.author.avatarColor}
+      uri={post.author.avatarUrl}
+      size={42}
+    />
+  );
 
   return (
     <View style={[styles.container, { borderBottomColor: theme.border }]}>
       {showPinnedBadge && post.pinned && (
         <View style={styles.repostBanner}>
           <View style={styles.repostIconCol}>
-            <AppIcon name="pinFilled" size={13} color={theme.textSecondary} />
+            <AppIcon name="pinFilled" size={14} color={theme.textSecondary} />
           </View>
           <Text style={[styles.repostText, { color: theme.textSecondary }]}>
             {t('post.pinned')}
@@ -94,8 +102,12 @@ export function PostCard({
 
       <View style={styles.row}>
         <View style={styles.avatarCol}>
-          {hideAuthorLink ? avatar : (
-            <ProfileLink userId={post.authorId} name={post.author.displayName}>{avatar}</ProfileLink>
+          {hideAuthorLink ? (
+            avatar
+          ) : (
+            <ProfileLink userId={post.authorId} name={post.author.displayName}>
+              {avatar}
+            </ProfileLink>
           )}
           {showThreadLine && (
             <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
@@ -113,19 +125,13 @@ export function PostCard({
             onShare={() => void handleShare()}
           />
 
-          <RichPostText
-            content={post.content}
-            style={styles.bodyText}
-            onPress={handleOpenPost}
-          />
+          <RichPostText content={post.content} style={styles.bodyText} onPress={handleOpenPost} />
 
           {post.poll && <PostPoll postId={post.id} poll={post.poll} />}
 
           {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
-          {post.media.length > 0 && (
-            <PostCardMedia media={post.media} onPress={handleOpenPost} />
-          )}
+          {post.media.length > 0 && <PostCardMedia media={post.media} onPress={handleOpenPost} />}
 
           {post.quote && <QuoteCard post={post.quote} />}
 
@@ -146,27 +152,28 @@ export function PostCard({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: Hairline,
   },
   repostBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 6,
+    // Same gutter as the avatar row below, so the banner label lines up
+    // with the post content column instead of the avatar's right edge.
+    gap: Spacing.md,
+    marginBottom: Spacing.xs,
   },
   repostIconCol: {
     width: 42,
     alignItems: 'flex-end',
-    paddingRight: 8,
   },
   repostText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...Typography.captionStrong,
   },
   row: {
     flexDirection: 'row',
-    gap: 12,
+    gap: Spacing.md,
   },
   avatarCol: {
     alignItems: 'center',
@@ -175,7 +182,7 @@ const styles = StyleSheet.create({
   threadLine: {
     width: 2,
     flex: 1,
-    marginTop: 6,
+    marginTop: Spacing.xs,
     borderRadius: 1,
   },
   contentCol: {
@@ -183,6 +190,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   bodyText: {
-    marginTop: 2,
+    marginTop: Spacing.xxs,
   },
 });

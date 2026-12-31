@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Hairline, Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
@@ -23,16 +24,21 @@ export function QuoteCard({ post }: { post: Post }) {
       style={({ pressed }) => [
         styles.card,
         {
-          borderColor: theme.borderStrong,
+          borderColor: theme.border,
           backgroundColor: pressed ? theme.backgroundElement : theme.background,
         },
       ]}>
       <View style={styles.header}>
-        <Avatar name={post.author.displayName} color={post.author.avatarColor} uri={post.author.avatarUrl} size={20} />
+        <Avatar
+          name={post.author.displayName}
+          color={post.author.avatarColor}
+          uri={post.author.avatarUrl}
+          size={20}
+        />
         <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
           {post.author.displayName}
         </Text>
-        {post.author.verified && <AppIcon name="verified" size={13} color={theme.accent} />}
+        {post.author.verified && <AppIcon name="verified" size={14} color={theme.accent} />}
         <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
           @{post.author.handle} · {formatRelativeTime(post.createdAt, undefined, locale)}
         </Text>
@@ -51,34 +57,30 @@ export function QuoteCard({ post }: { post: Post }) {
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
+    marginTop: Spacing.md,
+    borderWidth: Hairline,
+    borderRadius: Radius.medium,
+    padding: Spacing.md,
+    gap: Spacing.xs,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: Spacing.xs,
   },
   displayName: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...Typography.footnote,
+    fontWeight: '600',
     flexShrink: 1,
   },
   handle: {
-    fontSize: 13,
+    ...Typography.footnote,
     flexShrink: 2,
   },
   content: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...Typography.subhead,
   },
   articleTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 19,
+    ...Typography.subheadStrong,
   },
 });

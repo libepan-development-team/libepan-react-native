@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Motion } from '@/constants/theme';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
@@ -38,7 +38,7 @@ function ToolbarButton({ icon, label, onPress }: ToolbarButtonProps) {
           transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
         },
       ]}>
-      <AppIcon name={icon} size={22} color={theme.accent} />
+      <AppIcon name={icon} size={IconSize.medium} color={theme.accent} />
     </Pressable>
   );
 }
@@ -78,11 +78,10 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 14,
-    minHeight: 50,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xs,
+    borderTopWidth: Hairline,
+    gap: Spacing.md,
   },
   toolbar: {
     flex: 1,
@@ -91,16 +90,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-evenly',
   },
   toolbarButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   divider: {
-    width: StyleSheet.hairlineWidth,
+    width: Hairline,
     alignSelf: 'stretch',
-    marginVertical: 6,
+    marginVertical: Spacing.sm,
     opacity: 0.6,
   },
 });

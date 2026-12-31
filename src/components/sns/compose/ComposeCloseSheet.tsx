@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Elevation, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
@@ -49,9 +49,13 @@ export function ComposeCloseSheet({
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.primaryButton,
-                { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
+                {
+                  backgroundColor: theme.accent,
+                  opacity: pressed ? Motion.pressedOpacity : 1,
+                  transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+                },
               ]}>
-              <Text style={styles.primaryButtonText}>{t('compose.closeSaveDraft')}</Text>
+              <Text style={[styles.primaryButtonText, { color: theme.inverseText }]}>{t('compose.closeSaveDraft')}</Text>
             </Pressable>
           )}
           <Pressable
@@ -59,7 +63,11 @@ export function ComposeCloseSheet({
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.secondaryButton,
-              { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
+              {
+                  borderColor: theme.borderStrong,
+                  opacity: pressed ? Motion.pressedOpacity : 1,
+                  transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+                },
             ]}>
             <Text style={[styles.secondaryButtonText, { color: theme.like }]}>
               {t('compose.closeDiscard')}
@@ -68,7 +76,7 @@ export function ComposeCloseSheet({
           <Pressable
             onPress={onKeepEditing}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.keepButton, { opacity: pressed ? 0.7 : 1 }]}>
+            style={({ pressed }) => [styles.keepButton, { opacity: pressed ? Motion.pressedOpacity : 1 }]}>
             <Text style={[styles.keepButtonText, { color: theme.text }]}>
               {t('compose.closeKeepEditing')}
             </Text>
@@ -85,56 +93,56 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: Radius.large,
-    borderTopRightRadius: Radius.large,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
-    gap: 10,
+    ...Elevation.sheet,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.md,
   },
   handle: {
     alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: 8,
+    width: 36,
+    height: 5,
+    borderRadius: Radius.pill,
+    marginBottom: Spacing.sm,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '800',
+    ...Typography.headline,
   },
   message: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 6,
+    ...Typography.subhead,
+    marginBottom: Spacing.sm,
   },
   primaryButton: {
     alignItems: 'center',
-    paddingVertical: 13,
+    justifyContent: 'center',
+    minHeight: 52,
     borderRadius: Radius.pill,
   },
   primaryButtonText: {
-    // White on the accent background in both schemes.
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   secondaryButton: {
     alignItems: 'center',
-    paddingVertical: 13,
+    justifyContent: 'center',
+    minHeight: 52,
     borderRadius: Radius.pill,
     borderWidth: 1,
   },
   secondaryButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...Typography.callout,
+    fontWeight: '600',
   },
   keepButton: {
     alignItems: 'center',
-    paddingVertical: 10,
+    justifyContent: 'center',
+    minHeight: TouchTarget,
   },
   keepButtonText: {
-    fontSize: 15,
+    ...Typography.callout,
     fontWeight: '600',
   },
 });

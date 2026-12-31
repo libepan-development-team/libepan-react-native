@@ -9,6 +9,7 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { openProfile } from '@/components/sns/ProfileLink';
 import { EmptyState } from '@/components/sns/EmptyState';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
@@ -41,18 +42,20 @@ export default function NotificationsScreen() {
     return notifications;
   }, [filter, notifications]);
 
-  const iconForType = (type: NotificationType): { name: AppIconName; color: string } => {
+  const iconForType = (
+    type: NotificationType
+  ): { name: AppIconName; color: string; soft: string } => {
     switch (type) {
       case 'like':
-        return { name: 'likeFilled', color: theme.like };
+        return { name: 'likeFilled', color: theme.like, soft: theme.likeSoft };
       case 'repost':
-        return { name: 'repost', color: theme.repost };
+        return { name: 'repost', color: theme.repost, soft: theme.repostSoft };
       case 'follow':
-        return { name: 'personFilled', color: theme.accent };
+        return { name: 'personFilled', color: theme.accent, soft: theme.accentSoft };
       case 'mention':
-        return { name: 'mention', color: theme.accent };
+        return { name: 'mention', color: theme.accent, soft: theme.accentSoft };
       case 'reply':
-        return { name: 'reply', color: theme.accent };
+        return { name: 'reply', color: theme.accent, soft: theme.accentSoft };
     }
   };
 
@@ -77,7 +80,6 @@ export default function NotificationsScreen() {
         style={({ pressed }) => [
           styles.row,
           {
-            borderBottomColor: theme.border,
             backgroundColor: pressed
               ? theme.backgroundSelected
               : item.read
@@ -85,12 +87,12 @@ export default function NotificationsScreen() {
                 : theme.accentSoft,
           },
         ]}>
-        <View style={styles.iconCol}>
-          <AppIcon name={badge.name} size={20} color={badge.color} />
+        <View style={[styles.iconCol, { backgroundColor: badge.soft }]}>
+          <AppIcon name={badge.name} size={IconSize.small} color={badge.color} />
         </View>
         <View style={styles.bodyCol}>
           <View style={styles.actorHeader}>
-            <Avatar name={item.actor.displayName} color={item.actor.avatarColor} uri={item.actor.avatarUrl} size={32} />
+            <Avatar name={item.actor.displayName} color={item.actor.avatarColor} uri={item.actor.avatarUrl} size={36} />
             <Text style={[styles.time, { color: theme.textSecondary }]}>
               {formatRelativeTime(item.createdAt, nowMs, locale)}
             </Text>
@@ -112,6 +114,8 @@ export default function NotificationsScreen() {
           )}
         </View>
         {!item.read && <View style={[styles.unreadDot, { backgroundColor: theme.accent }]} />}
+        {/* Separator indented past the type badge, aligned with the body. */}
+        <View style={[styles.separator, { backgroundColor: theme.border }]} />
       </Pressable>
     );
   };
@@ -125,7 +129,7 @@ export default function NotificationsScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 12,
+                gap: Spacing.md,
                 flexShrink: 1,
                 minWidth: 0,
               }}>
@@ -134,15 +138,29 @@ export default function NotificationsScreen() {
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.back')}
-                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                <AppIcon name="back" size={22} color={theme.text} />
+                style={({ pressed }) => [
+                  styles.backButton,
+                  pressed && { opacity: Motion.pressedOpacity },
+                ]}>
+                <AppIcon name="back" size={IconSize.medium} color={theme.text} />
               </Pressable>
               <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
                 {t('notifications.title')}
               </Text>
             </View>
             {unreadNotificationsCount > 0 && (
-              <Pressable onPress={() => void markAllNotificationsRead()} hitSlop={8}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void markAllNotificationsRead()}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.markAllButton,
+                  { backgroundColor: theme.accentSoft },
+                  pressed && {
+                    opacity: Motion.pressedOpacity,
+                    transform: [{ scale: Motion.pressedScale }],
+                  },
+                ]}>
                 <Text style={[styles.markAllText, { color: theme.accent }]} numberOfLines={1}>
                   {t('notifications.markAllRead')}
                 </Text>
@@ -164,7 +182,7 @@ export default function NotificationsScreen() {
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           ListEmptyComponent={
-            <EmptyState message={t('notifications.empty')} />
+            <EmptyState icon="notifications" message={t('notifications.empty')} />
           }
         />
       </SafeAreaView>
@@ -177,65 +195,60 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: Hairline,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 6,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
   },
   title: {
     flexShrink: 1,
-    fontSize: 20,
-    fontWeight: '800',
+    ...Typography.headline,
+  },
+  backButton: {
+    width: TouchTarget,
+    height: TouchTarget,
+    marginLeft: -Spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markAllButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
   },
   markAllText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  tabRow: {
-    flexDirection: 'row',
-  },
-  tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingTop: 8,
-  },
-  tabLabelWrap: {
-    alignItems: 'center',
-    paddingBottom: 11,
-    position: 'relative',
-  },
-  tabLabel: {
-    fontSize: 14,
-  },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    height: 3,
-    width: '100%',
-    minWidth: 56,
-    borderRadius: 2,
+    ...Typography.subheadStrong,
   },
   row: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.lg,
+    gap: Spacing.md,
     alignItems: 'flex-start',
   },
+  separator: {
+    position: 'absolute',
+    left: Spacing.lg + 36 + Spacing.md,
+    right: 0,
+    bottom: 0,
+    height: Hairline,
+  },
   iconCol: {
-    width: 32,
-    alignItems: 'flex-end',
-    paddingTop: 4,
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bodyCol: {
     flex: 1,
-    gap: 6,
+    gap: Spacing.sm,
   },
   actorHeader: {
     flexDirection: 'row',
@@ -243,23 +256,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   time: {
-    fontSize: 12,
+    ...Typography.caption,
+    fontVariant: ['tabular-nums'],
   },
   message: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.callout,
   },
   actorName: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   snippet: {
-    fontSize: 13,
-    lineHeight: 19,
+    ...Typography.footnote,
   },
   unreadDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
-    marginTop: 10,
+    borderRadius: Radius.pill,
+    marginTop: Spacing.md,
   },
 });

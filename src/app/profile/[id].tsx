@@ -8,10 +8,12 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { FollowButton } from '@/components/sns/FollowButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { RichPostText } from '@/components/sns/RichPostText';
+import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -35,9 +37,9 @@ export default function ProfileByIdScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.back')}
-        style={styles.back}
+        style={({ pressed }) => [styles.back, pressed && { opacity: Motion.pressedOpacity }]}
         onPress={() => router.canGoBack() ? router.back() : router.replace('/')}>
-        <AppIcon name="back" size={22} color={theme.text} />
+        <AppIcon name="back" size={IconSize.medium} color={theme.text} />
       </Pressable>
       <Text
         accessibilityRole="header"
@@ -99,14 +101,24 @@ function PublicProfile({ userId }: { userId: string }) {
   if (failed) {
     return (
       <View style={styles.status}>
-        <Text accessibilityRole="alert" style={{ color: theme.text }}>
+        <Text accessibilityRole="alert" style={[styles.statusText, { color: theme.text }]}>
           {t('common.loadFailed')}
         </Text>
-        <Pressable accessibilityRole="button" style={styles.back} onPress={() => {
-          setFailed(false);
-          setAttempt((previous) => previous + 1);
-        }}>
-          <Text style={{ color: theme.accent }} numberOfLines={1}>
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.retryButton,
+            { backgroundColor: theme.accentSoft },
+            pressed && {
+              opacity: Motion.pressedOpacity,
+              transform: [{ scale: Motion.pressedScale }],
+            },
+          ]}
+          onPress={() => {
+            setFailed(false);
+            setAttempt((previous) => previous + 1);
+          }}>
+          <Text style={[styles.retryText, { color: theme.accent }]} numberOfLines={1}>
             {t('common.retry')}
           </Text>
         </Pressable>
@@ -120,7 +132,7 @@ function PublicProfile({ userId }: { userId: string }) {
 
   if (data === null) {
     return (
-      <Text style={[styles.status, { color: theme.textSecondary }]}>
+      <Text style={[styles.status, styles.statusText, { color: theme.textSecondary }]}>
         {t('profile.userNotFound')}
       </Text>
     );
@@ -136,7 +148,7 @@ function PublicProfile({ userId }: { userId: string }) {
           onBookmark={toggleBookmark} hideAuthorLink showPinnedBadge />
       ) : <ArticleCard article={item} variant="list" />}
       ListHeaderComponent={
-        <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
+        <View style={{ borderBottomWidth: Hairline, borderBottomColor: theme.border }}>
           <View style={[styles.banner, { backgroundColor: profile.bannerColor }]}>
             {profile.bannerUrl ? (
               <Image
@@ -149,7 +161,7 @@ function PublicProfile({ userId }: { userId: string }) {
           <View style={styles.profileBody}>
             <View style={styles.avatarRow}>
               <View style={styles.avatarOffset}>
-                <Avatar name={profile.displayName} color={profile.avatarColor} uri={profile.avatarUrl} size={78}
+                <Avatar name={profile.displayName} color={profile.avatarColor} uri={profile.avatarUrl} size={84}
                   borderWidth={4} borderColor={theme.background} />
               </View>
               <FollowButton userId={userId} />
@@ -158,9 +170,9 @@ function PublicProfile({ userId }: { userId: string }) {
               <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>
                 {profile.displayName}
               </Text>
-              {profile.verified && <AppIcon name="verified" size={18} color={theme.accent} />}
+              {profile.verified && <AppIcon name="verified" size={IconSize.small} color={theme.accent} />}
             </View>
-            <Text style={{ color: theme.textSecondary }}>@{profile.handle}</Text>
+            <Text style={[styles.handle, { color: theme.textSecondary }]}>@{profile.handle}</Text>
             {profile.bio.length > 0 && <RichPostText content={profile.bio} style={styles.bio} />}
             <View style={styles.stats}>
               <Pressable
@@ -172,7 +184,7 @@ function PublicProfile({ userId }: { userId: string }) {
                     params: { id: profile.id, tab: 'following' },
                   })
                 }>
-                <Text style={{ color: theme.textSecondary }}>
+                <Text style={[styles.statText, { color: theme.textSecondary }]}>
                   {t('profile.followingCount', {
                     count: formatCount(profile.followingCount, locale),
                   })}
@@ -187,7 +199,7 @@ function PublicProfile({ userId }: { userId: string }) {
                     params: { id: profile.id, tab: 'followers' },
                   })
                 }>
-                <Text style={{ color: theme.textSecondary }}>
+                <Text style={[styles.statText, { color: theme.textSecondary }]}>
                   {t('profile.followersCount', {
                     count: formatCount(profile.followersCount, locale),
                   })}
@@ -205,9 +217,10 @@ function PublicProfile({ userId }: { userId: string }) {
         </View>
       }
       ListEmptyComponent={
-        <Text style={[styles.status, { color: theme.textSecondary }]}>
-          {tab === 'posts' ? t('profile.noPostsYet') : t('profile.noPublicArticles')}
-        </Text>
+        <EmptyState
+          icon={tab === 'posts' ? 'editNote' : 'book'}
+          message={tab === 'posts' ? t('profile.noPostsYet') : t('profile.noPublicArticles')}
+        />
       }
     />
   );
@@ -218,19 +231,34 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    borderBottomWidth: Hairline,
   },
-  back: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  title: { flexShrink: 1, fontSize: 19, fontWeight: '800' },
-  status: { padding: 32, textAlign: 'center', alignItems: 'center' },
+  back: { minWidth: TouchTarget, minHeight: TouchTarget, justifyContent: 'center', alignItems: 'center' },
+  title: { flexShrink: 1, ...Typography.headline },
+  status: { padding: Spacing.xxxl, textAlign: 'center', alignItems: 'center', gap: Spacing.lg },
+  statusText: { ...Typography.subhead },
+  retryButton: {
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
+  },
+  retryText: { ...Typography.subheadStrong },
   banner: { height: 124, overflow: 'hidden' },
-  profileBody: { paddingHorizontal: 16, paddingBottom: 14 },
-  avatarRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  avatarOffset: { marginTop: -34 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: { fontSize: 21, fontWeight: '800', flexShrink: 1 },
-  bio: { marginTop: 10 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
+  profileBody: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg },
+  avatarRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginBottom: Spacing.sm,
+  },
+  avatarOffset: { marginTop: -42 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  name: { ...Typography.title, flexShrink: 1 },
+  handle: { ...Typography.subhead, marginTop: Spacing.xxs },
+  bio: { marginTop: Spacing.md, ...Typography.callout },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.lg, marginTop: Spacing.md },
+  statText: { ...Typography.subhead },
 });
