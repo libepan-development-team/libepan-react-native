@@ -157,6 +157,9 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           {currentUser.verified && (
             <AppIcon name="verified" size={IconSize.small} color={theme.accent} />
           )}
+          {currentUser.isPrivate && (
+            <AppIcon name="lock" size={IconSize.small} color={theme.textSecondary} />
+          )}
         </View>
         <Text style={[styles.handle, { color: theme.textSecondary }]}>
           @{currentUser.handle}

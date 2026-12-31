@@ -25,6 +25,8 @@ export default function FanClubsScreen() {
   const results = useMemo(() => searchFanClubs(query), [query, searchFanClubs]);
   const joined = useMemo(() => fanClubs.filter((c) => c.isMember), [fanClubs]);
   const recommended = useMemo(() => fanClubs.filter((c) => !c.isMember), [fanClubs]);
+  // One fan club per profile: owners get a link to their club, not create.
+  const ownedClub = useMemo(() => fanClubs.find((c) => c.isOwner) ?? null, [fanClubs]);
 
   const sectionHeader = (title: string) => (
     <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
@@ -43,9 +45,13 @@ export default function FanClubsScreen() {
           <Text style={[styles.headerTitle, { color: theme.text }]}>{t('fanClub.title')}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('fanClub.create')}
+            accessibilityLabel={ownedClub ? t('fanClub.goToMyClub') : t('fanClub.create')}
             hitSlop={8}
-            onPress={() => router.push('/fan-clubs/new')}
+            onPress={() =>
+              ownedClub
+                ? router.push(`/fan-clubs/${ownedClub.id}`)
+                : router.push('/fan-clubs/new')
+            }
             style={({ pressed }) => [
               styles.createButton,
               { backgroundColor: theme.accent },
@@ -54,9 +60,13 @@ export default function FanClubsScreen() {
                 transform: [{ scale: Motion.pressedScale }],
               },
             ]}>
-            <AppIcon name="add" size={IconSize.small} color={theme.inverseText} />
+            <AppIcon
+              name={ownedClub ? 'fanClub' : 'add'}
+              size={IconSize.small}
+              color={theme.inverseText}
+            />
             <Text style={[styles.createText, { color: theme.inverseText }]}>
-              {t('fanClub.createButton')}
+              {ownedClub ? t('fanClub.myClub') : t('fanClub.createButton')}
             </Text>
           </Pressable>
         </View>
@@ -109,6 +119,26 @@ export default function FanClubsScreen() {
             )
           ) : (
             <>
+              {ownedClub && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('fanClub.goToMyClub')}
+                  onPress={() => router.push(`/fan-clubs/${ownedClub.id}`)}
+                  style={({ pressed }) => [
+                    styles.limitNotice,
+                    {
+                      backgroundColor: theme.backgroundElement,
+                      borderColor: theme.border,
+                    },
+                    pressed && { opacity: Motion.pressedOpacity },
+                  ]}>
+                  <AppIcon name="lock" size={IconSize.small} color={theme.textSecondary} />
+                  <Text style={[styles.limitNoticeText, { color: theme.textSecondary }]}>
+                    {t('fanClub.onePerProfile', { name: ownedClub.name })}
+                  </Text>
+                  <AppIcon name="chevronRight" size={IconSize.small} color={theme.textSecondary} />
+                </Pressable>
+              )}
               {joined.length > 0 && (
                 <>
                   {sectionHeader(t('fanClub.joined'))}
@@ -199,5 +229,21 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...Typography.headline,
+  },
+  limitNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    minHeight: TouchTarget,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.large,
+    borderWidth: Hairline,
+  },
+  limitNoticeText: {
+    flex: 1,
+    ...Typography.subhead,
   },
 });

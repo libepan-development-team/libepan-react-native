@@ -52,11 +52,15 @@ export interface UserProfile {
   bannerColor: string;
   bannerUrl?: string;
   verified: boolean;
+  /** Private (locked) account: only approved followers see posts/media/lists. */
+  isPrivate?: boolean;
   followersCount: number;
   followingCount: number;
   postsCount: number;
   joinedAt: string;
   isFollowing?: boolean;
+  /** Viewer has a pending follow request to this (private) account. */
+  followRequestPending?: boolean;
   /** Topic tags representing user's primary posting/reading interests. */
   interests: string[];
 }
@@ -180,6 +184,8 @@ export interface UpdateProfileInput {
   avatarUrl?: string | null;
   /** Local/remote image URI; null clears back to the color banner, undefined keeps current. */
   bannerUrl?: string | null;
+  /** Private-account toggle; undefined keeps the current setting. */
+  isPrivate?: boolean;
 }
 
 export interface CreatePostInput {

@@ -1,6 +1,7 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { getRepositories } from '@/services/repositories';
+import { useAppSettings } from './AppSettingsContext';
 import type { FeedContextValue } from './feed/types';
 import { useArticleActions } from './feed/useArticleActions';
 import { useEngagementSignal } from './feed/useEngagementSignal';
@@ -163,6 +164,25 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     currentUser,
     setNotifications: data.setNotifications,
   });
+
+  // The private-account toggle persists in app settings; re-apply it to the
+  // (mock) profile once after load so a reload keeps the account locked.
+  const { isPrivateAccount } = useAppSettings();
+  const privateSyncDoneRef = useRef(false);
+  useEffect(() => {
+    if (!currentUser || privateSyncDoneRef.current) return;
+    privateSyncDoneRef.current = true;
+    if (Boolean(currentUser.isPrivate) !== isPrivateAccount) {
+      void updateProfile({
+        displayName: currentUser.displayName,
+        handle: currentUser.handle,
+        bio: currentUser.bio,
+        avatarColor: currentUser.avatarColor,
+        bannerColor: currentUser.bannerColor,
+        isPrivate: isPrivateAccount,
+      });
+    }
+  }, [currentUser, isPrivateAccount, updateProfile]);
 
   const value = useMemo<FeedContextValue>(
     () => ({

@@ -139,9 +139,11 @@ function PublicProfile({ userId }: { userId: string }) {
   }
 
   const profile = suggestedUsers.find((user) => user.id === userId) ?? data.profile;
+  // Private account: non-followers only see identity + the lock notice.
+  const locked = Boolean(profile.isPrivate) && !profile.isFollowing;
   return (
     <FlatList<Post | Article>
-      data={tab === 'posts' ? posts : articles}
+      data={locked ? [] : tab === 'posts' ? posts : articles}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => 'content' in item ? (
         <PostCard post={item} onLike={toggleLike} onRepost={toggleRepost}
@@ -171,12 +173,17 @@ function PublicProfile({ userId }: { userId: string }) {
                 {profile.displayName}
               </Text>
               {profile.verified && <AppIcon name="verified" size={IconSize.small} color={theme.accent} />}
+              {profile.isPrivate && (
+                <AppIcon name="lock" size={IconSize.small} color={theme.textSecondary} />
+              )}
             </View>
             <Text style={[styles.handle, { color: theme.textSecondary }]}>@{profile.handle}</Text>
             {profile.bio.length > 0 && <RichPostText content={profile.bio} style={styles.bio} />}
             <View style={styles.stats}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ disabled: locked }}
+                disabled={locked}
                 accessibilityLabel={t('profile.showFollowing', { count: profile.followingCount })}
                 onPress={() =>
                   router.push({
@@ -192,6 +199,8 @@ function PublicProfile({ userId }: { userId: string }) {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ disabled: locked }}
+                disabled={locked}
                 accessibilityLabel={t('profile.showFollowers', { count: profile.followersCount })}
                 onPress={() =>
                   router.push({
@@ -207,20 +216,30 @@ function PublicProfile({ userId }: { userId: string }) {
               </Pressable>
             </View>
           </View>
-          <NativeSegmentedTabs
-            items={[
-              { id: 'posts', label: t('profile.posts') },
-              { id: 'articles', label: t('profile.articles') },
-            ]}
-            selectedId={tab} onSelect={setTab}
-          />
+          {!locked && (
+            <NativeSegmentedTabs
+              items={[
+                { id: 'posts', label: t('profile.posts') },
+                { id: 'articles', label: t('profile.articles') },
+              ]}
+              selectedId={tab} onSelect={setTab}
+            />
+          )}
         </View>
       }
       ListEmptyComponent={
-        <EmptyState
-          icon={tab === 'posts' ? 'editNote' : 'book'}
-          message={tab === 'posts' ? t('profile.noPostsYet') : t('profile.noPublicArticles')}
-        />
+        locked ? (
+          <EmptyState
+            icon="lock"
+            title={t('profile.privateAccountTitle')}
+            message={t('profile.privateAccountBody')}
+          />
+        ) : (
+          <EmptyState
+            icon={tab === 'posts' ? 'editNote' : 'book'}
+            message={tab === 'posts' ? t('profile.noPostsYet') : t('profile.noPublicArticles')}
+          />
+        )
       }
     />
   );

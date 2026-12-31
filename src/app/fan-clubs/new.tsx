@@ -15,8 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { FAN_CLUB_CATEGORY_KEYS, FanClubCover } from '@/components/sns/FanClubCard';
-import { Radius } from '@/constants/theme';
+import { Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -40,13 +41,16 @@ const MAX_DESCRIPTION = 200;
 export default function NewFanClubScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { createFanClub } = useFeed();
+  const { createFanClub, fanClubs } = useFeed();
+  // One fan club per profile: owners cannot create a second one.
+  const ownedClub = fanClubs.find((c) => c.isOwner) ?? null;
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [themeIndex, setThemeIndex] = useState(0);
   const [category, setCategory] = useState<FanClubCategory>('creator');
   const [creating, setCreating] = useState(false);
+  const [createFailed, setCreateFailed] = useState(false);
 
   const trimmedName = name.trim();
   const canCreate = trimmedName.length > 0 && !creating;
@@ -55,6 +59,7 @@ export default function NewFanClubScreen() {
   const handleCreate = async () => {
     if (!canCreate) return;
     setCreating(true);
+    setCreateFailed(false);
     try {
       const club = await createFanClub({
         name: trimmedName,
@@ -68,10 +73,56 @@ export default function NewFanClubScreen() {
       } else {
         router.back();
       }
+    } catch {
+      // e.g. the one-club-per-profile limit in the repository layer.
+      setCreateFailed(true);
     } finally {
       setCreating(false);
     }
   };
+
+  if (ownedClub) {
+    return (
+      <ColumnShell>
+        <SafeAreaView style={styles.safeArea} edges={['top']}>
+          <View style={[styles.header, { borderBottomColor: theme.border }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              hitSlop={8}
+              onPress={() => router.back()}
+              style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <AppIcon name="close" size={22} color={theme.text} />
+            </Pressable>
+            <Text style={[styles.headerTitle, { color: theme.text }]}>
+              {t('fanClub.create')}
+            </Text>
+          </View>
+          <EmptyState
+            icon="fanClub"
+            title={t('fanClub.onePerProfileTitle')}
+            message={t('fanClub.onePerProfile', { name: ownedClub.name })}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('fanClub.goToMyClub')}
+              onPress={() => router.replace(`/fan-clubs/${ownedClub.id}`)}
+              style={({ pressed }) => [
+                styles.myClubButton,
+                { backgroundColor: theme.accent },
+                pressed && {
+                  opacity: Motion.pressedOpacity,
+                  transform: [{ scale: Motion.pressedScale }],
+                },
+              ]}>
+              <Text style={[styles.myClubText, { color: theme.inverseText }]}>
+                {t('fanClub.goToMyClub')}
+              </Text>
+            </Pressable>
+          </EmptyState>
+        </SafeAreaView>
+      </ColumnShell>
+    );
+  }
 
   return (
     <ColumnShell>
@@ -145,6 +196,11 @@ export default function NewFanClubScreen() {
               {trimmedName.length === 0 && name.length > 0 ? (
                 <Text style={[styles.error, { color: theme.like }]}>
                   {t('fanClub.nameRequired')}
+                </Text>
+              ) : null}
+              {createFailed ? (
+                <Text accessibilityRole="alert" style={[styles.error, { color: theme.like }]}>
+                  {t('fanClub.createFailed')}
                 </Text>
               ) : null}
 
@@ -336,5 +392,14 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  myClubButton: {
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
+  },
+  myClubText: {
+    ...Typography.subheadStrong,
   },
 });

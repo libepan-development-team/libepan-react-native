@@ -22,6 +22,7 @@ export function UserRow({ user }: { user: UserProfile }) {
               {user.displayName}
             </Text>
             {user.verified && <AppIcon name="verified" size={14} color={theme.accent} />}
+            {user.isPrivate && <AppIcon name="lock" size={14} color={theme.textSecondary} />}
           </View>
           <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
             @{user.handle}

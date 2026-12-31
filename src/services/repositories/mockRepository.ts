@@ -146,6 +146,14 @@ export function createMockRepositories(): DataRepositories {
   let videos: VideoPost[] = INITIAL_VIDEOS.map((v) => cloneVideo(v, users));
   const engagementLog: EngagementEvent[] = [];
   const follows = new Set(MOCK_FOLLOWS.map(([a, b]) => `${a}->${b}`));
+  /** Pending follow requests to private accounts, `${requesterId}->${targetId}`. */
+  const followRequests = new Set<string>();
+  /** Viewer-relative profile: follow state comes from the graph, not the row. */
+  const presentUser = (user: UserProfile, viewerId: string = CURRENT_USER_ID): UserProfile => ({
+    ...user,
+    isFollowing: follows.has(`${viewerId}->${user.id}`),
+    followRequestPending: followRequests.has(`${viewerId}->${user.id}`),
+  });
   let postCounter = 100;
   let articleCounter = 100;
   let fanClubs: FanClub[] = INITIAL_FAN_CLUBS.map((c) => ({
@@ -649,6 +657,7 @@ export function createMockRepositories(): DataRepositories {
         bannerColor: input.bannerColor,
         bannerUrl:
           input.bannerUrl === undefined ? me.bannerUrl : (input.bannerUrl ?? undefined),
+        isPrivate: input.isPrivate === undefined ? me.isPrivate : input.isPrivate,
       };
       users.set(CURRENT_USER_ID, updated);
       return { ...updated };
@@ -656,13 +665,13 @@ export function createMockRepositories(): DataRepositories {
 
     async getProfileById(userId: string): Promise<UserProfile | null> {
       const found = users.get(userId);
-      return found ? { ...found } : null;
+      return found ? presentUser(found) : null;
     },
 
     async getSuggestedUsers(viewerId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
         .filter((u) => u.id !== viewerId)
-        .map((u) => ({ ...u }));
+        .map((u) => presentUser(u, viewerId));
     },
 
     async toggleFollow(viewerId: string, targetUserId: string): Promise<ToggleResult> {
@@ -670,26 +679,42 @@ export function createMockRepositories(): DataRepositories {
       const viewer = users.get(viewerId);
       if (!target || !viewer) throw new Error('User not found');
 
-      target.isFollowing = !target.isFollowing;
       const edge = `${viewerId}->${targetUserId}`;
-      if (target.isFollowing) follows.add(edge);
-      else follows.delete(edge);
-      target.followersCount = Math.max(0, target.followersCount + (target.isFollowing ? 1 : -1));
-      viewer.followingCount = Math.max(0, viewer.followingCount + (target.isFollowing ? 1 : -1));
-
-      return { active: Boolean(target.isFollowing), count: target.followersCount };
+      if (follows.has(edge)) {
+        // Unfollow.
+        follows.delete(edge);
+        target.isFollowing = false;
+        target.followersCount = Math.max(0, target.followersCount - 1);
+        viewer.followingCount = Math.max(0, viewer.followingCount - 1);
+        return { active: false, requested: false, count: target.followersCount };
+      }
+      if (followRequests.has(edge)) {
+        // Cancel a pending request to a private account.
+        followRequests.delete(edge);
+        return { active: false, requested: false, count: target.followersCount };
+      }
+      if (target.isPrivate && viewerId !== targetUserId) {
+        // Private account: following needs approval, so park a request.
+        followRequests.add(edge);
+        return { active: false, requested: true, count: target.followersCount };
+      }
+      follows.add(edge);
+      target.isFollowing = true;
+      target.followersCount += 1;
+      viewer.followingCount += 1;
+      return { active: true, requested: false, count: target.followersCount };
     },
 
     async getFollowing(userId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
         .filter((u) => follows.has(`${userId}->${u.id}`))
-        .map((u) => ({ ...u, isFollowing: follows.has(`${CURRENT_USER_ID}->${u.id}`) }));
+        .map((u) => presentUser(u));
     },
 
     async getFollowers(userId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
         .filter((u) => follows.has(`${u.id}->${userId}`))
-        .map((u) => ({ ...u, isFollowing: follows.has(`${CURRENT_USER_ID}->${u.id}`) }));
+        .map((u) => presentUser(u));
     },
 
     async searchUsers(query: string): Promise<UserProfile[]> {
@@ -699,7 +724,7 @@ export function createMockRepositories(): DataRepositories {
           if (!normalized) return u.id !== CURRENT_USER_ID;
           return `${u.displayName} ${u.handle} ${u.bio}`.toLowerCase().includes(normalized);
         })
-        .map((u) => ({ ...u }));
+        .map((u) => presentUser(u));
     },
   };
 
@@ -769,6 +794,10 @@ export function createMockRepositories(): DataRepositories {
     async createFanClub(ownerId: string, input: CreateFanClubInput): Promise<FanClub> {
       const owner = users.get(ownerId) ?? users.get(CURRENT_USER_ID);
       if (!owner) throw new Error(`Unknown owner: ${ownerId}`);
+      // One fan club per profile.
+      if (fanClubs.some((c) => c.ownerId === owner.id)) {
+        throw new Error('Fan club limit reached: one club per profile');
+      }
       fanClubCounter += 1;
       const club: FanClub = {
         id: `club_local_${fanClubCounter}`,

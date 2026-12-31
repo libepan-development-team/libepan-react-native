@@ -103,9 +103,18 @@ export function useProfileActions({
           (await repos.profiles.getProfileById(targetUserId));
         if (!target) throw new Error('User not found');
 
-        const { active, count } = await repos.profiles.toggleFollow(currentUser.id, targetUserId);
-        const delta = active ? 1 : -1;
-        const updatedTarget = { ...target, isFollowing: active, followersCount: count };
+        const { active, count, requested } = await repos.profiles.toggleFollow(
+          currentUser.id,
+          targetUserId
+        );
+        // Requesting/cancelling a private-account follow is not a follow yet.
+        const delta = (active ? 1 : 0) - (target.isFollowing ? 1 : 0);
+        const updatedTarget = {
+          ...target,
+          isFollowing: active,
+          followRequestPending: Boolean(requested),
+          followersCount: count,
+        };
         setSuggestedUsers((users) =>
           users.some((user) => user.id === targetUserId)
             ? users.map((user) => (user.id === targetUserId ? updatedTarget : user))
@@ -118,8 +127,10 @@ export function useProfileActions({
               followingCount: Math.max(0, user.followingCount + delta),
             }
         );
-        applyFollowSignal(target.id, target.interests, delta);
-        bumpRankSnapshot();
+        if (delta !== 0) {
+          applyFollowSignal(target.id, target.interests, delta > 0 ? 1 : -1);
+          bumpRankSnapshot();
+        }
       } finally {
         requests.delete(targetUserId);
         setPendingFollowIds(new Set(requests));

@@ -9,18 +9,27 @@ import { useTranslation } from '@/i18n';
 export function FollowButton({ userId }: { userId: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { currentUser, followingIds, pendingFollowIds, toggleFollow } = useFeed();
+  const { currentUser, followingIds, pendingFollowIds, suggestedUsers, toggleFollow } = useFeed();
   const [failed, setFailed] = useState(false);
 
   if (!currentUser || currentUser.id === userId) return null;
 
   const following = followingIds.has(userId);
+  const requested =
+    !following &&
+    Boolean(suggestedUsers.find((user) => user.id === userId)?.followRequestPending);
   const pending = pendingFollowIds.has(userId);
   return (
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={following ? t('follow.unfollowAction') : t('follow.followAction')}
+        accessibilityLabel={
+          following
+            ? t('follow.unfollowAction')
+            : requested
+              ? t('follow.cancelRequestAction')
+              : t('follow.followAction')
+        }
         accessibilityState={{ disabled: pending, busy: pending }}
         disabled={pending}
         onPress={async () => {
@@ -34,14 +43,24 @@ export function FollowButton({ userId }: { userId: string }) {
         style={({ pressed }) => [
           styles.button,
           {
-            backgroundColor: following ? theme.background : theme.inverseBg,
-            borderColor: following ? theme.borderStrong : theme.inverseBg,
+            backgroundColor: following || requested ? theme.background : theme.inverseBg,
+            borderColor: following || requested ? theme.borderStrong : theme.inverseBg,
             opacity: pending ? 0.5 : pressed ? Motion.pressedOpacity : 1,
             transform: [{ scale: pressed && !pending ? Motion.pressedScale : 1 }],
           },
         ]}>
-        <Text style={[styles.label, { color: following ? theme.text : theme.inverseText }]}>
-          {pending ? t('follow.updating') : following ? t('follow.following') : t('follow.follow')}
+        <Text
+          style={[
+            styles.label,
+            { color: following || requested ? theme.text : theme.inverseText },
+          ]}>
+          {pending
+            ? t('follow.updating')
+            : following
+              ? t('follow.following')
+              : requested
+                ? t('follow.requested')
+                : t('follow.follow')}
         </Text>
       </Pressable>
       {failed && !pending && (

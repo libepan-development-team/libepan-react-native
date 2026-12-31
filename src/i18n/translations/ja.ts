@@ -219,12 +219,16 @@ export const ja = {
   'profile.userNotFound': 'ユーザーが見つかりませんでした。',
   'profile.notFollowingAnyone': 'まだ誰もフォローしていません。',
   'profile.noFollowersYet': 'まだフォロワーがいません。',
+  'profile.privateAccountTitle': 'このアカウントは非公開です',
+  'profile.privateAccountBody': '承認されたフォロワーだけが投稿やフォロー一覧を見られます。',
   'follow.follow': 'フォロー',
   'follow.following': 'フォロー中',
   'follow.followAction': 'フォローする',
   'follow.unfollowAction': 'フォローを解除',
   'follow.updating': '更新中…',
   'follow.updateFailed': '更新できませんでした。再試行してください。',
+  'follow.requested': 'リクエスト済み',
+  'follow.cancelRequestAction': 'フォローリクエストを取り消す',
 
   // Profile edit
   'profileEdit.title': 'プロフィールを編集',
@@ -429,6 +433,11 @@ export const ja = {
   'fanClub.noComments': 'まだコメントはありません',
   'fanClub.deleteComment': 'コメントを削除',
   'fanClub.sendComment': 'コメントを送信',
+  'fanClub.onePerProfileTitle': 'ファンクラブは1つまでです',
+  'fanClub.onePerProfile': 'ファンクラブは1プロフィールにつき1つまでです。あなたのファンクラブは「{name}」です。',
+  'fanClub.myClub': 'マイファンクラブ',
+  'fanClub.goToMyClub': '自分のファンクラブを開く',
+  'fanClub.createFailed': '作成できませんでした。もう一度お試しください。',
   'explore.fanClubs': 'ファンクラブ',
 } as const;
 

@@ -104,13 +104,28 @@ function AccountSection() {
 function PrivacySection() {
   const { t } = useTranslation();
   const { isPrivateAccount, setIsPrivateAccount } = useAppSettings();
+  const { currentUser, updateProfile } = useFeed();
+  const value = currentUser ? Boolean(currentUser.isPrivate) : isPrivateAccount;
   return (
     <>
       <SettingsToggleRow
         label={t('settings.privateAccount')}
         description={t('settings.privateAccountHint')}
-        value={isPrivateAccount}
-        onValueChange={setIsPrivateAccount}
+        value={value}
+        onValueChange={(next) => {
+          // Persist in app settings and apply to the profile right away.
+          setIsPrivateAccount(next);
+          if (currentUser) {
+            void updateProfile({
+              displayName: currentUser.displayName,
+              handle: currentUser.handle,
+              bio: currentUser.bio,
+              avatarColor: currentUser.avatarColor,
+              bannerColor: currentUser.bannerColor,
+              isPrivate: next,
+            });
+          }
+        }}
       />
       <SettingsRow icon="mute" label={t('settings.mute')} value={t('common.comingSoon')} disabled />
       <SettingsRow icon="block" label={t('settings.block')} value={t('common.comingSoon')} disabled />

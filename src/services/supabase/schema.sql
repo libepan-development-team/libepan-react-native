@@ -13,6 +13,8 @@ create table if not exists public.profiles (
   banner_color text not null default '#1D9BF0',
   banner_url text,
   verified boolean not null default false,
+  -- Private (locked) account: only approved followers see posts/media/lists.
+  is_private boolean not null default false,
   followers_count integer not null default 0,
   following_count integer not null default 0,
   posts_count integer not null default 0,
@@ -26,6 +28,16 @@ create table if not exists public.follows (
   created_at timestamptz not null default now(),
   primary key (follower_id, following_id),
   check (follower_id <> following_id)
+);
+
+-- Pending follow requests to private accounts. Approving one inserts into
+-- public.follows and deletes the request row; rejecting just deletes it.
+create table if not exists public.follow_requests (
+  requester_id uuid not null references public.profiles (id) on delete cascade,
+  target_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (requester_id, target_id),
+  check (requester_id <> target_id)
 );
 
 create table if not exists public.posts (
@@ -160,6 +172,18 @@ alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
 alter table public.articles enable row level security;
 alter table public.follows enable row level security;
+alter table public.follow_requests enable row level security;
+
+-- Private-account RLS outline:
+--   profiles: SELECT for everyone (name/handle/avatar stay discoverable);
+--             UPDATE only self. is_private gates content, not identity.
+--   posts/articles/post_media: SELECT when the author is public, is
+--             auth.uid(), or a follows row (auth.uid() -> author) exists.
+--   follows:  SELECT when either side is public, is auth.uid(), or
+--             auth.uid() follows that side (lists of private accounts are
+--             followers-only).
+--   follow_requests: SELECT/INSERT/DELETE for the requester; SELECT/DELETE
+--             (approve/reject) for the target.
 alter table public.post_likes enable row level security;
 alter table public.post_reposts enable row level security;
 alter table public.post_bookmarks enable row level security;
@@ -220,6 +244,10 @@ create table if not exists public.fan_club_post_comments (
   created_at timestamptz not null default now()
 );
 
+-- One fan club per profile.
+create unique index if not exists fan_clubs_one_per_owner_idx
+  on public.fan_clubs (owner_id);
+
 create index if not exists fan_club_posts_club_created_idx
   on public.fan_club_posts (club_id, created_at desc);
 create index if not exists fan_club_post_comments_post_created_idx
@@ -234,7 +262,8 @@ alter table public.fan_club_post_comments enable row level security;
 
 -- RLS policy outline (write the actual policies when Supabase Auth lands):
 --   fan_clubs:        SELECT for everyone (discovery/search + preview);
---                     INSERT where owner_id = auth.uid();
+--                     INSERT where owner_id = auth.uid() (the unique index
+--                     on owner_id enforces one club per profile);
 --                     UPDATE/DELETE only by the owner.
 --   fan_club_members: SELECT for everyone (member counts / joined state);
 --                     INSERT/DELETE only for self (user_id = auth.uid()),

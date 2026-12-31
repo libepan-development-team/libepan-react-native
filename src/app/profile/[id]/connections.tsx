@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { UserRow } from '@/components/sns/UserRow';
 import { useFeed } from '@/context/FeedContext';
@@ -24,7 +25,7 @@ export default function ConnectionsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
-  const { loadConnections, followingIds } = useFeed();
+  const { currentUser, loadConnections, followingIds } = useFeed();
   const [tab, setTab] = useState<ConnectionsTab>(tabParam === 'followers' ? 'followers' : 'following');
   const [data, setData] = useState<ConnectionsData | null | undefined>(undefined);
 
@@ -41,6 +42,12 @@ export default function ConnectionsScreen() {
   }, [id, loadConnections, followingIds]);
 
   const users = data ? (tab === 'following' ? data.following : data.followers) : [];
+  // Private account: follow lists are followers-only (own lists stay visible).
+  const locked = Boolean(
+    data?.profile.isPrivate &&
+      data.profile.id !== currentUser?.id &&
+      !followingIds.has(data.profile.id)
+  );
 
   return (
     <ColumnShell>
@@ -75,7 +82,13 @@ export default function ConnectionsScreen() {
           />
         </View>
 
-        {typeof id !== 'string' || data === null ? (
+        {locked ? (
+          <EmptyState
+            icon="lock"
+            title={t('profile.privateAccountTitle')}
+            message={t('profile.privateAccountBody')}
+          />
+        ) : typeof id !== 'string' || data === null ? (
           <Text style={[styles.status, { color: theme.textSecondary }]}>
             {t('profile.userNotFound')}
           </Text>

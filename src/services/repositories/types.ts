@@ -27,6 +27,8 @@ export interface FeedQueryOptions {
 export interface ToggleResult {
   active: boolean;
   count: number;
+  /** Follow only: a request to a private account is now pending approval. */
+  requested?: boolean;
 }
 
 export interface FeedRepository {
@@ -93,7 +95,10 @@ export interface FanClubRepository {
   /** All clubs, viewer-relative membership flags filled in. */
   getFanClubs(viewerId: string): Promise<FanClub[]>;
   searchFanClubs(query: string, viewerId: string): Promise<FanClub[]>;
-  /** Creates a club; the creator becomes owner and first member. */
+  /**
+   * Creates a club; the creator becomes owner and first member.
+   * One club per profile: rejects when the owner already owns a club.
+   */
   createFanClub(ownerId: string, input: CreateFanClubInput): Promise<FanClub>;
   /** Join/leave a club. Owners cannot leave their own club. */
   toggleMembership(clubId: string, userId: string): Promise<FanClub>;
