@@ -165,3 +165,66 @@ alter table public.post_reposts enable row level security;
 alter table public.post_bookmarks enable row level security;
 alter table public.notifications enable row level security;
 alter table public.user_interactions enable row level security;
+
+-- Fan clubs (Weverse-style members-only communities).
+-- Paid subscriptions are a future tier: subscription_enabled stays false
+-- and no billing columns exist yet.
+create table if not exists public.fan_clubs (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  name text not null,
+  description text not null default '',
+  cover_start text not null default '#0F172A',
+  cover_end text not null default '#1D9BF0',
+  cover_image_url text,
+  icon_color text not null default '#1D9BF0',
+  category text not null default 'other'
+    check (category in ('music', 'creator', 'tech', 'lifestyle', 'game', 'other')),
+  member_count integer not null default 1,
+  subscription_enabled boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.fan_club_members (
+  club_id uuid not null references public.fan_clubs (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  role text not null default 'member' check (role in ('owner', 'member')),
+  joined_at timestamptz not null default now(),
+  primary key (club_id, user_id)
+);
+
+create table if not exists public.fan_club_posts (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null references public.fan_clubs (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null default 'text' check (kind in ('text', 'image', 'video', 'article')),
+  content text not null default '',
+  image_url text,
+  image_start text,
+  image_end text,
+  video_id text,
+  article_id uuid references public.articles (id) on delete set null,
+  likes_count integer not null default 0,
+  comments_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists fan_club_posts_club_created_idx
+  on public.fan_club_posts (club_id, created_at desc);
+create index if not exists fan_club_members_user_idx
+  on public.fan_club_members (user_id);
+
+alter table public.fan_clubs enable row level security;
+alter table public.fan_club_members enable row level security;
+alter table public.fan_club_posts enable row level security;
+
+-- RLS policy outline (write the actual policies when Supabase Auth lands):
+--   fan_clubs:        SELECT for everyone (discovery/search + preview);
+--                     INSERT where owner_id = auth.uid();
+--                     UPDATE/DELETE only by the owner.
+--   fan_club_members: SELECT for everyone (member counts / joined state);
+--                     INSERT/DELETE only for self (user_id = auth.uid()),
+--                     and the owner row cannot be deleted.
+--   fan_club_posts:   SELECT/INSERT only when a fan_club_members row exists
+--                     for (club_id, auth.uid()) — this is what makes the
+--                     content members-only; UPDATE/DELETE only by author.

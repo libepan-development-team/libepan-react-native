@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { DataRepositories } from '@/services/repositories';
-import type { Article, NotificationItem, Post, UserProfile, VideoPost } from '@/types/sns';
+import type {
+  Article,
+  FanClub,
+  FanClubPost,
+  NotificationItem,
+  Post,
+  UserProfile,
+  VideoPost,
+} from '@/types/sns';
 import type { EngagementSignal } from './useEngagementSignal';
 
 interface UseFeedDataParams {
@@ -25,6 +33,10 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
   const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
   const [myArticles, setMyArticles] = useState<Article[]>([]);
   const [videos, setVideos] = useState<VideoPost[]>([]);
+  const [fanClubs, setFanClubs] = useState<FanClub[]>([]);
+  const [fanClubPostsByClub, setFanClubPostsByClub] = useState<
+    Record<string, FanClubPost[]>
+  >({});
   const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
   const followRequestsRef = useRef(new Set<string>());
   // A refresh that overlaps a follow request may contain older profile counts.
@@ -36,7 +48,7 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
   const fetchSnapshot = useCallback(async () => {
     const profileRevision = followRequestsRef.current.size ? null : followRevisionRef.current;
     const me = await repos.profiles.getCurrentUser();
-    const [candidates, pubArticles, mineArticles, users, notifList, videoList] =
+    const [candidates, pubArticles, mineArticles, users, notifList, videoList, clubList] =
       await Promise.all([
         repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
         repos.articles.getPublishedArticles(),
@@ -44,8 +56,26 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
         repos.profiles.getSuggestedUsers(me.id),
         repos.notifications.getNotifications(me.id),
         repos.videos.getVideos(me.id),
+        repos.fanClubs.getFanClubs(me.id),
       ]);
-    return { me, candidates, pubArticles, mineArticles, users, notifList, videoList, profileRevision };
+    // Members-only feeds are loaded for joined clubs only.
+    const joinedPosts = await Promise.all(
+      clubList
+        .filter((club) => club.isMember)
+        .map(async (club) => [club.id, await repos.fanClubs.getFanClubPosts(club.id, me.id)] as const)
+    );
+    return {
+      me,
+      candidates,
+      pubArticles,
+      mineArticles,
+      users,
+      notifList,
+      videoList,
+      clubList,
+      clubPosts: Object.fromEntries(joinedPosts) as Record<string, FanClubPost[]>,
+      profileRevision,
+    };
   }, [repos]);
 
   const applySnapshot = useCallback(
@@ -59,6 +89,8 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
       setMyArticles(snapshot.mineArticles);
       setNotifications(snapshot.notifList);
       setVideos(snapshot.videoList);
+      setFanClubs(snapshot.clubList);
+      setFanClubPostsByClub(snapshot.clubPosts);
       setRankSnapshotMs(Date.now());
 
       seedInterestWeights(snapshot.me.interests);
@@ -138,6 +170,10 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
     setMyArticles,
     videos,
     setVideos,
+    fanClubs,
+    setFanClubs,
+    fanClubPostsByClub,
+    setFanClubPostsByClub,
     suggestedUsers,
     setSuggestedUsers,
     notifications,

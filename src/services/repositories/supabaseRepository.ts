@@ -227,6 +227,15 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
       toggleLike: async () => notConfigured('videos.toggleLike'),
       toggleSave: async () => notConfigured('videos.toggleSave'),
     },
+    fanClubs: {
+      getFanClubs: async () => notConfigured('fanClubs.getFanClubs'),
+      searchFanClubs: async () => notConfigured('fanClubs.searchFanClubs'),
+      createFanClub: async () => notConfigured('fanClubs.createFanClub'),
+      toggleMembership: async () => notConfigured('fanClubs.toggleMembership'),
+      getFanClubPosts: async () => notConfigured('fanClubs.getFanClubPosts'),
+      createFanClubPost: async () => notConfigured('fanClubs.createFanClubPost'),
+      toggleFanClubPostLike: async () => notConfigured('fanClubs.toggleFanClubPostLike'),
+    },
   };
 }
 

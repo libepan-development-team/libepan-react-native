@@ -2,14 +2,21 @@ import {
   buildInitialNotifications,
   CURRENT_USER_ID,
   INITIAL_ARTICLES,
+  INITIAL_FAN_CLUBS,
+  INITIAL_FAN_CLUB_POSTS,
   INITIAL_POSTS,
   INITIAL_VIDEOS,
+  MOCK_FAN_CLUB_MEMBERS,
   MOCK_FOLLOWS,
   MOCK_USERS,
 } from '@/data/mockData';
 import type {
   Article,
+  CreateFanClubInput,
+  CreateFanClubPostInput,
   CreatePostInput,
+  FanClub,
+  FanClubPost,
   EngagementEvent,
   NotificationItem,
   Post,
@@ -80,6 +87,46 @@ function cloneVideo(video: VideoPost, users: Map<string, UserProfile>): VideoPos
   };
 }
 
+function cloneFanClub(
+  club: FanClub,
+  users: Map<string, UserProfile>,
+  members: Set<string>,
+  viewerId: string,
+  postCount: number
+): FanClub {
+  const owner = users.get(club.ownerId) ?? club.owner;
+  return {
+    ...club,
+    owner: { ...owner },
+    coverColors: [club.coverColors[0], club.coverColors[1]],
+    postCount,
+    isOwner: club.ownerId === viewerId,
+    isMember: members.has(`${club.id}->${viewerId}`),
+  };
+}
+
+function cloneFanClubPost(
+  post: FanClubPost,
+  users: Map<string, UserProfile>,
+  videos: VideoPost[],
+  articles: Article[]
+): FanClubPost {
+  const author = users.get(post.authorId) ?? post.author;
+  const video = post.videoId ? videos.find((v) => v.id === post.videoId) : undefined;
+  const article = post.articleId ? articles.find((a) => a.id === post.articleId) : undefined;
+  return {
+    ...post,
+    author: { ...author },
+    imageColors: post.imageColors
+      ? [post.imageColors[0], post.imageColors[1]]
+      : undefined,
+    video: video ? cloneVideo(video, users) : undefined,
+    article: article ? cloneArticle(article, users) : undefined,
+    stats: { ...post.stats },
+    viewerState: { ...post.viewerState },
+  };
+}
+
 export function createMockRepositories(): DataRepositories {
   const users = new Map<string, UserProfile>(MOCK_USERS.map((u) => [u.id, { ...u }]));
   let articles: Article[] = INITIAL_ARTICLES.map((a) => cloneArticle(a, users));
@@ -91,6 +138,24 @@ export function createMockRepositories(): DataRepositories {
   const follows = new Set(MOCK_FOLLOWS.map(([a, b]) => `${a}->${b}`));
   let postCounter = 100;
   let articleCounter = 100;
+  let fanClubs: FanClub[] = INITIAL_FAN_CLUBS.map((c) => ({
+    ...c,
+    owner: { ...(users.get(c.ownerId) ?? c.owner) },
+    coverColors: [c.coverColors[0], c.coverColors[1]] as [string, string],
+  }));
+  let fanClubPosts: FanClubPost[] = INITIAL_FAN_CLUB_POSTS.map((p) => ({
+    ...p,
+    author: { ...(users.get(p.authorId) ?? p.author) },
+    stats: { ...p.stats },
+    viewerState: { ...p.viewerState },
+  }));
+  const fanClubMembers = new Set(MOCK_FAN_CLUB_MEMBERS.map(([a, b]) => `${a}->${b}`));
+  let fanClubCounter = 100;
+  let fanClubPostCounter = 100;
+  const clubPostCount = (clubId: string) =>
+    fanClubPosts.filter((p) => p.clubId === clubId).length;
+  const presentClub = (club: FanClub, viewerId: string) =>
+    cloneFanClub(club, users, fanClubMembers, viewerId, clubPostCount(club.id));
 
   const feed = {
     async getCandidatePosts(_options: FeedQueryOptions): Promise<Post[]> {
@@ -668,6 +733,116 @@ export function createMockRepositories(): DataRepositories {
     },
   };
 
+  const fanClubRepo = {
+    async getFanClubs(viewerId: string): Promise<FanClub[]> {
+      return fanClubs
+        .map((c) => presentClub(c, viewerId))
+        .sort((a, b) => Number(b.isMember) - Number(a.isMember) || b.memberCount - a.memberCount);
+    },
+
+    async searchFanClubs(query: string, viewerId: string): Promise<FanClub[]> {
+      const normalized = query.trim().toLowerCase();
+      const all = await fanClubRepo.getFanClubs(viewerId);
+      if (!normalized) return all;
+      return all.filter((c) =>
+        `${c.name} ${c.description} ${c.owner.displayName} ${c.owner.handle} ${c.category}`
+          .toLowerCase()
+          .includes(normalized)
+      );
+    },
+
+    async createFanClub(ownerId: string, input: CreateFanClubInput): Promise<FanClub> {
+      const owner = users.get(ownerId) ?? users.get(CURRENT_USER_ID);
+      if (!owner) throw new Error(`Unknown owner: ${ownerId}`);
+      fanClubCounter += 1;
+      const club: FanClub = {
+        id: `club_local_${fanClubCounter}`,
+        name: input.name.trim(),
+        description: input.description.trim(),
+        coverColors: [input.coverColors[0], input.coverColors[1]],
+        iconColor: input.iconColor,
+        ownerId: owner.id,
+        owner: { ...owner },
+        memberCount: 1,
+        postCount: 0,
+        category: input.category,
+        createdAt: new Date().toISOString(),
+        isMember: true,
+        isOwner: true,
+      };
+      fanClubs = [club, ...fanClubs];
+      fanClubMembers.add(`${club.id}->${owner.id}`);
+      return presentClub(club, owner.id);
+    },
+
+    async toggleMembership(clubId: string, userId: string): Promise<FanClub> {
+      const club = fanClubs.find((c) => c.id === clubId);
+      if (!club) throw new Error(`Fan club not found: ${clubId}`);
+      const edge = `${clubId}->${userId}`;
+      if (fanClubMembers.has(edge)) {
+        // Owners stay members of their own club.
+        if (club.ownerId !== userId) {
+          fanClubMembers.delete(edge);
+          club.memberCount = Math.max(0, club.memberCount - 1);
+        }
+      } else {
+        fanClubMembers.add(edge);
+        club.memberCount += 1;
+      }
+      return presentClub(club, userId);
+    },
+
+    async getFanClubPosts(clubId: string, viewerId: string): Promise<FanClubPost[]> {
+      // Members-only: non-members get an empty feed (preview is UI-side).
+      if (!fanClubMembers.has(`${clubId}->${viewerId}`)) return [];
+      return fanClubPosts
+        .filter((p) => p.clubId === clubId)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .map((p) => cloneFanClubPost(p, users, videos, articles));
+    },
+
+    async createFanClubPost(
+      clubId: string,
+      authorId: string,
+      input: CreateFanClubPostInput
+    ): Promise<FanClubPost> {
+      const club = fanClubs.find((c) => c.id === clubId);
+      if (!club) throw new Error(`Fan club not found: ${clubId}`);
+      if (!fanClubMembers.has(`${clubId}->${authorId}`)) {
+        throw new Error('Only members can post to this fan club');
+      }
+      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      if (!author) throw new Error(`Unknown author: ${authorId}`);
+      fanClubPostCounter += 1;
+      const post: FanClubPost = {
+        id: `fcpost_local_${fanClubPostCounter}`,
+        clubId,
+        authorId: author.id,
+        author: { ...author },
+        kind: input.kind,
+        content: input.content.trim(),
+        createdAt: new Date().toISOString(),
+        imageUrl: input.kind === 'image' ? input.imageUrl : undefined,
+        imageColors:
+          input.kind === 'image' && !input.imageUrl ? club.coverColors : undefined,
+        videoId: input.kind === 'video' ? input.videoId : undefined,
+        articleId: input.kind === 'article' ? input.articleId : undefined,
+        stats: { likes: 0, comments: 0 },
+        viewerState: { liked: false },
+      };
+      fanClubPosts = [post, ...fanClubPosts];
+      return cloneFanClubPost(post, users, videos, articles);
+    },
+
+    async toggleFanClubPostLike(postId: string, _userId: string): Promise<ToggleResult> {
+      const post = fanClubPosts.find((p) => p.id === postId);
+      if (!post) throw new Error(`Fan club post not found: ${postId}`);
+      post.viewerState.liked = !post.viewerState.liked;
+      post.stats.likes = Math.max(0, post.stats.likes + (post.viewerState.liked ? 1 : -1));
+      return { active: post.viewerState.liked, count: post.stats.likes };
+    },
+  };
+
   return {
     mode: 'mock',
     feed,
@@ -676,5 +851,6 @@ export function createMockRepositories(): DataRepositories {
     notifications: notificationRepo,
     discovery,
     videos: videoRepo,
+    fanClubs: fanClubRepo,
   };
 }

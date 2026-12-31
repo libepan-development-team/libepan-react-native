@@ -5,6 +5,7 @@ import type { FeedContextValue } from './feed/types';
 import { useArticleActions } from './feed/useArticleActions';
 import { useEngagementSignal } from './feed/useEngagementSignal';
 import { useFeedData } from './feed/useFeedData';
+import { useFanClubActions } from './feed/useFanClubActions';
 import { useFeedSelectors } from './feed/useFeedSelectors';
 import { useNotificationActions } from './feed/useNotificationActions';
 import { usePostActions } from './feed/usePostActions';
@@ -35,6 +36,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     publishedArticles,
     myArticles,
     videos,
+    fanClubs,
+    fanClubPostsByClub,
     suggestedUsers,
     notifications,
     pendingFollowIds,
@@ -121,6 +124,37 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     applyFollowSignal,
   });
 
+  const {
+    createFanClub,
+    toggleFanClubMembership,
+    createFanClubPost,
+    toggleFanClubPostLike,
+  } = useFanClubActions({
+    repos,
+    currentUser,
+    fanClubs: data.fanClubs,
+    setFanClubs: data.setFanClubs,
+    fanClubPostsByClub: data.fanClubPostsByClub,
+    setFanClubPostsByClub: data.setFanClubPostsByClub,
+  });
+
+  const getFanClubById = useMemo(
+    () => (clubId: string) => fanClubs.find((c) => c.id === clubId) ?? null,
+    [fanClubs]
+  );
+  const searchFanClubs = useMemo(
+    () => (query: string) => {
+      const normalized = query.trim().toLowerCase();
+      if (!normalized) return fanClubs;
+      return fanClubs.filter((c) =>
+        `${c.name} ${c.description} ${c.owner.displayName} ${c.owner.handle} ${c.category}`
+          .toLowerCase()
+          .includes(normalized)
+      );
+    },
+    [fanClubs]
+  );
+
   const { markAllNotificationsRead } = useNotificationActions({
     repos,
     currentUser,
@@ -141,6 +175,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       publishedArticles,
       myArticles,
       videos,
+      fanClubs,
+      fanClubPostsByClub,
       feedMode,
       setFeedMode,
       rankedFeed,
@@ -166,6 +202,12 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleVideoLike,
       toggleVideoSave,
       getVideoById,
+      createFanClub,
+      toggleFanClubMembership,
+      createFanClubPost,
+      toggleFanClubPostLike,
+      getFanClubById,
+      searchFanClubs,
       pendingFollowIds,
       loadProfile,
       loadConnections,
@@ -197,6 +239,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       publishedArticles,
       myArticles,
       videos,
+      fanClubs,
+      fanClubPostsByClub,
       feedMode,
       setFeedMode,
       rankedFeed,
@@ -222,6 +266,12 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleVideoLike,
       toggleVideoSave,
       getVideoById,
+      createFanClub,
+      toggleFanClubMembership,
+      createFanClubPost,
+      toggleFanClubPostLike,
+      getFanClubById,
+      searchFanClubs,
       pendingFollowIds,
       loadProfile,
       loadConnections,

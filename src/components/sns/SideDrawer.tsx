@@ -152,6 +152,7 @@ export function SideDrawer() {
     { id: 'profile' },
     { id: 'article' },
     { id: 'bookmarks' },
+    { id: 'fanClubs' },
     { id: 'explore', labelKey: 'nav.searchTrends' },
     { id: 'settings' },
     { id: 'notifications' },

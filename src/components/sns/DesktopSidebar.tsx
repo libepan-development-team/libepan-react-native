@@ -37,6 +37,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     'explore',
     'notifications',
     'bookmarks',
+    'fanClubs',
     'article',
     'profile',
     'settings',

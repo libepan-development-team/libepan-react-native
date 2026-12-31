@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { FanClubCard } from '@/components/sns/FanClubCard';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
@@ -31,7 +32,7 @@ import {
   removeSearchHistory,
 } from '@/utils/searchHistory';
 
-type SearchFilter = 'all' | 'latest' | 'users' | 'media' | 'articles';
+type SearchFilter = 'all' | 'latest' | 'users' | 'media' | 'articles' | 'fanClubs';
 
 export default function ExploreScreen() {
   const theme = useTheme();
@@ -50,6 +51,8 @@ export default function ExploreScreen() {
     publishedArticles,
     searchPosts,
     searchArticles,
+    searchFanClubs,
+    fanClubs,
     toggleLike,
     toggleRepost,
     toggleBookmark,
@@ -88,6 +91,8 @@ export default function ExploreScreen() {
   }, [isSearching, query, suggestedUsers]);
 
   const matchedArticles = useMemo(() => searchArticles(query), [query, searchArticles]);
+  const matchedFanClubs = useMemo(() => searchFanClubs(query), [query, searchFanClubs]);
+  const joinedFanClubs = useMemo(() => fanClubs.filter((c) => c.isMember), [fanClubs]);
   const matchedPosts = useMemo(() => searchPosts(query), [query, searchPosts]);
 
   // X-style search filter tabs: relevance (all), chronological, people,
@@ -112,6 +117,7 @@ export default function ExploreScreen() {
     { id: 'users', label: t('explore.users'), count: matchedUsers.length },
     { id: 'media', label: t('explore.media'), count: mediaPosts.length },
     { id: 'articles', label: t('home.articles'), count: matchedArticles.length },
+    { id: 'fanClubs', label: t('explore.fanClubs'), count: matchedFanClubs.length },
   ];
 
   // `#tag` input links straight to the hashtag page; partial input suggests tags.
@@ -321,6 +327,26 @@ export default function ExploreScreen() {
                 </>
               )}
 
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t('fanClub.title')}
+                onPress={() => router.push('/fan-clubs')}
+                style={({ pressed }) => [
+                  styles.sectionHeader,
+                  styles.spacedSection,
+                  { borderBottomColor: theme.border, borderTopColor: theme.border },
+                  pressed && { backgroundColor: theme.backgroundElement },
+                ]}>
+                <AppIcon name="fanClub" size={18} color={theme.accent} />
+                <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                  {t('explore.fanClubs')}
+                </Text>
+                <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
+              </Pressable>
+              {joinedFanClubs.slice(0, 2).map((club) => (
+                <FanClubCard key={club.id} club={club} />
+              ))}
+
               <View
                 style={[
                   styles.sectionHeader,
@@ -392,6 +418,20 @@ export default function ExploreScreen() {
                 </>
               )}
 
+              {(filter === 'all' || filter === 'fanClubs') && matchedFanClubs.length > 0 && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <AppIcon name="fanClub" size={18} color={theme.accent} />
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.fanClubs')}
+                    </Text>
+                  </View>
+                  {matchedFanClubs.map((club) => (
+                    <FanClubCard key={club.id} club={club} />
+                  ))}
+                </>
+              )}
+
               {(filter === 'all' || filter === 'articles') && matchedArticles.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
@@ -457,6 +497,9 @@ export default function ExploreScreen() {
               )}
               {filter === 'articles' && matchedArticles.length === 0 && (
                 <EmptyState message={t('home.noArticles')} style={styles.emptyWrap} />
+              )}
+              {filter === 'fanClubs' && matchedFanClubs.length === 0 && (
+                <EmptyState message={t('fanClub.emptySearch')} style={styles.emptyWrap} />
               )}
             </>
           )}

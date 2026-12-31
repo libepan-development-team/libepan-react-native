@@ -239,3 +239,71 @@ export interface VideoPost {
   tags: string[];
   category: VideoCategory;
 }
+
+/** Fan club categories (Weverse-style communities around a creator). */
+export type FanClubCategory = 'music' | 'creator' | 'tech' | 'lifestyle' | 'game' | 'other';
+
+export interface FanClub {
+  id: string;
+  name: string;
+  description: string;
+  /** Gradient cover placeholder colors (used when coverImageUrl is absent). */
+  coverColors: [string, string];
+  coverImageUrl?: string;
+  /** Color of the round club icon shown over the cover. */
+  iconColor: string;
+  ownerId: string;
+  owner: UserProfile;
+  memberCount: number;
+  /** Number of members-only posts, shown in the non-member preview. */
+  postCount: number;
+  category: FanClubCategory;
+  createdAt: string;
+  /** Whether the viewer is a member (owners are always members). */
+  isMember: boolean;
+  isOwner: boolean;
+  /**
+   * Placeholder for a future paid-membership tier. Subscriptions are not
+   * offered yet, so this is always disabled and never shown in the UI.
+   */
+  subscription?: { enabled: false };
+}
+
+export interface CreateFanClubInput {
+  name: string;
+  description: string;
+  coverColors: [string, string];
+  iconColor: string;
+  category: FanClubCategory;
+}
+
+/** Kinds of members-only content shared inside a fan club. */
+export type FanClubPostKind = 'text' | 'image' | 'video' | 'article';
+
+export interface FanClubPost {
+  id: string;
+  clubId: string;
+  authorId: string;
+  author: UserProfile;
+  kind: FanClubPostKind;
+  content: string;
+  createdAt: string;
+  /** Image posts: picked image URI, or gradient placeholder colors. */
+  imageUrl?: string;
+  imageColors?: [string, string];
+  /** Video posts link an existing video; article posts link an existing article. */
+  videoId?: string;
+  video?: VideoPost;
+  articleId?: string;
+  article?: Article;
+  stats: { likes: number; comments: number };
+  viewerState: { liked: boolean };
+}
+
+export interface CreateFanClubPostInput {
+  kind: FanClubPostKind;
+  content: string;
+  imageUrl?: string;
+  videoId?: string;
+  articleId?: string;
+}

@@ -1,7 +1,11 @@
 import type { HashtagStat } from '@/utils/hashtag';
 import type {
   Article,
+  CreateFanClubInput,
+  CreateFanClubPostInput,
   CreatePostInput,
+  FanClub,
+  FanClubPost,
   FeedMode,
   NotificationItem,
   Post,
@@ -30,6 +34,9 @@ export interface FeedContextValue {
   publishedArticles: Article[];
   myArticles: Article[];
   videos: VideoPost[];
+  fanClubs: FanClub[];
+  /** Members-only posts by club id; only joined clubs are present. */
+  fanClubPostsByClub: Record<string, FanClubPost[]>;
   feedMode: FeedMode;
   setFeedMode: (mode: FeedMode) => void;
   rankedFeed: RankedPost[];
@@ -55,6 +62,15 @@ export interface FeedContextValue {
   toggleVideoLike: (videoId: string) => Promise<void>;
   toggleVideoSave: (videoId: string) => Promise<void>;
   getVideoById: (videoId: string) => VideoPost | null;
+  createFanClub: (input: CreateFanClubInput) => Promise<FanClub | null>;
+  toggleFanClubMembership: (clubId: string) => Promise<FanClub | null>;
+  createFanClubPost: (
+    clubId: string,
+    input: CreateFanClubPostInput
+  ) => Promise<FanClubPost | null>;
+  toggleFanClubPostLike: (clubId: string, postId: string) => Promise<void>;
+  getFanClubById: (clubId: string) => FanClub | null;
+  searchFanClubs: (query: string) => FanClub[];
   pendingFollowIds: ReadonlySet<string>;
   loadProfile: (userId: string) => Promise<{ profile: UserProfile; posts: Post[] } | null>;
   loadConnections: (

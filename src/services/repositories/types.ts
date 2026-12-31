@@ -1,6 +1,10 @@
 import type {
   Article,
+  CreateFanClubInput,
+  CreateFanClubPostInput,
   CreatePostInput,
+  FanClub,
+  FanClubPost,
   EngagementEvent,
   FeedMode,
   NotificationItem,
@@ -84,6 +88,24 @@ export interface VideoRepository {
   toggleSave(videoId: string, userId: string): Promise<ToggleResult>;
 }
 
+export interface FanClubRepository {
+  /** All clubs, viewer-relative membership flags filled in. */
+  getFanClubs(viewerId: string): Promise<FanClub[]>;
+  searchFanClubs(query: string, viewerId: string): Promise<FanClub[]>;
+  /** Creates a club; the creator becomes owner and first member. */
+  createFanClub(ownerId: string, input: CreateFanClubInput): Promise<FanClub>;
+  /** Join/leave a club. Owners cannot leave their own club. */
+  toggleMembership(clubId: string, userId: string): Promise<FanClub>;
+  /** Members-only feed; resolves to [] when the viewer is not a member. */
+  getFanClubPosts(clubId: string, viewerId: string): Promise<FanClubPost[]>;
+  createFanClubPost(
+    clubId: string,
+    authorId: string,
+    input: CreateFanClubPostInput
+  ): Promise<FanClubPost>;
+  toggleFanClubPostLike(postId: string, userId: string): Promise<ToggleResult>;
+}
+
 export interface DataRepositories {
   mode: 'mock' | 'supabase';
   feed: FeedRepository;
@@ -92,4 +114,5 @@ export interface DataRepositories {
   notifications: NotificationRepository;
   discovery: DiscoveryRepository;
   videos: VideoRepository;
+  fanClubs: FanClubRepository;
 }

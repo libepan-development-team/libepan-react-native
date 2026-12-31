@@ -10,6 +10,7 @@ export type NavDestinationId =
   | 'notifications'
   | 'bookmarks'
   | 'article'
+  | 'fanClubs'
   | 'profile'
   | 'settings';
 
@@ -65,6 +66,13 @@ export const NAV_DESTINATIONS: Record<NavDestinationId, NavDestination> = {
     icon: 'article',
     isActive: (p) => p.startsWith('/article/new'),
     navigate: () => router.push('/article/new'),
+  },
+  fanClubs: {
+    id: 'fanClubs',
+    labelKey: 'nav.fanClubs',
+    icon: 'fanClub',
+    isActive: (p) => p.startsWith('/fan-clubs'),
+    navigate: () => router.push('/fan-clubs'),
   },
   profile: {
     id: 'profile',

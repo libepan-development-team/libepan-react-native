@@ -84,7 +84,9 @@ export type AppIconName =
   | 'logout'
   | 'image'
   | 'camera'
-  | 'poll';
+  | 'poll'
+  | 'fanClub'
+  | 'users';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
 const f = (d: string): IconElement => ({ type: 'path', d, filled: true });
@@ -354,5 +356,16 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
     l(7.2, 20.4, 7.2, 13.4),
     l(12, 20.4, 12, 6.4),
     l(16.8, 20.4, 16.8, 10.2),
+  ],
+  // Fan club: a heart held inside a ring (members-only circle).
+  fanClub: [
+    c(12, 12, 8.8),
+    f('M12 16.6c-2.9-1.9-4.4-3.5-4.4-5.4 0-1.5 1.1-2.6 2.5-2.6.8 0 1.5.4 1.9 1 .4-.6 1.1-1 1.9-1 1.4 0 2.5 1.1 2.5 2.6 0 1.9-1.5 3.5-4.4 5.4Z'),
+  ],
+  users: [
+    c(9.2, 8.6, 3.4),
+    p('M3.6 19.6c.7-3.1 2.9-4.8 5.6-4.8s4.9 1.7 5.6 4.8'),
+    p('M15.8 5.6a3.4 3.4 0 0 1 0 6.2'),
+    p('M17.4 15c1.6.6 2.7 2 3.1 4.2'),
   ],
 };

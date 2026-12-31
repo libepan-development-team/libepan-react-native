@@ -149,6 +149,21 @@ function RootLayoutInner() {
                       animation: 'slide_from_right',
                     }}
                   />
+                  <Stack.Screen
+                    name="fan-clubs/index"
+                    options={{ animation: 'slide_from_right' }}
+                  />
+                  <Stack.Screen
+                    name="fan-clubs/[id]"
+                    options={{ animation: 'slide_from_right' }}
+                  />
+                  <Stack.Screen
+                    name="fan-clubs/new"
+                    options={{
+                      presentation: 'modal',
+                      animation: 'slide_from_bottom',
+                    }}
+                  />
                 </Stack>
                 {showDesktopRightRail && (
                   <View
