@@ -24,7 +24,103 @@ import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
-import { formatCount, formatFullDate } from '@/utils/format';
+import type { Post } from '@/types/sns';
+import { formatCount, formatFullDate, formatRelativeTime } from '@/utils/format';
+
+/** Deepest reply nesting rendered inline; deeper replies open via their own detail page. */
+const MAX_REPLY_DEPTH = 3;
+/** Cap on ancestor posts shown above the focused post (cycle/runaway guard). */
+const MAX_ANCESTORS = 10;
+
+type ReplyLookup = (postId: string) => Post[];
+
+/** Total replies below a post, including nested ones (cycle-safe). */
+function countDescendants(postId: string, getReplies: ReplyLookup, seen = new Set<string>()): number {
+  if (seen.has(postId)) return 0;
+  seen.add(postId);
+  return getReplies(postId).reduce(
+    (total, reply) => total + 1 + countDescendants(reply.id, getReplies, seen),
+    0
+  );
+}
+
+/**
+ * One ancestor in the thread above the focused post, X-style: avatar column
+ * with a connecting line running down to the next post in the chain.
+ */
+function AncestorPost({ post }: { post: Post }) {
+  const theme = useTheme();
+  const { locale, t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('post.openDetail')}
+      onPress={() => router.push(`/post/${post.id}`)}
+      style={styles.ancestorRow}>
+      <View style={styles.ancestorAvatarCol}>
+        <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />
+        <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
+      </View>
+      <View style={styles.ancestorContent}>
+        <View style={styles.ancestorHeader}>
+          <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
+            {post.author.displayName}
+          </Text>
+          {post.author.verified && <AppIcon name="verified" size={15} color={theme.accent} />}
+          <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
+            @{post.author.handle}
+          </Text>
+          <Text style={[styles.handle, { color: theme.textSecondary }]}>
+            · {formatRelativeTime(post.createdAt, undefined, locale)}
+          </Text>
+        </View>
+        <RichPostText content={post.content} style={styles.ancestorText} />
+        {post.article && <ArticleCard article={post.article} variant="embedded" />}
+      </View>
+    </Pressable>
+  );
+}
+
+interface ReplyThreadProps {
+  post: Post;
+  depth: number;
+  getReplies: ReplyLookup;
+  onLike: (postId: string) => void;
+  onRepost: (postId: string) => void;
+  onBookmark: (postId: string) => void;
+}
+
+/** A reply plus its own replies, nested with a guide line like Threads/Bluesky. */
+function ReplyThread({ post, depth, getReplies, onLike, onRepost, onBookmark }: ReplyThreadProps) {
+  const theme = useTheme();
+  const children = depth < MAX_REPLY_DEPTH ? getReplies(post.id) : [];
+  return (
+    <View>
+      <PostCard
+        post={post}
+        showThreadLine={children.length > 0}
+        onLike={onLike}
+        onRepost={onRepost}
+        onBookmark={onBookmark}
+      />
+      {children.length > 0 && (
+        <View style={[styles.replyChildren, { borderLeftColor: theme.borderStrong }]}>
+          {children.map((child) => (
+            <ReplyThread
+              key={child.id}
+              post={child}
+              depth={depth + 1}
+              getReplies={getReplies}
+              onLike={onLike}
+              onRepost={onRepost}
+              onBookmark={onBookmark}
+            />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
 
 export default function PostDetailScreen() {
   const theme = useTheme();
@@ -45,6 +141,22 @@ export default function PostDetailScreen() {
 
   const post = id ? getPostById(id) : null;
   const replies = id ? getRepliesForPost(id) : [];
+
+  // Ancestor chain (root first) so a reply opened directly still shows the
+  // conversation it belongs to, like X/Threads thread view.
+  const ancestors: Post[] = [];
+  if (post) {
+    const seen = new Set<string>([post.id]);
+    let cursor: Post | null = post;
+    while (cursor?.replyToPostId && ancestors.length < MAX_ANCESTORS) {
+      const parent = getPostById(cursor.replyToPostId);
+      if (!parent || seen.has(parent.id)) break;
+      seen.add(parent.id);
+      ancestors.unshift(parent);
+      cursor = parent;
+    }
+  }
+  const totalReplyCount = post ? countDescendants(post.id, getRepliesForPost) : 0;
 
   const handleSendReply = async () => {
     if (!post || !replyText.trim() || sending) return;
@@ -98,6 +210,9 @@ export default function PostDetailScreen() {
           </View>
 
           <ScrollView contentContainerStyle={styles.scrollContent}>
+            {ancestors.map((ancestor) => (
+              <AncestorPost key={ancestor.id} post={ancestor} />
+            ))}
             <View style={[styles.mainPost, { borderBottomColor: theme.border }]}>
               <ProfileLink userId={post.authorId} name={post.author.displayName} style={styles.authorRow}>
                 <Avatar name={post.author.displayName} color={post.author.avatarColor} size={46} />
@@ -218,7 +333,7 @@ export default function PostDetailScreen() {
 
             <View style={[styles.repliesHeader, { borderBottomColor: theme.border }]}>
               <Text style={[styles.repliesTitle, { color: theme.text }]}>
-                {t('post.repliesCount', { count: replies.length })}
+                {t('post.repliesCount', { count: totalReplyCount })}
               </Text>
             </View>
 
@@ -230,9 +345,11 @@ export default function PostDetailScreen() {
               </View>
             ) : (
               replies.map((reply) => (
-                <PostCard
+                <ReplyThread
                   key={reply.id}
                   post={reply}
+                  depth={0}
+                  getReplies={getRepliesForPost}
                   onLike={toggleLike}
                   onRepost={toggleRepost}
                   onBookmark={toggleBookmark}
@@ -313,6 +430,41 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
+  },
+  ancestorRow: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  ancestorAvatarCol: {
+    alignItems: 'center',
+    width: 42,
+  },
+  threadLine: {
+    width: 2,
+    flex: 1,
+    marginTop: 6,
+    borderRadius: 1,
+  },
+  ancestorContent: {
+    flex: 1,
+    minWidth: 0,
+    paddingBottom: 12,
+    gap: 4,
+  },
+  ancestorHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  ancestorText: {
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  replyChildren: {
+    marginLeft: 28,
+    borderLeftWidth: 2,
   },
   mainPost: {
     padding: 16,
