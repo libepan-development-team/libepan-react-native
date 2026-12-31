@@ -145,6 +145,9 @@ export const id: TranslationDict = {
   'explore.postsForQuery': 'Postingan untuk "{query}" ({count})',
   'explore.noResults': 'Tidak ada postingan yang cocok.',
   'explore.hashtagPageOf': 'Lihat halaman tagar {tag}',
+  'explore.recentSearches': 'Pencarian terbaru',
+  'explore.clearRecentSearches': 'Hapus semua',
+  'explore.removeRecentSearch': 'Hapus "{query}" dari pencarian terbaru',
 
   'hashtag.postsCountWithArticles': '{count} postingan (termasuk {articles} artikel)',
   'hashtag.postWithTag': 'Posting dengan #{tag}',

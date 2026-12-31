@@ -145,6 +145,9 @@ export const vi: TranslationDict = {
   'explore.postsForQuery': 'Bài đăng cho "{query}" ({count})',
   'explore.noResults': 'Không tìm thấy bài đăng phù hợp.',
   'explore.hashtagPageOf': 'Xem trang hashtag {tag}',
+  'explore.recentSearches': 'Tìm kiếm gần đây',
+  'explore.clearRecentSearches': 'Xóa tất cả',
+  'explore.removeRecentSearch': 'Xóa "{query}" khỏi tìm kiếm gần đây',
 
   'hashtag.postsCountWithArticles': '{count} bài đăng (bao gồm {articles} bài viết)',
   'hashtag.postWithTag': 'Đăng với #{tag}',

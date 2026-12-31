@@ -145,6 +145,9 @@ export const pt: TranslationDict = {
   'explore.postsForQuery': 'Publicações de "{query}" ({count})',
   'explore.noResults': 'Nenhuma publicação correspondente encontrada.',
   'explore.hashtagPageOf': 'Ver a página da hashtag {tag}',
+  'explore.recentSearches': 'Pesquisas recentes',
+  'explore.clearRecentSearches': 'Limpar tudo',
+  'explore.removeRecentSearch': 'Remover "{query}" das pesquisas recentes',
 
   'hashtag.postsCountWithArticles': '{count} publicações (incluindo {articles} artigos)',
   'hashtag.postWithTag': 'Postar com #{tag}',

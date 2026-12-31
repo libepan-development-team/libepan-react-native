@@ -145,6 +145,9 @@ export const uk: TranslationDict = {
   'explore.postsForQuery': 'Дописи за запитом «{query}» ({count})',
   'explore.noResults': 'Відповідних дописів не знайдено.',
   'explore.hashtagPageOf': 'Відкрити сторінку хештега {tag}',
+  'explore.recentSearches': 'Нещодавні пошуки',
+  'explore.clearRecentSearches': 'Очистити все',
+  'explore.removeRecentSearch': 'Видалити «{query}» з нещодавніх пошуків',
 
   'hashtag.postsCountWithArticles': '{count} дописів (включно зі статтями: {articles})',
   'hashtag.postWithTag': 'Допис із #{tag}',

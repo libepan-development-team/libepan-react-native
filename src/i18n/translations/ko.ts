@@ -145,6 +145,9 @@ export const ko: TranslationDict = {
   'explore.postsForQuery': '“{query}” 게시물 ({count})',
   'explore.noResults': '일치하는 게시물이 없어요.',
   'explore.hashtagPageOf': '해시태그 {tag} 페이지 보기',
+  'explore.recentSearches': '최근 검색',
+  'explore.clearRecentSearches': '모두 지우기',
+  'explore.removeRecentSearch': '최근 검색에서 "{query}" 삭제',
 
   'hashtag.postsCountWithArticles': '게시물 {count}개(글 {articles}개 포함)',
   'hashtag.postWithTag': '#{tag}로 게시하기',

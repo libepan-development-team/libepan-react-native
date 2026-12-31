@@ -145,6 +145,9 @@ export const ru: TranslationDict = {
   'explore.postsForQuery': 'Посты по запросу «{query}» ({count})',
   'explore.noResults': 'Подходящих постов не найдено.',
   'explore.hashtagPageOf': 'Открыть страницу хэштега {tag}',
+  'explore.recentSearches': 'Недавние запросы',
+  'explore.clearRecentSearches': 'Очистить всё',
+  'explore.removeRecentSearch': 'Удалить «{query}» из недавних запросов',
 
   'hashtag.postsCountWithArticles': '{count} постов (включая статьи: {articles})',
   'hashtag.postWithTag': 'Пост с #{tag}',

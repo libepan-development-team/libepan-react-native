@@ -175,6 +175,9 @@ export const ja = {
   'explore.postsForQuery': '「{query}」の投稿（{count}件）',
   'explore.noResults': '該当する投稿が見つかりませんでした。',
   'explore.hashtagPageOf': 'ハッシュタグ {tag} のページを見る',
+  'explore.recentSearches': '最近の検索',
+  'explore.clearRecentSearches': 'すべて削除',
+  'explore.removeRecentSearch': '「{query}」を最近の検索から削除',
 
   // Hashtag page
   'hashtag.postsCountWithArticles': '{count} 件の投稿（記事 {articles} 件を含む）',

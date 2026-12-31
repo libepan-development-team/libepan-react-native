@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 import { openHashtag } from '@/utils/openHashtag';
+import { addSearchHistory } from '@/utils/searchHistory';
 
 import { AppIcon } from './AppIcon';
 import { UserRow } from './UserRow';
@@ -27,7 +28,10 @@ export function DesktopRightRail() {
           accessibilityLabel={t('explore.placeholder')}
           value={exploreQuery}
           onChangeText={setExploreQuery}
-          onSubmitEditing={() => router.push('/explore')}
+          onSubmitEditing={(event) => {
+            addSearchHistory(event.nativeEvent.text);
+            router.push('/explore');
+          }}
           placeholder={t('explore.placeholder')}
           placeholderTextColor={theme.textSecondary}
           returnKeyType="search"

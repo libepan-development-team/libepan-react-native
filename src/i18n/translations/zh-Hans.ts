@@ -145,6 +145,9 @@ export const zh_Hans: TranslationDict = {
   'explore.postsForQuery': '“{query}”的帖子（{count}）',
   'explore.noResults': '没有找到符合条件的帖子。',
   'explore.hashtagPageOf': '查看话题标签 {tag} 页面',
+  'explore.recentSearches': '最近搜索',
+  'explore.clearRecentSearches': '全部清除',
+  'explore.removeRecentSearch': '从最近搜索中删除“{query}”',
 
   'hashtag.postsCountWithArticles': '{count} 条帖子（包含 {articles} 篇文章）',
   'hashtag.postWithTag': '用 #{tag} 发帖',

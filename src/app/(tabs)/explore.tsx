@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -24,6 +24,12 @@ import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 import { parseHashtagQuery, suggestHashtags } from '@/utils/hashtag';
 import { openHashtag } from '@/utils/openHashtag';
+import {
+  addSearchHistory,
+  clearSearchHistory,
+  loadSearchHistory,
+  removeSearchHistory,
+} from '@/utils/searchHistory';
 
 type SearchFilter = 'all' | 'latest' | 'users' | 'media' | 'articles';
 
@@ -53,6 +59,23 @@ export default function ExploreScreen() {
   useEffect(() => {
     if (paramQuery) setQuery(paramQuery);
   }, [paramQuery, setQuery]);
+
+  // Recent searches (X-style): recorded on submit, shown while the box is
+  // empty. Reload on focus so a search submitted from the desktop right
+  // rail shows up here too.
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => loadSearchHistory());
+  useFocusEffect(
+    useCallback(() => {
+      setRecentSearches(loadSearchHistory());
+    }, [])
+  );
+  const submitSearch = (value: string) => {
+    if (value.trim()) setRecentSearches(addSearchHistory(value));
+  };
+  const runRecentSearch = (value: string) => {
+    setQuery(value);
+    submitSearch(value);
+  };
 
   const isSearching = query.trim().length > 0;
 
@@ -115,6 +138,7 @@ export default function ExploreScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
+              onSubmitEditing={(event) => submitSearch(event.nativeEvent.text)}
             />
             {isSearching && (
               <Pressable
@@ -171,7 +195,66 @@ export default function ExploreScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {!isSearching ? (
             <>
-              <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+              {recentSearches.length > 0 && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <AppIcon name="clock" size={18} color={theme.accent} />
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.recentSearches')}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('explore.clearRecentSearches')}
+                      hitSlop={8}
+                      onPress={() => setRecentSearches(clearSearchHistory())}
+                      style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                      <Text style={[styles.clearAllText, { color: theme.accent }]}>
+                        {t('explore.clearRecentSearches')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  {recentSearches.map((entry) => (
+                    <View
+                      key={entry.toLowerCase()}
+                      style={[styles.recentRow, { borderBottomColor: theme.border }]}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={entry}
+                        onPress={() => runRecentSearch(entry)}
+                        style={({ pressed }) => [
+                          styles.recentMain,
+                          pressed && { backgroundColor: theme.backgroundElement },
+                        ]}>
+                        <AppIcon name="clock" size={18} color={theme.textSecondary} />
+                        <Text
+                          style={[styles.recentText, { color: theme.text }]}
+                          numberOfLines={1}>
+                          {entry}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('explore.removeRecentSearch', { query: entry })}
+                        hitSlop={8}
+                        onPress={() => setRecentSearches(removeSearchHistory(entry))}
+                        style={({ pressed }) => [
+                          styles.recentRemove,
+                          pressed && { backgroundColor: theme.backgroundElement },
+                        ]}>
+                        <AppIcon name="close" size={16} color={theme.textSecondary} />
+                      </Pressable>
+                    </View>
+                  ))}
+                </>
+              )}
+
+              <View
+                style={[
+                  styles.sectionHeader,
+                  recentSearches.length > 0 && styles.spacedSection,
+                  { borderBottomColor: theme.border },
+                  recentSearches.length > 0 && { borderTopColor: theme.border },
+                ]}>
                 <AppIcon name="trending" size={18} color={theme.accent} />
                 <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
                   {t('explore.trends')}
@@ -449,9 +532,41 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   sectionTitle: {
-    flexShrink: 1,
+    flex: 1,
     fontSize: 16,
     fontWeight: '800',
+  },
+  clearAllText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  recentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  recentMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  recentText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  recentRemove: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
   },
   trendRow: {
     flexDirection: 'row',

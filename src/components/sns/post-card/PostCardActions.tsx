@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 
+import { AnimatedCount, AnimatedEngagementIcon } from '../AnimatedEngagementIcon';
 import { AnchoredMenuButton } from '../AnchoredMenu';
 import { AppIcon } from '../AppIcon';
 
@@ -34,18 +35,26 @@ export function PostCardActions({
 
   const repostButtonContent = (
     <>
-      <AppIcon
-        name="repost"
-        size={18}
-        color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
-      />
-      <Text
+      <AnimatedEngagementIcon
+        kind="repost"
+        active={post.viewerState.reposted}
+        resetKey={post.id}
+        burstColor={theme.repost}>
+        <AppIcon
+          name="repost"
+          size={18}
+          color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
+        />
+      </AnimatedEngagementIcon>
+      <AnimatedCount
+        value={post.stats.reposts}
+        label={formatCount(post.stats.reposts, locale)}
+        resetKey={post.id}
         style={[
           styles.actionCount,
           { color: post.viewerState.reposted ? theme.repost : theme.textSecondary },
-        ]}>
-        {formatCount(post.stats.reposts, locale)}
-      </Text>
+        ]}
+      />
     </>
   );
 
@@ -111,19 +120,28 @@ export function PostCardActions({
         onPress={onLike}
         hitSlop={8}
         accessibilityLabel={t('post.like')}
+        accessibilityState={{ selected: post.viewerState.liked }}
         style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
-        <AppIcon
-          name={post.viewerState.liked ? 'likeFilled' : 'like'}
-          size={17}
-          color={post.viewerState.liked ? theme.like : theme.textSecondary}
-        />
-        <Text
+        <AnimatedEngagementIcon
+          kind="like"
+          active={post.viewerState.liked}
+          resetKey={post.id}
+          burstColor={theme.like}>
+          <AppIcon
+            name={post.viewerState.liked ? 'likeFilled' : 'like'}
+            size={17}
+            color={post.viewerState.liked ? theme.like : theme.textSecondary}
+          />
+        </AnimatedEngagementIcon>
+        <AnimatedCount
+          value={post.stats.likes}
+          label={formatCount(post.stats.likes, locale)}
+          resetKey={post.id}
           style={[
             styles.actionCount,
             { color: post.viewerState.liked ? theme.like : theme.textSecondary },
-          ]}>
-          {formatCount(post.stats.likes, locale)}
-        </Text>
+          ]}
+        />
       </Pressable>
 
       <View style={styles.viewsGroup}>
@@ -138,12 +156,19 @@ export function PostCardActions({
           onPress={onBookmark}
           hitSlop={8}
           accessibilityLabel={t('post.bookmark')}
+          accessibilityState={{ selected: post.viewerState.bookmarked }}
           style={({ pressed }) => pressed && styles.actionPressed}>
-          <AppIcon
-            name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
-            size={17}
-            color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
-          />
+          <AnimatedEngagementIcon
+            kind="bookmark"
+            active={post.viewerState.bookmarked}
+            resetKey={post.id}
+            burstColor={theme.accent}>
+            <AppIcon
+              name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
+              size={17}
+              color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
+            />
+          </AnimatedEngagementIcon>
         </Pressable>
 
         <Pressable

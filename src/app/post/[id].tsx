@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedEngagementIcon } from '@/components/sns/AnimatedEngagementIcon';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
@@ -302,23 +303,37 @@ export default function PostDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t(
                     post.viewerState.reposted ? 'post.undoRepost' : 'post.repost'
-                  )}>
-                  <AppIcon
-                    name="repost"
-                    size={22}
-                    color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
-                  />
+                  )}
+                  accessibilityState={{ selected: post.viewerState.reposted }}>
+                  <AnimatedEngagementIcon
+                    kind="repost"
+                    active={post.viewerState.reposted}
+                    resetKey={post.id}
+                    burstColor={theme.repost}>
+                    <AppIcon
+                      name="repost"
+                      size={22}
+                      color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
+                    />
+                  </AnimatedEngagementIcon>
                 </Pressable>
                 <Pressable
                   onPress={() => void toggleLike(post.id)}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={t('post.like')}>
-                  <AppIcon
-                    name={post.viewerState.liked ? 'likeFilled' : 'like'}
-                    size={22}
-                    color={post.viewerState.liked ? theme.like : theme.textSecondary}
-                  />
+                  accessibilityLabel={t('post.like')}
+                  accessibilityState={{ selected: post.viewerState.liked }}>
+                  <AnimatedEngagementIcon
+                    kind="like"
+                    active={post.viewerState.liked}
+                    resetKey={post.id}
+                    burstColor={theme.like}>
+                    <AppIcon
+                      name={post.viewerState.liked ? 'likeFilled' : 'like'}
+                      size={22}
+                      color={post.viewerState.liked ? theme.like : theme.textSecondary}
+                    />
+                  </AnimatedEngagementIcon>
                 </Pressable>
                 <Pressable
                   onPress={() => void toggleBookmark(post.id)}
@@ -326,12 +341,19 @@ export default function PostDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t(
                     post.viewerState.bookmarked ? 'post.removeBookmark' : 'post.bookmark'
-                  )}>
-                  <AppIcon
-                    name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
-                    size={22}
-                    color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
-                  />
+                  )}
+                  accessibilityState={{ selected: post.viewerState.bookmarked }}>
+                  <AnimatedEngagementIcon
+                    kind="bookmark"
+                    active={post.viewerState.bookmarked}
+                    resetKey={post.id}
+                    burstColor={theme.accent}>
+                    <AppIcon
+                      name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
+                      size={22}
+                      color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
+                    />
+                  </AnimatedEngagementIcon>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
