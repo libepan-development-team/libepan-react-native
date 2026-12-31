@@ -68,7 +68,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     rankSnapshotMs: data.rankSnapshotMs,
   });
 
-  const { createPost, editPost, deletePost, togglePinPost, toggleLike, toggleRepost, toggleBookmark } =
+  const {
+    createPost,
+    editPost,
+    deletePost,
+    togglePinPost,
+    toggleLike,
+    toggleRepost,
+    toggleBookmark,
+    voteOnPoll,
+  } =
     usePostActions({
       repos,
       currentUser,
@@ -150,6 +159,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleLike,
       toggleRepost,
       toggleBookmark,
+      voteOnPoll,
       toggleArticleLike,
       toggleArticleRepost,
       toggleArticleBookmark,
@@ -205,6 +215,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleLike,
       toggleRepost,
       toggleBookmark,
+      voteOnPoll,
       toggleArticleLike,
       toggleArticleRepost,
       toggleArticleBookmark,

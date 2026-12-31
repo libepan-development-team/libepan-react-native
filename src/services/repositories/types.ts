@@ -40,6 +40,8 @@ export interface FeedRepository {
   toggleLike(postId: string, userId: string): Promise<ToggleResult>;
   toggleRepost(postId: string, userId: string): Promise<ToggleResult>;
   toggleBookmark(postId: string, userId: string): Promise<ToggleResult>;
+  /** Cast the viewer's (final) vote on a post's poll; no-op if already voted or ended. */
+  voteOnPoll(postId: string, userId: string, optionId: string): Promise<Post>;
   searchPosts(query: string): Promise<Post[]>;
   recordEngagement(event: Omit<EngagementEvent, 'id' | 'timestamp'>): Promise<void>;
 }

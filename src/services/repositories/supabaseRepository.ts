@@ -188,6 +188,7 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
       toggleLike: async () => notConfigured('feed.toggleLike'),
       toggleRepost: async () => notConfigured('feed.toggleRepost'),
       toggleBookmark: async () => notConfigured('feed.toggleBookmark'),
+      voteOnPoll: async () => notConfigured('feed.voteOnPoll'),
       searchPosts: async () => notConfigured('feed.searchPosts'),
       recordEngagement: async () => notConfigured('feed.recordEngagement'),
     },

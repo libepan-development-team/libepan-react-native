@@ -544,6 +544,55 @@ const diversityMultiplier =
   },
 ];
 
+// Inject poll posts so voting/results are visible in the initial timeline.
+INITIAL_POSTS.unshift(
+  {
+    id: 'post_poll_1',
+    authorId: 'user_aoi',
+    author: requireUser('user_aoi'),
+    content:
+      'SNSのホームタブ、最初に開いたときに見たいのはどっち？Libepanのデフォルトを決める参考にしたいので投票お願いします！\n\n#design #SNS設計',
+    createdAt: minutesAgo(18),
+    poll: {
+      options: [
+        { id: 'poll_1_a', label: 'おすすめ（アルゴリズム）', votes: 1284 },
+        { id: 'poll_1_b', label: 'フォロー中（時系列）', votes: 967 },
+        { id: 'poll_1_c', label: '最後に見たタブを記憶', votes: 743 },
+      ],
+      endsAt: minutesAgo(-60 * 11),
+    },
+    media: [],
+    hashtags: ['#design', '#SNS設計'],
+    mentions: [],
+    topics: ['design', 'ui'],
+    language: 'ja',
+    stats: { replies: 64, reposts: 38, likes: 412, bookmarks: 29, views: 28400 },
+    viewerState: { liked: false, reposted: false, bookmarked: false },
+  },
+  {
+    id: 'post_poll_2',
+    authorId: 'user_ken',
+    author: requireUser('user_ken'),
+    content: '開発中のアプリ、ダークモードの背景は純黒とダークグレーのどっち派？結果出ました。',
+    createdAt: minutesAgo(60 * 30),
+    poll: {
+      options: [
+        { id: 'poll_2_a', label: '純黒 (#000000)', votes: 2103 },
+        { id: 'poll_2_b', label: 'ダークグレー', votes: 1588 },
+      ],
+      endsAt: minutesAgo(60 * 6),
+      viewerChoiceId: 'poll_2_a',
+    },
+    media: [],
+    hashtags: [],
+    mentions: [],
+    topics: ['design'],
+    language: 'ja',
+    stats: { replies: 41, reposts: 22, likes: 356, bookmarks: 18, views: 19200 },
+    viewerState: { liked: true, reposted: false, bookmarked: false },
+  }
+);
+
 // Inject embedded article preview posts into the initial timeline.
 INITIAL_POSTS.unshift(
   {

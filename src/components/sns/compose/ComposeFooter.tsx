@@ -1,20 +1,39 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
+
+import { AppIcon } from '../AppIcon';
 
 const QUICK_TAGS = ['#ReactNative', '#Expo', '#algorithm', '#Supabase', '#design'];
 
 interface ComposeFooterProps {
   remaining: number;
   onAppendTag: (tag: string) => void;
+  /** When set, shows the poll button (top-level posts without a poll yet). */
+  onAddPoll?: () => void;
 }
 
-/** Quick-tag chips and the remaining-character counter. */
-export function ComposeFooter({ remaining, onAppendTag }: ComposeFooterProps) {
+/** Poll button, quick-tag chips and the remaining-character counter. */
+export function ComposeFooter({ remaining, onAppendTag, onAddPoll }: ComposeFooterProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View style={[styles.footer, { borderTopColor: theme.border }]}>
+      {onAddPoll && (
+        <Pressable
+          onPress={onAddPoll}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('poll.add')}
+          style={({ pressed }) => [
+            styles.pollButton,
+            { backgroundColor: pressed ? theme.accentSoft : 'transparent' },
+          ]}>
+          <AppIcon name="poll" size={20} color={theme.accent} />
+        </Pressable>
+      )}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -56,6 +75,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 12,
+  },
+  pollButton: {
+    padding: 6,
+    borderRadius: 999,
   },
   tagsRow: {
     gap: 8,

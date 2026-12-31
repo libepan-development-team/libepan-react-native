@@ -71,6 +71,26 @@ export interface PostMedia {
   altText: string;
 }
 
+export interface PollOption {
+  id: string;
+  label: string;
+  votes: number;
+}
+
+export interface PostPoll {
+  options: PollOption[];
+  /** ISO timestamp when voting closes. */
+  endsAt: string;
+  /** Option the viewer voted for; undefined until they vote (votes are final, like X). */
+  viewerChoiceId?: string;
+}
+
+export interface CreatePollInput {
+  /** 2–4 non-empty option labels. */
+  options: string[];
+  durationHours: number;
+}
+
 export interface PostStats {
   replies: number;
   reposts: number;
@@ -102,6 +122,7 @@ export interface Post {
   quote?: Post;
   articleId?: string;
   article?: Article;
+  poll?: PostPoll;
   media: PostMedia[];
   hashtags: string[];
   mentions: string[];
@@ -158,6 +179,7 @@ export interface CreatePostInput {
   articleId?: string;
   topics?: string[];
   media?: PostMedia[];
+  poll?: CreatePollInput;
 }
 
 export interface RankedPost {

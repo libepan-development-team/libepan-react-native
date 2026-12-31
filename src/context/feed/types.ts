@@ -48,6 +48,7 @@ export interface FeedContextValue {
   toggleLike: (postId: string) => Promise<void>;
   toggleRepost: (postId: string) => Promise<void>;
   toggleBookmark: (postId: string) => Promise<void>;
+  voteOnPoll: (postId: string, optionId: string) => Promise<void>;
   toggleArticleLike: (articleId: string) => Promise<void>;
   toggleArticleRepost: (articleId: string) => Promise<void>;
   toggleArticleBookmark: (articleId: string) => Promise<void>;

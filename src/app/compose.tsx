@@ -15,6 +15,7 @@ import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { ComposeCompletionSuggestions } from '@/components/sns/compose/ComposeCompletionSuggestions';
 import { ComposeFooter } from '@/components/sns/compose/ComposeFooter';
+import { ComposePollEditor } from '@/components/sns/compose/ComposePollEditor';
 import { ComposeHeader } from '@/components/sns/compose/ComposeHeader';
 import {
   ComposeQuotePreview,
@@ -27,6 +28,7 @@ import {
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { isValidPollOptions, normalizePollOptions } from '@/utils/poll';
 
 const MAX_LENGTH = 280;
 
@@ -43,6 +45,8 @@ export default function ComposeScreen() {
     useFeed();
 
   const [content, setContent] = useState(typeof text === 'string' ? text : '');
+  const [pollOptions, setPollOptions] = useState<string[] | null>(null);
+  const [pollDurationHours, setPollDurationHours] = useState(24);
   const [submitting, setSubmitting] = useState(false);
   const [selection, setSelection] = useState<ComposeSelection>({
     start: typeof text === 'string' ? text.length : 0,
@@ -74,8 +78,10 @@ export default function ComposeScreen() {
       : null;
   const remaining = MAX_LENGTH - content.length;
   const isUnchanged = isEditing && editingPost !== null && content.trim() === editingPost.content;
+  const pollValid = pollOptions === null || isValidPollOptions(pollOptions);
   const canSubmit =
     canEdit &&
+    pollValid &&
     !isUnchanged &&
     (content.trim().length > 0 || Boolean(quotedPost) || Boolean(editingPost?.articleId)) &&
     remaining >= 0 &&
@@ -92,6 +98,10 @@ export default function ComposeScreen() {
           content,
           replyToPostId: parentPost?.id,
           quoteOfPostId: quotedPost?.id,
+          poll:
+            pollOptions !== null
+              ? { options: normalizePollOptions(pollOptions), durationHours: pollDurationHours }
+              : undefined,
         });
       }
       router.back();
@@ -194,6 +204,16 @@ export default function ComposeScreen() {
               />
             </View>
 
+            {pollOptions !== null && (
+              <ComposePollEditor
+                options={pollOptions}
+                onChangeOptions={setPollOptions}
+                durationHours={pollDurationHours}
+                onChangeDurationHours={setPollDurationHours}
+                onRemovePoll={() => setPollOptions(null)}
+              />
+            )}
+
             {quotedPost && <ComposeQuotePreview post={quotedPost} />}
           </ScrollView>
 
@@ -206,7 +226,15 @@ export default function ComposeScreen() {
             />
           )}
 
-          <ComposeFooter remaining={remaining} onAppendTag={handleAppendTag} />
+          <ComposeFooter
+            remaining={remaining}
+            onAppendTag={handleAppendTag}
+            onAddPoll={
+              !isEditing && !parentPost && !quotedPost && pollOptions === null
+                ? () => setPollOptions(['', ''])
+                : undefined
+            }
+          />
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ColumnShell>

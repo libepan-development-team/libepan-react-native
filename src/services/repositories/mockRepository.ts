@@ -20,6 +20,7 @@ import type {
 } from '@/types/sns';
 import { estimateReadingMinutes } from '@/utils/format';
 import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
+import { isPollEnded, normalizePollOptions } from '@/utils/poll';
 import { sortProfilePosts } from '@/utils/posts';
 
 import type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
@@ -55,6 +56,9 @@ function clonePost(
       ? { ...clonePost({ ...quoted, quoteOfPostId: undefined, quote: undefined }, users, articlesById, sourcePosts) }
       : undefined,
     article: linkedArticle ? cloneArticle(linkedArticle, users) : undefined,
+    poll: post.poll
+      ? { ...post.poll, options: post.poll.options.map((option) => ({ ...option })) }
+      : undefined,
     stats: { ...post.stats },
     viewerState: { ...post.viewerState },
     media: [...post.media],
@@ -136,6 +140,7 @@ export function createMockRepositories(): DataRepositories {
       );
 
       postCounter += 1;
+      const pollLabels = input.poll ? normalizePollOptions(input.poll.options) : [];
       const newPost: Post = {
         id: `post_local_${postCounter}`,
         authorId: author.id,
@@ -145,6 +150,19 @@ export function createMockRepositories(): DataRepositories {
         replyToPostId: input.replyToPostId,
         quoteOfPostId: input.quoteOfPostId,
         articleId: input.articleId,
+        poll:
+          input.poll && pollLabels.length >= 2
+            ? {
+                options: pollLabels.map((label, index) => ({
+                  id: `poll_${postCounter}_${index}`,
+                  label,
+                  votes: 0,
+                })),
+                endsAt: new Date(
+                  Date.now() + Math.max(1, input.poll.durationHours) * 3_600_000
+                ).toISOString(),
+              }
+            : undefined,
         media: input.media ?? [],
         hashtags,
         mentions,
@@ -291,6 +309,19 @@ export function createMockRepositories(): DataRepositories {
         }
       }
       return { active: post.viewerState.bookmarked, count: post.stats.bookmarks };
+    },
+
+    async voteOnPoll(postId: string, _userId: string, optionId: string): Promise<Post> {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) throw new Error(`Post not found: ${postId}`);
+      if (post.poll && !post.poll.viewerChoiceId && !isPollEnded(post.poll)) {
+        const option = post.poll.options.find((candidate) => candidate.id === optionId);
+        if (option) {
+          option.votes += 1;
+          post.poll.viewerChoiceId = option.id;
+        }
+      }
+      return clonePost(post, users, articlesMap(), posts);
     },
 
     async searchPosts(query: string): Promise<Post[]> {

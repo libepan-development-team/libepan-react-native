@@ -128,6 +128,15 @@ export function usePostActions({
     [togglePostEngagement]
   );
 
+  const voteOnPoll = useCallback(
+    async (postId: string, optionId: string) => {
+      if (!currentUser) return;
+      await repos.feed.voteOnPoll(postId, currentUser.id, optionId);
+      await syncAfterMutation();
+    },
+    [currentUser, repos, syncAfterMutation]
+  );
+
   return {
     createPost,
     editPost,
@@ -136,5 +145,6 @@ export function usePostActions({
     toggleLike,
     toggleRepost,
     toggleBookmark,
+    voteOnPoll,
   };
 }

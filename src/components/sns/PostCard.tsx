@@ -11,6 +11,7 @@ import { Avatar } from './Avatar';
 import { PostCardActions } from './post-card/PostCardActions';
 import { PostCardHeader } from './post-card/PostCardHeader';
 import { PostCardMedia } from './post-card/PostCardMedia';
+import { PostPoll } from './post-card/PostPoll';
 import { ProfileLink } from './ProfileLink';
 import { QuoteCard } from './QuoteCard';
 import { RichPostText } from './RichPostText';
@@ -117,6 +118,8 @@ export function PostCard({
             style={styles.bodyText}
             onPress={handleOpenPost}
           />
+
+          {post.poll && <PostPoll postId={post.id} poll={post.poll} />}
 
           {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
