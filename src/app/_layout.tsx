@@ -2,10 +2,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DesktopSidebar } from '@/components/sns/DesktopSidebar';
 import { SideDrawer } from '@/components/sns/SideDrawer';
-import { Colors } from '@/constants/theme';
+import { Colors, DesktopSidebarBreakpoint, SidebarRailBreakpoint } from '@/constants/theme';
 import { AppSettingsProvider, useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { DrawerProvider } from '@/context/DrawerContext';
 import { FeedProvider } from '@/context/FeedContext';
@@ -25,6 +27,8 @@ export default function RootLayout() {
 }
 
 function RootLayoutInner() {
+  const { width } = useWindowDimensions();
+  const showDesktopSidebar = Platform.OS === 'web' && width >= SidebarRailBreakpoint;
   const colorScheme = useResolvedColorScheme();
   const isDark = colorScheme === 'dark';
   const palette = Colors[isDark ? 'dark' : 'light'];
@@ -63,6 +67,11 @@ function RootLayoutInner() {
         <FeedProvider>
           <DrawerProvider>
             <StatusBar style={isDark ? 'light' : 'dark'} />
+            <View style={{ flex: 1, flexDirection: 'row' }}>
+              {showDesktopSidebar && (
+                <DesktopSidebar collapsed={width < DesktopSidebarBreakpoint} />
+              )}
+              <View style={{ flex: 1, minWidth: 0 }}>
             <Stack
               screenOptions={{
                 headerShown: false,
@@ -116,6 +125,8 @@ function RootLayoutInner() {
                 }}
               />
             </Stack>
+              </View>
+            </View>
             <RootOverlayHost />
           </DrawerProvider>
         </FeedProvider>

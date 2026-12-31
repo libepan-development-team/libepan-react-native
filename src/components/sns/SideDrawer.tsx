@@ -24,6 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
+import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCount } from '@/utils/format';
 
@@ -138,6 +139,11 @@ export function SideDrawer() {
     closeDrawer();
     action();
   };
+
+  // Wide web has the always-visible DesktopSidebar instead of this drawer.
+  if (Platform.OS === 'web' && windowWidth >= SidebarRailBreakpoint) {
+    return null;
+  }
 
   const menuItems: MenuItemSpec[] = [
     {

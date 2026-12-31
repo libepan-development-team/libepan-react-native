@@ -1,5 +1,6 @@
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 
+import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,8 +20,15 @@ export interface SidebarTriggerProps {
  */
 export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
   const { isOpen, toggleDrawer } = useDrawer();
+
   const { currentUser } = useFeed();
+
+  // Wide web shows the sidebar permanently; no toggle needed.
+  if (Platform.OS === 'web' && width >= SidebarRailBreakpoint) {
+    return null;
+  }
 
   if (Platform.OS === 'web') {
     return (

@@ -1,9 +1,10 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { AppIcon } from './AppIcon';
@@ -11,8 +12,15 @@ import { GlassSurface } from './GlassSurface';
 
 export function FloatingComposeButton() {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+
   const [open, setOpen] = useState(false);
+
+  // Wide web composes from the always-visible sidebar instead of a FAB.
+  if (Platform.OS === 'web' && width >= SidebarRailBreakpoint) {
+    return null;
+  }
 
   // Give extra bottom clearance on iOS/Android so the FAB clears NativeTabs cleanly.
   const bottomOffset = Platform.select({

@@ -107,3 +107,7 @@ export const Motion = {
 export const BottomTabInset = Platform.select({ ios: 50, android: 64, web: 0 }) ?? 0;
 export const MaxContentWidth = 800;
 export const TimelineMaxWidth = 620;
+/** Web width at/above which the always-visible desktop sidebar replaces the drawer + tab rail. */
+export const DesktopSidebarBreakpoint = 1024;
+/** Web width at/above which an icon-only sidebar rail is shown instead of bottom tabs + drawer. */
+export const SidebarRailBreakpoint = 768;

@@ -2,33 +2,34 @@ import { Tabs } from 'expo-router';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * Web tabs layout: uses JavaScript Tabs so desktop web gets a left rail
- * and narrow web gets a bottom bar. Clicking the sidebar toggle button in
- * screen headers expands the full X-style SideDrawer overlay.
+ * Web tabs layout: narrow web gets a bottom bar. At tablet width and above
+ * the always-visible DesktopSidebar (rendered by the root layout) is the
+ * only sidebar, so the tab bar is hidden entirely there.
  */
 export default function WebTabsLayout() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const useSidebar = width >= 920;
+  const useSidebar = width >= SidebarRailBreakpoint;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarPosition: useSidebar ? 'left' : 'bottom',
+        tabBarPosition: 'bottom',
         tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarShowLabel: useSidebar,
-        tabBarStyle: {
-          backgroundColor: theme.background,
-          borderTopColor: theme.border,
-          borderRightColor: theme.border,
-          borderTopWidth: useSidebar ? 0 : StyleSheet.hairlineWidth,
-          borderRightWidth: useSidebar ? StyleSheet.hairlineWidth : 0,
-        },
+        tabBarShowLabel: false,
+        tabBarStyle: useSidebar
+          ? { display: 'none' }
+          : {
+              backgroundColor: theme.background,
+              borderTopColor: theme.border,
+              borderTopWidth: StyleSheet.hairlineWidth,
+            },
         tabBarLabelStyle: {
           fontSize: 15,
           fontWeight: '600',
