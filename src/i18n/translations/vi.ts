@@ -40,6 +40,8 @@ export const vi: TranslationDict = {
   'common.share': 'Chia sẻ',
   'common.add': 'Thêm',
   'common.retry': 'Thử lại',
+  'common.errorTitle': 'Đã xảy ra lỗi',
+  'common.errorBody': 'Đã xảy ra lỗi khi hiển thị màn hình này. Vui lòng thử lại.',
   'common.loading': 'Đang tải',
   'common.loadFailed': 'Không thể tải.',
   'common.all': 'Tất cả',

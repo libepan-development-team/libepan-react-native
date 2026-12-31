@@ -40,6 +40,8 @@ export const ko: TranslationDict = {
   'common.share': '공유',
   'common.add': '추가',
   'common.retry': '다시 시도',
+  'common.errorTitle': '문제가 발생했습니다',
+  'common.errorBody': '이 화면을 표시하는 중 오류가 발생했습니다. 다시 시도해 주세요.',
   'common.loading': '불러오는 중',
   'common.loadFailed': '불러오지 못했어요.',
   'common.all': '전체',

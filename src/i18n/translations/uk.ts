@@ -40,6 +40,8 @@ export const uk: TranslationDict = {
   'common.share': 'Поділитися',
   'common.add': 'Додати',
   'common.retry': 'Повторити',
+  'common.errorTitle': 'Щось пішло не так',
+  'common.errorBody': 'Під час відображення цього екрана сталася помилка. Спробуйте ще раз.',
   'common.loading': 'Завантаження',
   'common.loadFailed': 'Не вдалося завантажити.',
   'common.all': 'Усі',

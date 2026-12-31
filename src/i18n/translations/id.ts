@@ -40,6 +40,8 @@ export const id: TranslationDict = {
   'common.share': 'Bagikan',
   'common.add': 'Tambah',
   'common.retry': 'Coba lagi',
+  'common.errorTitle': 'Terjadi kesalahan',
+  'common.errorBody': 'Terjadi kesalahan saat menampilkan layar ini. Silakan coba lagi.',
   'common.loading': 'Memuat',
   'common.loadFailed': 'Gagal memuat.',
   'common.all': 'Semua',

@@ -40,6 +40,8 @@ export const en: TranslationDict = {
   'common.share': 'Share',
   'common.add': 'Add',
   'common.retry': 'Retry',
+  'common.errorTitle': 'Something went wrong',
+  'common.errorBody': 'An error occurred while displaying this screen. Please try again.',
   'common.loading': 'Loading',
   'common.loadFailed': 'Could not load.',
   'common.all': 'All',

@@ -40,6 +40,8 @@ export const ru: TranslationDict = {
   'common.share': 'Поделиться',
   'common.add': 'Добавить',
   'common.retry': 'Повторить',
+  'common.errorTitle': 'Что-то пошло не так',
+  'common.errorBody': 'При отображении этого экрана произошла ошибка. Попробуйте ещё раз.',
   'common.loading': 'Загрузка',
   'common.loadFailed': 'Не удалось загрузить.',
   'common.all': 'Все',

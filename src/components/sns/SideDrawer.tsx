@@ -400,8 +400,11 @@ export function SideDrawer() {
             </Text>
           </View>
         </Animated.View>
-      <ProfileSwitcherSheet visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
       </GestureDetector>
+
+      {/* Must stay outside GestureDetector: it accepts exactly one child,
+          and a second child crashes the whole app on narrow screens. */}
+      <ProfileSwitcherSheet visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
     </View>
   );
 }

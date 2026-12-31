@@ -40,6 +40,8 @@ export const de: TranslationDict = {
   'common.share': 'Teilen',
   'common.add': 'Hinzufügen',
   'common.retry': 'Erneut versuchen',
+  'common.errorTitle': 'Ein Fehler ist aufgetreten',
+  'common.errorBody': 'Beim Anzeigen dieses Bildschirms ist ein Fehler aufgetreten. Bitte versuche es erneut.',
   'common.loading': 'Lädt',
   'common.loadFailed': 'Laden fehlgeschlagen.',
   'common.all': 'Alle',

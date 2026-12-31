@@ -40,6 +40,8 @@ export const zh_Hans: TranslationDict = {
   'common.share': '分享',
   'common.add': '添加',
   'common.retry': '重试',
+  'common.errorTitle': '出现问题',
+  'common.errorBody': '显示此页面时发生错误，请重试。',
   'common.loading': '加载中',
   'common.loadFailed': '加载失败。',
   'common.all': '全部',

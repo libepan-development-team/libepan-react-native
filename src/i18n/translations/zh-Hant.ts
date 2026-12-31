@@ -40,6 +40,8 @@ export const zh_Hant: TranslationDict = {
   'common.share': '分享',
   'common.add': '新增',
   'common.retry': '重試',
+  'common.errorTitle': '發生問題',
+  'common.errorBody': '顯示此頁面時發生錯誤，請重試。',
   'common.loading': '載入中',
   'common.loadFailed': '無法載入。',
   'common.all': '全部',

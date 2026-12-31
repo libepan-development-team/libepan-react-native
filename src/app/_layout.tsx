@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { DesktopSidebar } from '@/components/sns/DesktopSidebar';
 import { DesktopRightRail } from '@/components/sns/DesktopRightRail';
 import { SideDrawer } from '@/components/sns/SideDrawer';
@@ -32,7 +33,9 @@ function RootOverlayHost() {
 export default function RootLayout() {
   return (
     <AppSettingsProvider>
-      <RootLayoutInner />
+      <ErrorBoundary>
+        <RootLayoutInner />
+      </ErrorBoundary>
     </AppSettingsProvider>
   );
 }

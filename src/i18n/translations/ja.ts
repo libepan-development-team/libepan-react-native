@@ -50,6 +50,8 @@ export const ja = {
   'common.share': '共有',
   'common.add': '追加',
   'common.retry': '再試行',
+  'common.errorTitle': '問題が発生しました',
+  'common.errorBody': '画面の表示中にエラーが起きました。再試行してください。',
   'common.loading': '読み込み中',
   'common.loadFailed': '読み込めませんでした。',
   'common.all': 'すべて',
