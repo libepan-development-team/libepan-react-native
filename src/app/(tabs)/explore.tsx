@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -24,6 +24,8 @@ import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 import { parseHashtagQuery, suggestHashtags } from '@/utils/hashtag';
 import { openHashtag } from '@/utils/openHashtag';
+
+type SearchFilter = 'all' | 'latest' | 'users' | 'media' | 'articles';
 
 export default function ExploreScreen() {
   const theme = useTheme();
@@ -65,6 +67,30 @@ export default function ExploreScreen() {
   const matchedArticles = useMemo(() => searchArticles(query), [query, searchArticles]);
   const matchedPosts = useMemo(() => searchPosts(query), [query, searchPosts]);
 
+  // X-style search filter tabs: relevance (all), chronological, people,
+  // media-only posts, and articles. Reset to "all" for each new query.
+  const [filterSelection, setFilterSelection] = useState<{
+    query: string;
+    filter: SearchFilter;
+  }>({ query: '', filter: 'all' });
+  const filter = filterSelection.query === query ? filterSelection.filter : 'all';
+  const setFilter = (next: SearchFilter) => setFilterSelection({ query, filter: next });
+  const latestPosts = useMemo(
+    () => [...matchedPosts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [matchedPosts]
+  );
+  const mediaPosts = useMemo(
+    () => matchedPosts.filter((post) => post.media.length > 0),
+    [matchedPosts]
+  );
+  const filterTabs: { id: SearchFilter; label: string; count: number }[] = [
+    { id: 'all', label: t('common.all'), count: matchedPosts.length },
+    { id: 'latest', label: t('common.latest'), count: latestPosts.length },
+    { id: 'users', label: t('explore.users'), count: matchedUsers.length },
+    { id: 'media', label: t('explore.media'), count: mediaPosts.length },
+    { id: 'articles', label: t('home.articles'), count: matchedArticles.length },
+  ];
+
   // `#tag` input links straight to the hashtag page; partial input suggests tags.
   const hashtagQuery = useMemo(() => parseHashtagQuery(query), [query]);
   const hashtagSuggestions = useMemo(() => {
@@ -101,6 +127,46 @@ export default function ExploreScreen() {
             )}
           </View>
         </View>
+
+        {isSearching && (
+          <View
+            accessibilityRole="tablist"
+            style={[styles.filterBar, { borderBottomColor: theme.border }]}>
+            {filterTabs.map((tab) => {
+              const selected = filter === tab.id;
+              return (
+                <Pressable
+                  key={tab.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${tab.label} (${tab.count})`}
+                  onPress={() => setFilter(tab.id)}
+                  style={({ pressed }) => [
+                    styles.filterTab,
+                    pressed && { backgroundColor: theme.backgroundElement },
+                  ]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.filterTabText,
+                      {
+                        color: selected ? theme.text : theme.textSecondary,
+                        fontWeight: selected ? '800' : '600',
+                      },
+                    ]}>
+                    {tab.label}
+                  </Text>
+                  <View
+                    style={[
+                      styles.filterIndicator,
+                      { backgroundColor: selected ? theme.accent : 'transparent' },
+                    ]}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
 
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {!isSearching ? (
@@ -190,7 +256,7 @@ export default function ExploreScreen() {
             </>
           ) : (
             <>
-              {hashtagSuggestions.length > 0 && (
+              {filter === 'all' && hashtagSuggestions.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
                     <AppIcon name="trending" size={18} color={theme.accent} />
@@ -230,7 +296,7 @@ export default function ExploreScreen() {
                 </>
               )}
 
-              {matchedUsers.length > 0 && (
+              {(filter === 'all' || filter === 'users') && matchedUsers.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
                     <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
@@ -243,7 +309,7 @@ export default function ExploreScreen() {
                 </>
               )}
 
-              {matchedArticles.length > 0 && (
+              {(filter === 'all' || filter === 'articles') && matchedArticles.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
                     <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
@@ -256,24 +322,58 @@ export default function ExploreScreen() {
                 </>
               )}
 
-              <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
-                  {t('explore.postsForQuery', { query, count: matchedPosts.length })}
-                </Text>
-              </View>
+              {(filter === 'all' || filter === 'latest' || filter === 'media') && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.postsForQuery', {
+                        query,
+                        count:
+                          filter === 'latest'
+                            ? latestPosts.length
+                            : filter === 'media'
+                              ? mediaPosts.length
+                              : matchedPosts.length,
+                      })}
+                    </Text>
+                  </View>
 
-              {matchedPosts.length === 0 ? (
-                <EmptyState message={t('explore.noResults')} style={styles.emptyWrap} />
-              ) : (
-                matchedPosts.map((post) => (
+                  {(filter === 'latest'
+                    ? latestPosts
+                    : filter === 'media'
+                      ? mediaPosts
+                      : matchedPosts
+                  ).length === 0 ? (
+                    <EmptyState
+                      message={
+                        filter === 'media' ? t('explore.noMediaResults') : t('explore.noResults')
+                      }
+                      style={styles.emptyWrap}
+                    />
+                  ) : (
+                    (filter === 'latest'
+                      ? latestPosts
+                      : filter === 'media'
+                        ? mediaPosts
+                        : matchedPosts
+                    ).map((post) => (
                   <PostCard
                     key={post.id}
                     post={post}
                     onLike={toggleLike}
                     onRepost={toggleRepost}
-                    onBookmark={toggleBookmark}
-                  />
-                ))
+                      onBookmark={toggleBookmark}
+                      />
+                    ))
+                  )}
+                </>
+              )}
+
+              {filter === 'users' && matchedUsers.length === 0 && (
+                <EmptyState message={t('explore.noUserResults')} style={styles.emptyWrap} />
+              )}
+              {filter === 'articles' && matchedArticles.length === 0 && (
+                <EmptyState message={t('home.noArticles')} style={styles.emptyWrap} />
               )}
             </>
           )}
@@ -311,6 +411,27 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontSize: 15,
     paddingVertical: 0,
+  },
+  filterBar: {
+    flexDirection: 'row',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  filterTab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: 12,
+    minHeight: 44,
+  },
+  filterTabText: {
+    fontSize: 14,
+    paddingHorizontal: 4,
+  },
+  filterIndicator: {
+    marginTop: 10,
+    height: 3,
+    width: 44,
+    maxWidth: '80%',
+    borderRadius: 999,
   },
   scrollContent: {
     paddingBottom: 140,
