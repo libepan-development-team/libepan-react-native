@@ -59,7 +59,16 @@ export type AppIconName =
   | 'video'
   | 'pin'
   | 'pinFilled'
-  | 'trash';
+  | 'trash'
+  | 'chevronLeft'
+  | 'shield'
+  | 'lock'
+  | 'display'
+  | 'language'
+  | 'info'
+  | 'mute'
+  | 'block'
+  | 'logout';
 
 const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   home: { ios: 'house', android: 'home', web: 'home' },
@@ -120,6 +129,15 @@ const ICON_MAP: Record<AppIconName, SymbolViewProps['name']> = {
   pin: { ios: 'pin', android: 'push_pin', web: 'push_pin' },
   pinFilled: { ios: 'pin.fill', android: 'push_pin', web: 'push_pin' },
   trash: { ios: 'trash', android: 'delete', web: 'delete' },
+  chevronLeft: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
+  shield: { ios: 'shield', android: 'shield', web: 'shield' },
+  lock: { ios: 'lock', android: 'lock', web: 'lock' },
+  display: { ios: 'sun.max', android: 'light_mode', web: 'light_mode' },
+  language: { ios: 'globe', android: 'language', web: 'language' },
+  info: { ios: 'info.circle', android: 'info', web: 'info' },
+  mute: { ios: 'speaker.slash', android: 'volume_off', web: 'volume_off' },
+  block: { ios: 'nosign', android: 'block', web: 'block' },
+  logout: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
 };
 
 export interface AppIconProps {

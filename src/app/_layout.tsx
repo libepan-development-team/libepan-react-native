@@ -75,6 +75,10 @@ function RootLayoutInner() {
               <Stack.Screen name="video/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen
+                name="settings/[section]"
+                options={{ animation: 'slide_from_right' }}
+              />
+              <Stack.Screen
                 name="profile/[id]/connections"
                 options={{ animation: 'slide_from_right' }}
               />
