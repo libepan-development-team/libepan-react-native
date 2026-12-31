@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { VideoPost } from '@/types/sns';
 import { formatCount, formatDuration, formatRelativeTime } from '@/utils/format';
 
+import { AnchoredMenuButton } from './AnchoredMenu';
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
 import { ProfileLink } from './ProfileLink';
@@ -38,12 +39,10 @@ export function VideoCard({ video }: { video: VideoPost }) {
   const theme = useTheme();
   const { toggleVideoSave } = useFeed();
   const [hovered, setHovered] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const open = () => router.push(`/video/${video.id}`);
 
   const handleShare = async () => {
-    setMenuOpen(false);
     try {
       await Share.share({ message: `${video.title} - Libepan` });
     } catch {
@@ -77,42 +76,28 @@ export function VideoCard({ video }: { video: VideoPost }) {
             {formatRelativeTime(video.createdAt)}前
           </Text>
         </Pressable>
-        <View>
-          <Pressable
-            hitSlop={8}
-            accessibilityLabel="動画メニュー"
-            onPress={() => setMenuOpen((v) => !v)}
-            style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.6 }]}>
+        <AnchoredMenuButton
+          accessibilityLabel="動画メニュー"
+          align="right"
+          placement="below"
+          items={[
+            {
+              id: 'save',
+              title: video.viewerState.saved ? '保存を解除' : '後で見るに保存',
+              icon: video.viewerState.saved ? 'bookmarkFilled' : 'bookmark',
+              onPress: () => void toggleVideoSave(video.id),
+            },
+            {
+              id: 'share',
+              title: '共有',
+              icon: 'share',
+              onPress: () => void handleShare(),
+            },
+          ]}>
+          <View style={styles.moreBtn}>
             <AppIcon name="more" size={18} color={theme.textSecondary} />
-          </Pressable>
-          {menuOpen && (
-            <View
-              style={[
-                styles.menu,
-                { backgroundColor: theme.background, borderColor: theme.border },
-              ]}>
-              <Pressable
-                style={styles.menuItem}
-                onPress={() => {
-                  setMenuOpen(false);
-                  void toggleVideoSave(video.id);
-                }}>
-                <AppIcon
-                  name={video.viewerState.saved ? 'bookmarkFilled' : 'bookmark'}
-                  size={16}
-                  color={theme.text}
-                />
-                <Text style={[styles.menuText, { color: theme.text }]}>
-                  {video.viewerState.saved ? '保存を解除' : '後で見るに保存'}
-                </Text>
-              </Pressable>
-              <Pressable style={styles.menuItem} onPress={() => void handleShare()}>
-                <AppIcon name="share" size={16} color={theme.text} />
-                <Text style={[styles.menuText, { color: theme.text }]}>共有</Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
+          </View>
+        </AnchoredMenuButton>
       </View>
     </View>
   );
@@ -214,30 +199,5 @@ const styles = StyleSheet.create({
   },
   moreBtn: {
     padding: 2,
-  },
-  menu: {
-    position: 'absolute',
-    right: 0,
-    top: 26,
-    zIndex: 10,
-    minWidth: 180,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
-    paddingVertical: 6,
-    shadowColor: '#000000',
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  menuText: {
-    fontSize: 14,
   },
 });

@@ -1,5 +1,16 @@
+import { MaterialSymbols_400Regular } from '@expo-google-fonts/material-symbols/400Regular';
+import { loadAsync } from 'expo-font';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue, StyleProp, ViewStyle } from 'react-native';
+import { Platform, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
+
+// SymbolView loads the Material Symbols font per instance on web/Android.
+// Icons that mount later (e.g. inside a dropdown menu) could briefly render
+// as tofu boxes while Safari re-registers the font, so load it once up front.
+if (Platform.OS !== 'ios') {
+  void loadAsync({ MaterialSymbols_400Regular }).catch(() => {
+    // SymbolView retries per instance; a preload failure is not fatal.
+  });
+}
 
 export type AppIconName =
   | 'home'

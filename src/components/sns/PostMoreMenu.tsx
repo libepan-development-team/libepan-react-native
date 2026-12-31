@@ -1,12 +1,12 @@
 import { MenuView, type MenuAction } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { Post } from '@/types/sns';
 
+import { AnchoredMenuButton } from './AnchoredMenu';
 import { AppIcon, type AppIconName } from './AppIcon';
 
 export interface PostMoreMenuProps {
@@ -44,7 +44,6 @@ export function PostMoreMenu({
 }: PostMoreMenuProps) {
   const theme = useTheme();
   const { currentUser, deletePost, togglePinPost } = useFeed();
-  const [webMenuOpen, setWebMenuOpen] = useState(false);
 
   const isOwn = currentUser?.id === post.authorId;
 
@@ -160,51 +159,19 @@ export function PostMoreMenu({
   }
 
   return (
-    <View style={styles.webWrap}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="投稿メニュー"
-        accessibilityState={{ expanded: webMenuOpen }}
-        hitSlop={8}
-        onPress={() => setWebMenuOpen((open) => !open)}
-        style={({ pressed }) => pressed && styles.pressed}>
-        {trigger}
-      </Pressable>
-      {webMenuOpen && (
-        <View
-          style={[
-            styles.webMenu,
-            { backgroundColor: theme.background, borderColor: theme.borderStrong },
-          ]}>
-          {items.map((item) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              onPress={() => {
-                setWebMenuOpen(false);
-                item.run();
-              }}
-              style={({ pressed }) => [
-                styles.webMenuItem,
-                pressed && { backgroundColor: theme.backgroundElement },
-              ]}>
-              <AppIcon
-                name={item.icon}
-                size={16}
-                color={item.destructive ? theme.like : theme.text}
-              />
-              <Text
-                style={[
-                  styles.webMenuText,
-                  { color: item.destructive ? theme.like : theme.text },
-                ]}>
-                {item.title}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-    </View>
+    <AnchoredMenuButton
+      accessibilityLabel="投稿メニュー"
+      align="right"
+      placement="below"
+      items={items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        icon: item.icon,
+        destructive: item.destructive,
+        onPress: item.run,
+      }))}>
+      {trigger}
+    </AnchoredMenuButton>
   );
 }
 
@@ -213,37 +180,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 2,
     borderRadius: 999,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  webWrap: {
-    position: 'relative',
-    zIndex: 20,
-  },
-  webMenu: {
-    position: 'absolute',
-    top: 28,
-    right: 0,
-    minWidth: 230,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
-    paddingVertical: 6,
-    shadowColor: '#000000',
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  webMenuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  webMenuText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
 });

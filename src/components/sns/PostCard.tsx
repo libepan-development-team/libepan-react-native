@@ -1,13 +1,13 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import type { Post } from '@/types/sns';
 import { formatCount, formatRelativeTime } from '@/utils/format';
 
+import { AnchoredMenuButton } from './AnchoredMenu';
 import { AppIcon } from './AppIcon';
 import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
@@ -39,7 +39,6 @@ export function PostCard({
   onPress,
 }: PostCardProps) {
   const theme = useTheme();
-  const [repostMenuOpen, setRepostMenuOpen] = useState(false);
 
   const handleOpenPost = () => {
     if (onPress) {
@@ -50,7 +49,6 @@ export function PostCard({
   };
 
   const handleQuote = () => {
-    setRepostMenuOpen(false);
     router.push({ pathname: '/compose', params: { quoteOf: post.id } });
   };
 
@@ -234,73 +232,50 @@ export function PostCard({
               </Text>
             </Pressable>
 
-            <View style={styles.repostWrap}>
-              {Platform.OS === 'web' ? (
-                <Pressable
-                  onPress={() => setRepostMenuOpen((open) => !open)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="リポストメニュー"
-                  style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
+            {Platform.OS === 'web' ? (
+              <AnchoredMenuButton
+                accessibilityLabel="リポストメニュー"
+                align="left"
+                placement="above"
+                items={[
+                  {
+                    id: 'repost',
+                    title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
+                    icon: 'repost',
+                    onPress: () => onRepost(post.id),
+                  },
+                  {
+                    id: 'quote',
+                    title: '引用する',
+                    icon: 'quote',
+                    onPress: handleQuote,
+                  },
+                ]}>
+                <View style={styles.actionBtn}>{repostButtonContent}</View>
+              </AnchoredMenuButton>
+            ) : (
+              <MenuView
+                actions={[
+                  {
+                    id: 'repost',
+                    title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
+                    image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
+                  },
+                  {
+                    id: 'quote',
+                    title: '引用する',
+                    image: Platform.OS === 'ios' ? 'quote.bubble' : undefined,
+                  },
+                ]}
+                onPressAction={({ nativeEvent }) => {
+                  if (nativeEvent.event === 'repost') onRepost(post.id);
+                  if (nativeEvent.event === 'quote') handleQuote();
+                }}>
+                <View style={styles.actionBtn} accessibilityLabel="リポストメニュー">
                   {repostButtonContent}
-                </Pressable>
-              ) : (
-                <MenuView
-                  actions={[
-                    {
-                      id: 'repost',
-                      title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
-                      image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
-                    },
-                    {
-                      id: 'quote',
-                      title: '引用する',
-                      image: Platform.OS === 'ios' ? 'quote.bubble' : undefined,
-                    },
-                  ]}
-                  onPressAction={({ nativeEvent }) => {
-                    if (nativeEvent.event === 'repost') onRepost(post.id);
-                    if (nativeEvent.event === 'quote') handleQuote();
-                  }}>
-                  <View style={styles.actionBtn} accessibilityLabel="リポストメニュー">
-                    {repostButtonContent}
-                  </View>
-                </MenuView>
-              )}
-              {Platform.OS === 'web' && repostMenuOpen && (
-                <View
-                  style={[
-                    styles.repostMenu,
-                    { backgroundColor: theme.background, borderColor: theme.borderStrong },
-                  ]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      setRepostMenuOpen(false);
-                      onRepost(post.id);
-                    }}
-                    style={({ pressed }) => [
-                      styles.repostMenuItem,
-                      pressed && { backgroundColor: theme.backgroundElement },
-                    ]}>
-                    <AppIcon name="repost" size={16} color={theme.text} />
-                    <Text style={[styles.repostMenuText, { color: theme.text }]}>
-                      {post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={handleQuote}
-                    style={({ pressed }) => [
-                      styles.repostMenuItem,
-                      pressed && { backgroundColor: theme.backgroundElement },
-                    ]}>
-                    <AppIcon name="quote" size={16} color={theme.text} />
-                    <Text style={[styles.repostMenuText, { color: theme.text }]}>引用する</Text>
-                  </Pressable>
                 </View>
-              )}
-            </View>
+              </MenuView>
+            )}
 
             <Pressable
               onPress={() => onLike(post.id)}
@@ -510,35 +485,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
-  },
-  repostWrap: {
-    position: 'relative',
-    zIndex: 10,
-  },
-  repostMenu: {
-    position: 'absolute',
-    bottom: 28,
-    left: 0,
-    minWidth: 190,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
-    paddingVertical: 6,
-    shadowColor: '#000000',
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  repostMenuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  repostMenuText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   actionPressed: {
     opacity: 0.6,
