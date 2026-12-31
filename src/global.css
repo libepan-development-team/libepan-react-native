@@ -6,12 +6,12 @@
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
-  --accent: #047857;
+  --accent: #111111;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #34d399;
+    --accent: #f5f5f5;
   }
 }
 
@@ -22,20 +22,26 @@ html {
 }
 
 ::selection {
-  background-color: rgba(4, 120, 87, 0.22);
+  background-color: rgba(0, 0, 0, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  ::selection {
+    background-color: rgba(255, 255, 255, 0.28);
+  }
 }
 
 /* Quiet, thin scrollbars that don't fight the content. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(120, 135, 128, 0.45) transparent;
+  scrollbar-color: rgba(128, 128, 128, 0.45) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(120, 135, 128, 0.4);
+  background-color: rgba(128, 128, 128, 0.4);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -73,7 +79,7 @@ body {
   height: 30px;
   margin: -15px 0 0 -15px;
   border-radius: 50%;
-  border: 2.5px solid rgba(4, 120, 87, 0.2);
+  border: 2.5px solid rgba(128, 128, 128, 0.25);
   border-top-color: var(--accent);
   animation: libepan-spin 0.8s linear infinite;
 }

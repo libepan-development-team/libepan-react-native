@@ -8,51 +8,53 @@ import { Platform, StyleSheet } from 'react-native';
  * Neutrals follow Apple's system-label logic (near-black label, muted
  * secondary/tertiary labels, hairline separators, grouped backgrounds)
  * instead of X's blue-grey ramp, so the app reads as its own product.
- * The accent is NiPEK jade (from the design-system draft: light #047857,
- * dark #34D399 — both ≥4.5:1 on their backgrounds), replacing X blue.
+ * The accent is monochrome black/white (near-black in light mode, white
+ * in dark mode, like X's post button); text on accent uses inverseText
+ * so it flips with the scheme. Semantic colors (like/repost/warning)
+ * keep their hues.
  */
 export const Colors = {
   light: {
-    text: '#14181A',
-    textSecondary: '#5C666B',
-    textTertiary: '#8A9499',
+    text: '#111111',
+    textSecondary: '#5F5F5F',
+    textTertiary: '#8E8E8E',
     background: '#FFFFFF',
-    backgroundElement: '#F5F7F6',
-    backgroundSelected: '#EBF0ED',
-    border: '#E7EBE9',
-    borderStrong: '#C9D2CD',
-    accent: '#047857',
-    accentSoft: 'rgba(4, 120, 87, 0.10)',
+    backgroundElement: '#F5F5F5',
+    backgroundSelected: '#EBEBEB',
+    border: '#E7E7E7',
+    borderStrong: '#C9C9C9',
+    accent: '#111111',
+    accentSoft: 'rgba(0, 0, 0, 0.06)',
     like: '#E0245E',
     likeSoft: 'rgba(224, 36, 94, 0.10)',
     repost: '#0E9F6E',
     repostSoft: 'rgba(14, 159, 110, 0.10)',
     warning: '#B45309',
     headerBg: 'rgba(255, 255, 255, 0.82)',
-    inverseBg: '#14181A',
+    inverseBg: '#111111',
     inverseText: '#FFFFFF',
-    overlay: 'rgba(10, 14, 12, 0.44)',
+    overlay: 'rgba(0, 0, 0, 0.44)',
   },
   dark: {
-    text: '#F2F5F3',
-    textSecondary: '#9AA5A0',
-    textTertiary: '#6B7671',
+    text: '#F5F5F5',
+    textSecondary: '#A3A3A3',
+    textTertiary: '#737373',
     background: '#000000',
-    backgroundElement: '#141716',
-    backgroundSelected: '#1E2321',
-    border: '#262B29',
-    borderStrong: '#3A423E',
-    accent: '#34D399',
-    accentSoft: 'rgba(52, 211, 153, 0.14)',
+    backgroundElement: '#141414',
+    backgroundSelected: '#1F1F1F',
+    border: '#262626',
+    borderStrong: '#404040',
+    accent: '#F5F5F5',
+    accentSoft: 'rgba(255, 255, 255, 0.12)',
     like: '#F43F7A',
     likeSoft: 'rgba(244, 63, 122, 0.14)',
     repost: '#2FD08C',
     repostSoft: 'rgba(47, 208, 140, 0.14)',
     warning: '#FBBF24',
     headerBg: 'rgba(0, 0, 0, 0.78)',
-    inverseBg: '#F2F5F3',
-    inverseText: '#14181A',
-    overlay: 'rgba(70, 84, 78, 0.42)',
+    inverseBg: '#F5F5F5',
+    inverseText: '#111111',
+    overlay: 'rgba(115, 115, 115, 0.42)',
   },
 } as const;
 
@@ -142,21 +144,21 @@ export const IconSize = {
  */
 export const Elevation = {
   card: {
-    shadowColor: '#0B1210',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
     elevation: 3,
   },
   menu: {
-    shadowColor: '#0B1210',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.14,
     shadowRadius: 28,
     elevation: 8,
   },
   sheet: {
-    shadowColor: '#0B1210',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.16,
     shadowRadius: 32,

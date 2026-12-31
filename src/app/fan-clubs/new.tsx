@@ -98,12 +98,12 @@ export default function NewFanClubScreen() {
               pressed && canCreate && { opacity: 0.8 },
             ]}>
             {creating ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={theme.inverseText} />
             ) : (
               <Text
                 style={[
                   styles.createText,
-                  { color: canCreate ? '#FFFFFF' : theme.textSecondary },
+                  { color: canCreate ? theme.inverseText : theme.textSecondary },
                 ]}>
                 {t('fanClub.createButton')}
               </Text>
@@ -213,7 +213,7 @@ export default function NewFanClubScreen() {
                       <Text
                         style={[
                           styles.chipText,
-                          { color: active ? '#FFFFFF' : theme.text },
+                          { color: active ? theme.inverseText : theme.text },
                         ]}>
                         {t(FAN_CLUB_CATEGORY_KEYS[cat])}
                       </Text>

@@ -119,8 +119,8 @@ export default function HashtagScreen() {
             styles.composeBtn,
             { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
           ]}>
-          <AppIcon name="edit" size={14} color="#FFFFFF" />
-          <Text style={styles.composeBtnText} numberOfLines={1}>
+          <AppIcon name="edit" size={14} color={theme.inverseText} />
+          <Text style={[styles.composeBtnText, { color: theme.inverseText }]} numberOfLines={1}>
             {t('hashtag.post')}
           </Text>
         </Pressable>
@@ -225,7 +225,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   composeBtnText: {
-    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
   },

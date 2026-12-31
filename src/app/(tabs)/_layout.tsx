@@ -9,7 +9,7 @@ const TAB_LABEL_SIZE = 10;
 /**
  * Native tab bar, Apple HIG style: a translucent material (blurred on iOS,
  * hairline shadow separator) over scrolling content, with the selected tab
- * called out by the jade accent plus a heavier label weight — never by
+ * called out by the monochrome accent plus a heavier label weight — never by
  * color alone, since the filled SF Symbol / Android indicator carry it too.
  */
 export default function TabsLayout() {

@@ -146,7 +146,7 @@ export function ArticlePublishSettings({
                       <Text
                         style={[
                           styles.tagChipText,
-                          { color: active ? '#FFFFFF' : theme.textSecondary },
+                          { color: active ? theme.inverseText : theme.textSecondary },
                         ]}>
                         #{tag}
                       </Text>
@@ -163,7 +163,7 @@ export function ArticlePublishSettings({
                       styles.tagChip,
                       { backgroundColor: theme.accent, borderColor: theme.accent },
                     ]}>
-                    <Text style={[styles.tagChipText, { color: '#FFFFFF' }]}>
+                    <Text style={[styles.tagChipText, { color: theme.inverseText }]}>
                       #{tag} ×
                     </Text>
                   </Pressable>
@@ -206,7 +206,7 @@ export function ArticlePublishSettings({
                         !tagInput.trim() || selectedTags.length >= MAX_TAGS ? 0.45 : 1,
                     },
                   ]}>
-                  <Text style={styles.tagAddBtnText} numberOfLines={1}>
+                  <Text style={[styles.tagAddBtnText, { color: theme.inverseText }]} numberOfLines={1}>
                     {t('common.add')}
                   </Text>
                 </Pressable>
@@ -248,9 +248,9 @@ export function ArticlePublishSettings({
                   },
                 ]}>
                 {publishing ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={theme.inverseText} size="small" />
                 ) : (
-                  <Text style={styles.publishBtnText} numberOfLines={1}>
+                  <Text style={[styles.publishBtnText, { color: theme.inverseText }]} numberOfLines={1}>
                     {isPublished ? t('editor.update') : t('editor.publish')}
                   </Text>
                 )}
@@ -348,7 +348,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tagAddBtnText: {
-    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -382,7 +381,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   publishBtnText: {
-    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
   },

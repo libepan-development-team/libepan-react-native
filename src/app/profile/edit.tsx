@@ -169,7 +169,7 @@ export default function EditProfileScreen() {
                   opacity: !canSave ? 0.45 : pressed ? 0.8 : 1,
                 },
               ]}>
-              <Text style={styles.saveBtnText} numberOfLines={1}>
+              <Text style={[styles.saveBtnText, { color: theme.inverseText }]} numberOfLines={1}>
                 {t('common.save')}
               </Text>
             </Pressable>
@@ -209,7 +209,7 @@ export default function EditProfileScreen() {
                   borderWidth={4}
                 />
                 <View style={[styles.avatarBadge, { backgroundColor: theme.accent }]}>
-                  <AppIcon name="camera" size={14} color="#FFFFFF" />
+                  <AppIcon name="camera" size={14} color={theme.inverseText} />
                 </View>
               </Pressable>
             </View>
@@ -383,7 +383,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   saveBtnText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
   },

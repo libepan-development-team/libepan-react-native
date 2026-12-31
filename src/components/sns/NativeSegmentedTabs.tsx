@@ -49,7 +49,7 @@ const INDICATOR_TIMING = {
  * Uses true native segmented controls on mobile:
  * - iOS: SwiftUI Picker (.segmented)
  * - Android: Jetpack Compose SingleChoiceSegmentedButtonRow
- * Web gets the same quiet treatment: a jade underline / pill thumb that
+ * Web gets the same quiet treatment: a monochrome underline / pill thumb that
  * slides between segments on the shared Motion timing instead of jumping.
  */
 export function NativeSegmentedTabs<T extends string>({

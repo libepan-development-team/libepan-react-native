@@ -16,7 +16,7 @@ const TAB_LABEL_SIZE = 10;
  *
  * The bar mirrors the native one: translucent `headerBg` over a real
  * backdrop blur (react-native-web passes `backdropFilter` through and
- * prefixes it), a hairline top separator, icon + label, and the jade
+ * prefixes it), a hairline top separator, icon + label, and the monochrome
  * accent on the selected tab.
  */
 export default function WebTabsLayout() {
