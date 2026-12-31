@@ -82,6 +82,7 @@ export type AppIconName =
   | 'mute'
   | 'block'
   | 'logout'
+  | 'image'
   | 'poll';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
@@ -337,6 +338,11 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
     p('M14.6 4.6H7A1.8 1.8 0 0 0 5.2 6.4v11.2A1.8 1.8 0 0 0 7 19.4h7.6'),
     p('M10.4 12h10'),
     p('M16.6 8.2 20.4 12l-3.8 3.8'),
+  ],
+  image: [
+    r(3.6, 5, 16.8, 14, 2.4),
+    cf(9, 10, 1.5),
+    p('M4.8 17.6 10 12.8l3.2 2.9 2.6-2.3 3.4 3.1'),
   ],
   poll: [
     l(4.6, 20.4, 19.4, 20.4),

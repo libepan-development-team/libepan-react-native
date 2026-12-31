@@ -156,18 +156,6 @@ export interface ToolItem {
 export function buildEditorTools(t: Translation['t']): ToolItem[] {
 return [
   {
-    id: 'h2',
-    label: t('editor.heading'),
-    icon: 'heading',
-    run: (b, s) => applyLineFormat(b, s, 'h2', t('editor.heading')),
-  },
-  {
-    id: 'h3',
-    label: t('editor.subheading'),
-    icon: 'heading',
-    run: (b, s) => applyLineFormat(b, s, 'h3', t('editor.subheading')),
-  },
-  {
     id: 'bold',
     label: t('editor.bold'),
     icon: 'bold',
@@ -180,16 +168,16 @@ return [
     run: (b, s) => wrapInline(b, s, '*', t('editor.italicText')),
   },
   {
-    id: 'code',
-    label: t('editor.code'),
-    icon: 'code',
-    run: (b, s) => wrapInline(b, s, '`', 'code'),
+    id: 'h2',
+    label: t('editor.heading'),
+    icon: 'heading',
+    run: (b, s) => applyLineFormat(b, s, 'h2', t('editor.heading')),
   },
   {
-    id: 'link',
-    label: t('editor.link'),
-    icon: 'link',
-    run: (b, s) => insertLink(b, s, t('editor.linkText')),
+    id: 'h3',
+    label: t('editor.subheading'),
+    icon: 'heading',
+    run: (b, s) => applyLineFormat(b, s, 'h3', t('editor.subheading')),
   },
   {
     id: 'quote',
@@ -208,6 +196,18 @@ return [
     label: t('editor.numberedList'),
     icon: 'orderedList',
     run: (b, s) => applyLineFormat(b, s, 'ordered', t('editor.listItem')),
+  },
+  {
+    id: 'link',
+    label: t('editor.link'),
+    icon: 'link',
+    run: (b, s) => insertLink(b, s, t('editor.linkText')),
+  },
+  {
+    id: 'code',
+    label: t('editor.code'),
+    icon: 'code',
+    run: (b, s) => wrapInline(b, s, '`', 'code'),
   },
   {
     id: 'codeBlock',

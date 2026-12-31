@@ -9,17 +9,21 @@ interface ArticleCoverPickerProps {
   onChange: (colors: [string, string]) => void;
 }
 
+/**
+ * X-style full-bleed cover band. Libepan covers are color themes rather
+ * than uploaded images, so the band shows the chosen colors and the
+ * swatches along the bottom switch them with a tap.
+ */
 export function ArticleCoverPicker({ coverColors, onChange }: ArticleCoverPickerProps) {
   const { t } = useTranslation();
 
   return (
-    <View style={[styles.coverStrip, { backgroundColor: coverColors[0] }]}>
+    <View style={[styles.coverBand, { backgroundColor: coverColors[0] }]}>
       <View style={[styles.coverGlow, { backgroundColor: coverColors[1] }]} />
-      <View style={styles.coverMetaPill}>
-        <AppIcon name="article" size={12} color="#FFFFFF" />
-        <Text style={styles.coverMetaText} numberOfLines={1}>
-          {t('editor.cover')}
-        </Text>
+      <View style={styles.coverCenter}>
+        <AppIcon name="image" size={34} color="rgba(255,255,255,0.92)" />
+        <Text style={styles.coverTitle}>{t('editor.chooseCover')}</Text>
+        <Text style={styles.coverNote}>{t('editor.coverNote')}</Text>
       </View>
       <View style={styles.swatchRow}>
         {ARTICLE_COVER_THEMES.map((item) => {
@@ -29,17 +33,19 @@ export function ArticleCoverPicker({ coverColors, onChange }: ArticleCoverPicker
             <Pressable
               key={item.id}
               onPress={() => onChange(item.colors)}
+              hitSlop={6}
               accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               accessibilityLabel={t('editor.coverColor', { color: item.id })}
               style={[
                 styles.swatch,
                 {
                   backgroundColor: item.colors[1],
-                  borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
+                  borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.45)',
                   borderWidth: active ? 2.5 : 1,
                 },
               ]}>
-              {active && <AppIcon name="check" size={11} color="#FFFFFF" />}
+              {active && <AppIcon name="check" size={12} color="#FFFFFF" />}
             </Pressable>
           );
         })}
@@ -49,51 +55,48 @@ export function ArticleCoverPicker({ coverColors, onChange }: ArticleCoverPicker
 }
 
 const styles = StyleSheet.create({
-  coverStrip: {
-    marginHorizontal: 16,
-    marginTop: 14,
-    height: 68,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    flexDirection: 'row',
+  coverBand: {
+    height: 196,
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     overflow: 'hidden',
   },
   coverGlow: {
     position: 'absolute',
-    right: -35,
-    top: -45,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
+    right: -70,
+    top: -90,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
     opacity: 0.42,
   },
-  coverMetaPill: {
-    flexDirection: 'row',
+  coverCenter: {
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
+    gap: 6,
+    paddingHorizontal: 24,
   },
-  coverMetaText: {
-    flexShrink: 1,
+  coverTitle: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  coverNote: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 12,
+    textAlign: 'center',
   },
   swatchRow: {
+    position: 'absolute',
+    bottom: 14,
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
     alignItems: 'center',
   },
   swatch: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },

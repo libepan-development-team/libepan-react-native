@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -18,6 +19,8 @@ import { ArticlePreview } from '@/components/article/ArticlePreview';
 import { ArticlePublishSettings } from '@/components/article/ArticlePublishSettings';
 import { useArticleDraft } from '@/components/article/useArticleDraft';
 import { useMarkdownEditor } from '@/components/article/useMarkdownEditor';
+import { AppIcon } from '@/components/sns/AppIcon';
+import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { useFeed } from '@/context/FeedContext';
 import { ARTICLE_COVER_THEMES } from '@/data/mockData';
@@ -25,6 +28,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import { estimateReadingMinutes } from '@/utils/format';
 
+/**
+ * X-style article editor: cover band, big title, author row, then a
+ * frameless body. Publish settings (tags, sharing) are asked in a sheet
+ * after preview, right before publishing — never inside the editor.
+ */
 export default function ArticleEditorScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -45,9 +53,8 @@ export default function ArticleEditorScreen() {
     existing?.coverColors ?? ARTICLE_COVER_THEMES[0].colors
   );
   const [selectedTags, setSelectedTags] = useState<string[]>(existing?.tags ?? ['reactnative']);
-  const [tagInput, setTagInput] = useState('');
   const [shareToTimeline, setShareToTimeline] = useState(true);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [publishSheetOpen, setPublishSheetOpen] = useState(false);
 
   const {
     dirty,
@@ -79,10 +86,6 @@ export default function ArticleEditorScreen() {
     [title, subtitle, body]
   );
   const readingMinutes = estimateReadingMinutes(`${title} ${subtitle} ${body}`);
-  const headingCount = useMemo(
-    () => body.split('\n').filter((line) => /^#{1,6}\s/.test(line.trim())).length,
-    [body]
-  );
 
   const {
     tools,
@@ -98,6 +101,7 @@ export default function ArticleEditorScreen() {
     if (!canPublish) return;
     const saved = await publish(shareToTimeline);
     if (saved) {
+      setPublishSheetOpen(false);
       router.replace(`/article/${saved.id}`);
     }
   };
@@ -147,7 +151,7 @@ export default function ArticleEditorScreen() {
             })
           : t('common.saved');
       default:
-        return existing ? t('article.draft') : '';
+        return t('article.draft');
     }
   })();
 
@@ -159,17 +163,12 @@ export default function ArticleEditorScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ArticleEditorHeader
             mode={mode}
-            onModeChange={setMode}
-            onClose={() => void handleClose()}
-            onPublish={() => void handlePublish()}
-            canPublish={canPublish}
-            publishing={publishing}
-            isPublished={isPublished}
+            onBack={() => (mode === 'preview' ? setMode('write') : void handleClose())}
+            onPrimaryAction={() =>
+              mode === 'write' ? setMode('preview') : setPublishSheetOpen(true)
+            }
             saveStatusText={saveStatusText}
             isSaveError={saveState === 'error'}
-            charCount={charCount}
-            readingMinutes={readingMinutes}
-            headingCount={headingCount}
           />
 
           {mode === 'write' ? (
@@ -193,13 +192,42 @@ export default function ArticleEditorScreen() {
                 value={subtitle}
                 onChangeText={setSubtitle}
                 placeholder={t('editor.subtitlePlaceholder')}
-                placeholderTextColor={theme.textSecondary}
+                placeholderTextColor={theme.textTertiary}
                 style={[styles.subtitleInput, { color: theme.textSecondary }]}
                 multiline
                 maxLength={200}
               />
 
-              <View style={[styles.rule, { backgroundColor: theme.border }]} />
+              {currentUser && (
+                <View style={styles.authorRow}>
+                  <Avatar
+                    name={currentUser.displayName}
+                    color={currentUser.avatarColor}
+                    size={44}
+                  />
+                  <View style={styles.authorMeta}>
+                    <View style={styles.authorNameRow}>
+                      <Text
+                        style={[styles.authorName, { color: theme.text }]}
+                        numberOfLines={1}>
+                        {currentUser.displayName}
+                      </Text>
+                      {currentUser.verified && (
+                        <AppIcon name="verified" size={16} color={theme.accent} />
+                      )}
+                    </View>
+                    <Text
+                      style={[styles.authorHandle, { color: theme.textSecondary }]}
+                      numberOfLines={1}>
+                      @{currentUser.handle}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              <Text style={[styles.charCount, { color: theme.textSecondary }]}>
+                {t('editor.characters', { count: charCount })}
+              </Text>
 
               <TextInput
                 ref={bodyInputRef}
@@ -215,32 +243,43 @@ export default function ArticleEditorScreen() {
                 multiline
                 textAlignVertical="top"
               />
-
-              <ArticlePublishSettings
-                selectedTags={selectedTags}
-                onSelectedTagsChange={setSelectedTags}
-                isPublished={isPublished}
-                shareToTimeline={shareToTimeline}
-                onShareToTimelineChange={setShareToTimeline}
-                settingsOpen={settingsOpen}
-                onToggleSettings={() => setSettingsOpen((prev) => !prev)}
-                tagInput={tagInput}
-                onTagInputChange={setTagInput}
-              />
             </ScrollView>
           ) : (
-            <ArticlePreview
-              coverColors={coverColors}
-              title={title}
-              subtitle={subtitle}
-              readingMinutes={readingMinutes}
-              currentUser={currentUser}
-              selectedTags={selectedTags}
-              body={body}
-            />
+            <>
+              {!canPublish && (
+                <View
+                  style={[styles.needHintBar, { backgroundColor: theme.backgroundElement }]}>
+                  <Text style={[styles.needHintText, { color: theme.textSecondary }]}>
+                    {t('editor.needTitleBody')}
+                  </Text>
+                </View>
+              )}
+              <ArticlePreview
+                coverColors={coverColors}
+                title={title}
+                subtitle={subtitle}
+                readingMinutes={readingMinutes}
+                currentUser={currentUser}
+                selectedTags={selectedTags}
+                body={body}
+              />
+            </>
           )}
 
           {mode === 'write' && <ArticleEditorToolbar tools={tools} onApply={applyEdit} />}
+
+          <ArticlePublishSettings
+            visible={publishSheetOpen}
+            onClose={() => setPublishSheetOpen(false)}
+            onPublish={() => void handlePublish()}
+            canPublish={canPublish}
+            publishing={publishing}
+            isPublished={isPublished}
+            selectedTags={selectedTags}
+            onSelectedTagsChange={setSelectedTags}
+            shareToTimeline={shareToTimeline}
+            onShareToTimelineChange={setShareToTimeline}
+          />
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ColumnShell>
@@ -255,30 +294,65 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   editorBody: {
-    paddingBottom: 32,
+    paddingBottom: 48,
   },
   titleInput: {
-    paddingHorizontal: 18,
-    marginTop: 18,
-    fontSize: 26,
+    paddingHorizontal: 20,
+    marginTop: 22,
+    fontSize: 32,
     fontWeight: '800',
-    lineHeight: 35,
+    lineHeight: 42,
   },
   subtitleInput: {
-    paddingHorizontal: 18,
-    marginTop: 8,
-    fontSize: 15,
-    lineHeight: 22,
+    paddingHorizontal: 20,
+    marginTop: 6,
+    fontSize: 16,
+    lineHeight: 24,
   },
-  rule: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: 18,
-    marginVertical: 14,
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    marginTop: 20,
+  },
+  authorMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  authorNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorName: {
+    fontSize: 16,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  authorHandle: {
+    fontSize: 14,
+  },
+  charCount: {
+    paddingHorizontal: 20,
+    marginTop: 16,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
   },
   bodyInput: {
-    paddingHorizontal: 18,
-    minHeight: 320,
-    fontSize: 16,
-    lineHeight: 28,
+    paddingHorizontal: 20,
+    marginTop: 10,
+    minHeight: 360,
+    fontSize: 17,
+    lineHeight: 29,
+  },
+  needHintBar: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  needHintText: {
+    fontSize: 13,
+    textAlign: 'center',
   },
 });

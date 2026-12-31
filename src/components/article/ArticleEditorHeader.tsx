@@ -1,104 +1,77 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
+import { AppIcon } from '@/components/sns/AppIcon';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
 interface ArticleEditorHeaderProps {
   mode: 'write' | 'preview';
-  onModeChange: (mode: 'write' | 'preview') => void;
-  onClose: () => void;
-  onPublish: () => void;
-  canPublish: boolean;
-  publishing: boolean;
-  isPublished: boolean;
+  /** Back chevron: closes the editor in write mode, returns to editing in preview. */
+  onBack: () => void;
+  /** Write mode: go to preview. Preview mode: open the post-settings sheet. */
+  onPrimaryAction: () => void;
+  primaryDisabled?: boolean;
   saveStatusText: string;
   isSaveError: boolean;
-  charCount: number;
-  readingMinutes: number;
-  headingCount: number;
 }
 
+/**
+ * X-style article header: back chevron on the left, draft status and an
+ * outlined pill (Preview / Post settings) on the right. No title, no tabs —
+ * the writing surface below is the whole point of the screen.
+ */
 export function ArticleEditorHeader({
   mode,
-  onModeChange,
-  onClose,
-  onPublish,
-  canPublish,
-  publishing,
-  isPublished,
+  onBack,
+  onPrimaryAction,
+  primaryDisabled = false,
   saveStatusText,
   isSaveError,
-  charCount,
-  readingMinutes,
-  headingCount,
 }: ArticleEditorHeaderProps) {
   const theme = useTheme();
   const { t } = useTranslation();
 
   return (
-    <>
-      <View style={[styles.header, { borderBottomColor: theme.border }]}>
-        <Pressable
-          onPress={onClose}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}>
-          <Text style={[styles.cancelText, { color: theme.text }]} numberOfLines={1}>
-          {t('common.close')}
+    <View style={styles.header}>
+      <Pressable
+        onPress={onBack}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={mode === 'preview' ? t('editor.backToEdit') : t('common.close')}
+        style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.55 : 1 }]}>
+        <AppIcon name="chevronLeft" size={26} color={theme.text} />
+      </Pressable>
+
+      <View style={styles.rightSide}>
+        <Text
+          style={[
+            styles.draftText,
+            { color: isSaveError ? theme.like : theme.textSecondary },
+          ]}
+          numberOfLines={1}>
+          {saveStatusText}
         </Text>
-        </Pressable>
-
-        <View style={{ minWidth: Platform.OS === 'web' ? undefined : 148 }}>
-          <NativeSegmentedTabs
-            variant="pill"
-            items={[
-              { id: 'write', label: t('editor.write') },
-              { id: 'preview', label: t('editor.preview') },
-            ]}
-            selectedId={mode}
-            onSelect={onModeChange}
-          />
-        </View>
-
         <Pressable
-          onPress={onPublish}
-          disabled={!canPublish}
+          onPress={onPrimaryAction}
+          disabled={primaryDisabled}
           accessibilityRole="button"
-          accessibilityLabel={isPublished ? t('editor.update') : t('editor.publish')}
+          accessibilityLabel={
+            mode === 'preview' ? t('editor.postSettings') : t('editor.preview')
+          }
           style={({ pressed }) => [
-            styles.publishBtn,
+            styles.pillBtn,
             {
-              backgroundColor: theme.accent,
-              opacity: !canPublish ? 0.45 : pressed ? 0.85 : 1,
+              borderColor: theme.borderStrong,
+              backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
+              opacity: primaryDisabled ? 0.45 : 1,
             },
           ]}>
-          <Text style={styles.publishBtnText} numberOfLines={1}>
-            {publishing
-              ? t('editor.publishing')
-              : isPublished
-                ? t('editor.update')
-                : t('editor.publish')}
+          <Text style={[styles.pillBtnText, { color: theme.text }]} numberOfLines={1}>
+            {mode === 'preview' ? t('editor.postSettings') : t('editor.preview')}
           </Text>
         </Pressable>
       </View>
-
-      <View style={[styles.statusBar, { borderBottomColor: theme.border }]}>
-        <Text
-          style={[
-            styles.statusText,
-            { color: isSaveError ? theme.like : theme.textSecondary },
-          ]}>
-          {saveStatusText}
-        </Text>
-        <Text
-          style={[styles.statusText, { color: theme.textSecondary }]}
-          numberOfLines={1}>
-          {t('editor.charCount', { count: charCount, minutes: readingMinutes })}
-          {headingCount > 0 ? t('editor.headingCount', { count: headingCount }) : ''}
-        </Text>
-      </View>
-    </>
+    </View>
   );
 }
 
@@ -107,38 +80,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     gap: 8,
   },
-  cancelText: {
-    fontSize: 14,
-    fontWeight: '500',
+  backBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  publishBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  publishBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  statusBar: {
+  rightSide: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    minHeight: 28,
-  },
-  statusText: {
+    gap: 14,
     flexShrink: 1,
-    fontSize: 11,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+  },
+  draftText: {
+    fontSize: 14,
+    fontWeight: '500',
+    flexShrink: 1,
+  },
+  pillBtn: {
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  pillBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

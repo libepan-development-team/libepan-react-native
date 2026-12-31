@@ -10,6 +10,18 @@ interface ArticleEditorToolbarProps {
   onApply: (run: ToolItem['run']) => void;
 }
 
+/**
+ * X-style formatting bar: bare glyphs in a row above the keyboard, no
+ * pills or labels. Bold/italic/headings render as letterforms like X;
+ * the rest use the custom icon set. Labels stay as accessibility text.
+ */
+const GLYPHS: Record<string, { text: string; italic?: boolean }> = {
+  bold: { text: 'B' },
+  italic: { text: 'I', italic: true },
+  h2: { text: 'H2' },
+  h3: { text: 'H3' },
+};
+
 export function ArticleEditorToolbar({ tools, onApply }: ArticleEditorToolbarProps) {
   const theme = useTheme();
 
@@ -24,26 +36,38 @@ export function ArticleEditorToolbar({ tools, onApply }: ArticleEditorToolbarPro
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="always"
         contentContainerStyle={styles.toolbarRow}>
-        {tools.map((tool) => (
-          <Pressable
-            key={tool.id}
-            onPress={() => onApply(tool.run)}
-            accessibilityRole="button"
-            accessibilityLabel={tool.label}
-            style={({ pressed }) => [
-              styles.toolBtn,
-              {
-                backgroundColor: theme.backgroundElement,
-                borderColor: theme.border,
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}>
-            <AppIcon name={tool.icon} size={15} color={theme.text} />
-            <Text style={[styles.toolLabel, { color: theme.text }]} numberOfLines={1}>
-              {tool.label}
-            </Text>
-          </Pressable>
-        ))}
+        {tools.map((tool) => {
+          const glyph = GLYPHS[tool.id];
+          return (
+            <Pressable
+              key={tool.id}
+              onPress={() => onApply(tool.run)}
+              accessibilityRole="button"
+              accessibilityLabel={tool.label}
+              style={({ pressed }) => [
+                styles.toolBtn,
+                {
+                  backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
+                },
+              ]}>
+              {glyph ? (
+                <Text
+                  style={[
+                    styles.glyph,
+                    {
+                      color: theme.text,
+                      fontStyle: glyph.italic ? 'italic' : 'normal',
+                      fontSize: glyph.text.length > 1 ? 16 : 20,
+                    },
+                  ]}>
+                  {glyph.text}
+                </Text>
+              ) : (
+                <AppIcon name={tool.icon} size={22} color={theme.text} />
+              )}
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -52,23 +76,21 @@ export function ArticleEditorToolbar({ tools, onApply }: ArticleEditorToolbarPro
 const styles = StyleSheet.create({
   toolbar: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 8,
   },
   toolbarRow: {
-    paddingHorizontal: 12,
-    gap: 8,
+    paddingHorizontal: 10,
+    alignItems: 'center',
   },
   toolBtn: {
-    flexDirection: 'row',
+    minWidth: 46,
+    height: 48,
+    paddingHorizontal: 8,
+    borderRadius: 10,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
   },
-  toolLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+  glyph: {
+    fontWeight: '800',
+    lineHeight: 24,
   },
 });
