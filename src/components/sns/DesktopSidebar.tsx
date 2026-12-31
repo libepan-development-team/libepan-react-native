@@ -1,6 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DesktopSidebarWidth } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -58,7 +59,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
       style={[
         styles.container,
         {
-          width: collapsed ? 76 : 264,
+          width: collapsed ? 76 : DesktopSidebarWidth,
           backgroundColor: theme.background,
           borderRightColor: theme.border,
         },

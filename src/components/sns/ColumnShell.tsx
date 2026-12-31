@@ -1,16 +1,33 @@
+import { usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { TimelineMaxWidth } from '@/constants/theme';
+import {
+  DesktopColumnGap,
+  DesktopRightRailBreakpoint,
+  DesktopRightRailWidth,
+  TimelineMaxWidth,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { isDesktopModalRoute } from '@/utils/desktopLayout';
 
 export function ColumnShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
+  const pathname = usePathname();
   const isWide = width > TimelineMaxWidth + 2;
+  const hasDesktopRightRail =
+    Platform.OS === 'web' &&
+    width >= DesktopRightRailBreakpoint &&
+    !isDesktopModalRoute(pathname);
 
   return (
-    <View style={[styles.outer, { backgroundColor: theme.background }]}>
+    <View
+      style={[
+        styles.outer,
+        hasDesktopRightRail && { paddingRight: DesktopRightRailWidth + DesktopColumnGap },
+        { backgroundColor: theme.background },
+      ]}>
       <View
         style={[
           styles.inner,

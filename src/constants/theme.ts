@@ -93,7 +93,12 @@ export const Motion = {
 } as const;
 
 export const TimelineMaxWidth = 620;
+export const DesktopSidebarWidth = 264;
 /** Web width at/above which the always-visible desktop sidebar replaces the drawer + tab rail. */
 export const DesktopSidebarBreakpoint = 1024;
 /** Web width at/above which an icon-only sidebar rail is shown instead of bottom tabs + drawer. */
 export const SidebarRailBreakpoint = 768;
+/** Web width at/above which the desktop timeline gains a contextual right rail. */
+export const DesktopRightRailBreakpoint = 1280;
+export const DesktopRightRailWidth = 340;
+export const DesktopColumnGap = 24;

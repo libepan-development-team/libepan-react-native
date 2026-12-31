@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -6,11 +6,22 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DesktopSidebar } from '@/components/sns/DesktopSidebar';
+import { DesktopRightRail } from '@/components/sns/DesktopRightRail';
 import { SideDrawer } from '@/components/sns/SideDrawer';
-import { Colors, DesktopSidebarBreakpoint, SidebarRailBreakpoint } from '@/constants/theme';
+import {
+  Colors,
+  DesktopColumnGap,
+  DesktopRightRailBreakpoint,
+  DesktopRightRailWidth,
+  DesktopSidebarBreakpoint,
+  DesktopSidebarWidth,
+  SidebarRailBreakpoint,
+  TimelineMaxWidth,
+} from '@/constants/theme';
 import { AppSettingsProvider, useResolvedColorScheme } from '@/context/AppSettingsContext';
 import { DrawerProvider } from '@/context/DrawerContext';
 import { FeedProvider } from '@/context/FeedContext';
+import { isDesktopModalRoute } from '@/utils/desktopLayout';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,7 +39,21 @@ export default function RootLayout() {
 
 function RootLayoutInner() {
   const { width } = useWindowDimensions();
+  const pathname = usePathname();
   const showDesktopSidebar = Platform.OS === 'web' && width >= SidebarRailBreakpoint;
+  const showDesktopRightRail =
+    Platform.OS === 'web' &&
+    width >= DesktopRightRailBreakpoint &&
+    !isDesktopModalRoute(pathname);
+  const desktopRightRailInset = Math.max(
+    0,
+    (width -
+      DesktopSidebarWidth -
+      TimelineMaxWidth -
+      DesktopColumnGap -
+      DesktopRightRailWidth) /
+      2
+  );
   const colorScheme = useResolvedColorScheme();
   const isDark = colorScheme === 'dark';
   const palette = Colors[isDark ? 'dark' : 'light'];
@@ -71,60 +96,73 @@ function RootLayoutInner() {
               {showDesktopSidebar && (
                 <DesktopSidebar collapsed={width < DesktopSidebarBreakpoint} />
               )}
-              <View style={{ flex: 1, minWidth: 0 }}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: palette.background },
-              }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen name="hashtag/[tag]" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen name="video/[id]" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen
-                name="settings/[section]"
-                options={{ animation: 'slide_from_right' }}
-              />
-              <Stack.Screen
-                name="profile/[id]/connections"
-                options={{ animation: 'slide_from_right' }}
-              />
-              <Stack.Screen
-                name="profile/edit"
-                options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                }}
-              />
-              <Stack.Screen
-                name="compose"
-                options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                }}
-              />
-              <Stack.Screen
-                name="post/[id]"
-                options={{
-                  animation: 'slide_from_right',
-                }}
-              />
-              <Stack.Screen
-                name="article/new"
-                options={{
-                  presentation: 'modal',
-                  animation: 'slide_from_bottom',
-                }}
-              />
-              <Stack.Screen
-                name="article/[id]"
-                options={{
-                  animation: 'slide_from_right',
-                }}
-              />
-            </Stack>
+              <View style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: palette.background },
+                  }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="hashtag/[tag]" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="video/[id]" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen
+                    name="settings/[section]"
+                    options={{ animation: 'slide_from_right' }}
+                  />
+                  <Stack.Screen
+                    name="profile/[id]/connections"
+                    options={{ animation: 'slide_from_right' }}
+                  />
+                  <Stack.Screen
+                    name="profile/edit"
+                    options={{
+                      presentation: 'modal',
+                      animation: 'slide_from_bottom',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="compose"
+                    options={{
+                      presentation: 'modal',
+                      animation: 'slide_from_bottom',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="post/[id]"
+                    options={{
+                      animation: 'slide_from_right',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="article/new"
+                    options={{
+                      presentation: 'modal',
+                      animation: 'slide_from_bottom',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="article/[id]"
+                    options={{
+                      animation: 'slide_from_right',
+                    }}
+                  />
+                </Stack>
+                {showDesktopRightRail && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      right: desktopRightRailInset,
+                      width: DesktopRightRailWidth,
+                      zIndex: 1,
+                    }}>
+                    <DesktopRightRail />
+                  </View>
+                )}
               </View>
             </View>
             <RootOverlayHost />
