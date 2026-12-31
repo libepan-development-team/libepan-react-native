@@ -20,11 +20,13 @@ import { FollowButton } from '@/components/sns/FollowButton';
 import { ProfileLink } from '@/components/sns/ProfileLink';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { formatCount, formatFullDate } from '@/utils/format';
 import { openHashtag } from '@/utils/openHashtag';
 
 export default function ArticleReaderScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
     currentUser,
@@ -44,14 +46,14 @@ export default function ArticleReaderScreen() {
       <ColumnShell>
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>記事</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>{t('article.title')}</Text>
           </View>
           <View style={styles.notFoundWrap}>
             <Text style={[styles.notFoundText, { color: theme.textSecondary }]}>
-              記事が見つかりませんでした。
+              {t('article.notFound')}
             </Text>
           </View>
         </SafeAreaView>
@@ -81,7 +83,7 @@ export default function ArticleReaderScreen() {
   };
 
   const handleDelete = () => {
-    const message = 'この記事を削除しますか？タイムライン上の共有投稿も削除されます。';
+    const message = t('article.deleteConfirm');
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm(message)) {
         void executeDelete();
@@ -89,10 +91,10 @@ export default function ArticleReaderScreen() {
       return;
     }
 
-    Alert.alert('記事を削除', message, [
-      { text: 'キャンセル', style: 'cancel' },
+    Alert.alert(t('article.deleteArticle'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: '削除する',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: () => void executeDelete(),
       },
@@ -103,15 +105,17 @@ export default function ArticleReaderScreen() {
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
             <AppIcon name="back" size={22} color={theme.text} />
           </Pressable>
           <View style={styles.headerCenter}>
             <AppIcon name="article" size={16} color={theme.accent} />
-            <Text style={[styles.headerTitle, { color: theme.text }]}>記事</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>{t('article.title')}</Text>
             {article.status === 'draft' && (
               <View style={[styles.draftBadge, { backgroundColor: theme.accentSoft }]}>
-                <Text style={[styles.draftBadgeText, { color: theme.accent }]}>下書き</Text>
+                <Text style={[styles.draftBadgeText, { color: theme.accent }]} numberOfLines={1}>
+                  {t('article.draft')}
+                </Text>
               </View>
             )}
           </View>
@@ -121,10 +125,12 @@ export default function ArticleReaderScreen() {
                 router.push({ pathname: '/article/new', params: { draftId: article.id } })
               }
               style={[styles.editBtn, { borderColor: theme.borderStrong }]}>
-              <Text style={[styles.editBtnText, { color: theme.text }]}>編集</Text>
+              <Text style={[styles.editBtnText, { color: theme.text }]} numberOfLines={1}>
+                {t('common.edit')}
+              </Text>
             </Pressable>
           ) : (
-            <Pressable onPress={() => void handleShare()} hitSlop={8} accessibilityLabel="共有">
+            <Pressable onPress={() => void handleShare()} hitSlop={8} accessibilityLabel={t('common.share')}>
               <AppIcon name="share" size={20} color={theme.text} />
             </Pressable>
           )}
@@ -136,11 +142,13 @@ export default function ArticleReaderScreen() {
             <View style={styles.coverTopRow}>
               <View style={styles.coverChip}>
                 <AppIcon name="book" size={13} color="#FFFFFF" />
-                <Text style={styles.coverChipText}>約 {article.readingMinutes} 分で読了</Text>
+                <Text style={styles.coverChipText} numberOfLines={1}>
+                  {t('article.readingTime', { minutes: article.readingMinutes })}
+                </Text>
               </View>
               <View style={styles.coverChip}>
                 <Text style={styles.coverChipText}>
-                  {formatCount(article.stats.views)} views
+                  {t('common.viewsCount', { count: article.stats.views })}
                 </Text>
               </View>
             </View>
@@ -170,7 +178,7 @@ export default function ArticleReaderScreen() {
                   </View>
                   <Text style={[styles.authorSub, { color: theme.textSecondary }]}>
                     @{article.author.handle} ·{' '}
-                    {formatFullDate(article.publishedAt ?? article.updatedAt)}
+                    {formatFullDate(article.publishedAt ?? article.updatedAt, locale)}
                   </Text>
                 </View>
               </ProfileLink>
@@ -183,7 +191,7 @@ export default function ArticleReaderScreen() {
                   <Pressable
                     key={tag}
                     accessibilityRole="link"
-                    accessibilityLabel={`ハッシュタグ ${tag} のページ`}
+                    accessibilityLabel={t('post.hashtagPage', { tag })}
                     onPress={() => openHashtag(tag)}
                     style={[styles.tagChip, { backgroundColor: theme.accentSoft }]}>
                     <Text style={[styles.tagChipText, { color: theme.accent }]}>#{tag}</Text>
@@ -203,7 +211,7 @@ export default function ArticleReaderScreen() {
                   onPress={handleDelete}
                   style={[styles.deleteBtn, { borderColor: theme.like }]}>
                   <Text style={[styles.deleteBtnText, { color: theme.like }]}>
-                    {deleting ? '削除中...' : 'この記事を削除'}
+                    {deleting ? t('common.deleting') : t('article.deleteThis')}
                   </Text>
                 </Pressable>
               </View>
@@ -223,6 +231,8 @@ export default function ArticleReaderScreen() {
             <Pressable
               onPress={() => void toggleArticleRepost(article.id)}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('post.repost')}
               style={styles.barAction}>
               <AppIcon
                 name="repost"
@@ -234,13 +244,15 @@ export default function ArticleReaderScreen() {
                   styles.barCount,
                   { color: article.viewerState.reposted ? theme.repost : theme.textSecondary },
                 ]}>
-                {formatCount(article.stats.reposts)}
+                {formatCount(article.stats.reposts, locale)}
               </Text>
             </Pressable>
 
             <Pressable
               onPress={() => void toggleArticleLike(article.id)}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('post.like')}
               style={styles.barAction}>
               <AppIcon
                 name={article.viewerState.liked ? 'likeFilled' : 'like'}
@@ -252,13 +264,19 @@ export default function ArticleReaderScreen() {
                   styles.barCount,
                   { color: article.viewerState.liked ? theme.like : theme.textSecondary },
                 ]}>
-                {formatCount(article.stats.likes)}
+                {formatCount(article.stats.likes, locale)}
               </Text>
             </Pressable>
 
             <Pressable
               onPress={() => void toggleArticleBookmark(article.id)}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                article.viewerState.bookmarked
+                  ? t('post.removeBookmark')
+                  : t('post.bookmark')
+              }
               style={styles.barAction}>
               <AppIcon
                 name={article.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
@@ -270,11 +288,16 @@ export default function ArticleReaderScreen() {
                   styles.barCount,
                   { color: article.viewerState.bookmarked ? theme.accent : theme.textSecondary },
                 ]}>
-                {formatCount(article.stats.bookmarks)}
+                {formatCount(article.stats.bookmarks, locale)}
               </Text>
             </Pressable>
 
-            <Pressable onPress={() => void handleShare()} hitSlop={8} style={styles.barAction}>
+            <Pressable
+              onPress={() => void handleShare()}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.share')}
+              style={styles.barAction}>
               <AppIcon name="share" size={18} color={theme.textSecondary} />
             </Pressable>
           </View>
@@ -367,6 +390,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   coverChipText: {
+    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',

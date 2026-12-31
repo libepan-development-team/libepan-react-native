@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 import { AppIcon } from './AppIcon';
 import { GlassSurface } from './GlassSurface';
 
 export function FloatingComposeButton() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -48,12 +50,12 @@ export function FloatingComposeButton() {
           actions={[
             {
               id: 'post',
-              title: 'ポスト',
+              title: t('compose.post'),
               image: Platform.OS === 'ios' ? 'square.and.pencil' : undefined,
             },
             {
               id: 'article',
-              title: '記事を書く',
+              title: t('nav.writeArticle'),
               image: Platform.OS === 'ios' ? 'doc.text' : undefined,
             },
           ]}
@@ -65,7 +67,7 @@ export function FloatingComposeButton() {
             }
           }}>
           <GlassSurface
-            accessibilityLabel="新規作成"
+            accessibilityLabel={t('compose.create')}
             interactive
             tintColor={theme.accent}
             fallbackColor={theme.accent}
@@ -99,7 +101,9 @@ export function FloatingComposeButton() {
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}>
-              <Text style={[styles.menuLabel, { color: theme.text }]}>記事を書く</Text>
+              <Text style={[styles.menuLabel, { color: theme.text }]} numberOfLines={1}>
+                {t('nav.writeArticle')}
+              </Text>
               <View style={[styles.menuIconWrap, { backgroundColor: theme.accentSoft }]}>
                 <AppIcon name="article" size={18} color={theme.accent} />
               </View>
@@ -115,7 +119,9 @@ export function FloatingComposeButton() {
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}>
-              <Text style={[styles.menuLabel, { color: theme.text }]}>ポスト</Text>
+              <Text style={[styles.menuLabel, { color: theme.text }]} numberOfLines={1}>
+                {t('compose.post')}
+              </Text>
               <View style={[styles.menuIconWrap, { backgroundColor: theme.accentSoft }]}>
                 <AppIcon name="edit" size={18} color={theme.accent} />
               </View>
@@ -125,7 +131,7 @@ export function FloatingComposeButton() {
 
         <Pressable
           onPress={() => setOpen((prev) => !prev)}
-          accessibilityLabel={open ? '作成メニューを閉じる' : '新規作成'}
+          accessibilityLabel={open ? t('compose.closeCreateMenu') : t('compose.create')}
           style={({ pressed }) => [
             styles.fab,
             {

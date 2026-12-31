@@ -3,9 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 export function FollowButton({ userId }: { userId: string }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { currentUser, followingIds, pendingFollowIds, toggleFollow } = useFeed();
   const [failed, setFailed] = useState(false);
 
@@ -17,7 +19,7 @@ export function FollowButton({ userId }: { userId: string }) {
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={following ? 'フォローを解除' : 'フォローする'}
+        accessibilityLabel={following ? t('follow.unfollowAction') : t('follow.followAction')}
         accessibilityState={{ disabled: pending, busy: pending }}
         disabled={pending}
         onPress={async () => {
@@ -37,12 +39,12 @@ export function FollowButton({ userId }: { userId: string }) {
           },
         ]}>
         <Text style={[styles.label, { color: following ? theme.text : theme.inverseText }]}>
-          {pending ? '更新中…' : following ? 'フォロー中' : 'フォロー'}
+          {pending ? t('follow.updating') : following ? t('follow.following') : t('follow.follow')}
         </Text>
       </Pressable>
       {failed && !pending && (
         <Text accessibilityRole="alert" style={[styles.error, { color: theme.text }]}>
-          更新できませんでした。再試行してください。
+          {t('follow.updateFailed')}
         </Text>
       )}
     </View>

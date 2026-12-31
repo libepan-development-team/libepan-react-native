@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Article } from '@/types/sns';
 import { formatCount, formatRelativeTime, stripMarkdownSyntax } from '@/utils/format';
 import { openHashtag } from '@/utils/openHashtag';
@@ -17,6 +18,7 @@ export interface ArticleCardProps {
 
 export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardProps) {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const isDraft = article.status === 'draft';
   const excerpt =
     article.subtitle.trim().length > 0
@@ -56,14 +58,16 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
           <View style={styles.embeddedBadgeRow}>
             <View style={styles.coverBadge}>
               <AppIcon name="article" size={12} color="#FFFFFF" />
-              <Text style={styles.coverBadgeText}>記事</Text>
+              <Text style={styles.coverBadgeText}>{t('article.title')}</Text>
             </View>
             <View style={styles.readTimeBadge}>
-              <Text style={styles.readTimeText}>約 {article.readingMinutes} 分</Text>
+              <Text style={styles.readTimeText}>
+                {t('article.readingTimeShort', { minutes: article.readingMinutes })}
+              </Text>
             </View>
           </View>
           <Text style={styles.embeddedCoverTitle} numberOfLines={2}>
-            {article.title.trim() || '無題の記事'}
+            {article.title.trim() || t('article.untitled')}
           </Text>
         </View>
 
@@ -75,7 +79,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
           )}
           <View style={styles.embeddedMeta}>
             <Text style={[styles.embeddedMetaText, { color: theme.textSecondary }]}>
-              {article.author.displayName} · 記事を読む →
+              {t('article.readArticle', { name: article.author.displayName })}
             </Text>
           </View>
         </View>
@@ -101,11 +105,11 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
         {article.author.verified && <AppIcon name="verified" size={13} color={theme.accent} />}
         <Text style={[styles.listDot, { color: theme.textSecondary }]}>·</Text>
         <Text style={[styles.listTime, { color: theme.textSecondary }]}>
-          {formatRelativeTime(article.publishedAt ?? article.updatedAt)}
+          {formatRelativeTime(article.publishedAt ?? article.updatedAt, undefined, locale)}
         </Text>
         {isDraft && (
           <View style={[styles.draftPill, { backgroundColor: theme.accentSoft }]}>
-            <Text style={[styles.draftText, { color: theme.accent }]}>下書き</Text>
+            <Text style={[styles.draftText, { color: theme.accent }]}>{t('article.draft')}</Text>
           </View>
         )}
       </View>
@@ -113,7 +117,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
       <View style={styles.listMain}>
         <View style={styles.listTextCol}>
           <Text style={[styles.listTitle, { color: theme.text }]} numberOfLines={2}>
-            {article.title.trim() || '無題の記事'}
+            {article.title.trim() || t('article.untitled')}
           </Text>
           {excerpt.length > 0 && (
             <Text style={[styles.listExcerpt, { color: theme.textSecondary }]} numberOfLines={2}>
@@ -133,14 +137,14 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
           <View style={[styles.metaChip, { backgroundColor: theme.backgroundElement }]}>
             <AppIcon name="clock" size={12} color={theme.textSecondary} />
             <Text style={[styles.metaChipText, { color: theme.textSecondary }]}>
-              約 {article.readingMinutes} 分
+              {t('article.readingTimeShort', { minutes: article.readingMinutes })}
             </Text>
           </View>
           {article.tags.slice(0, 2).map((tag) => (
             <Pressable
               key={tag}
               accessibilityRole="link"
-              accessibilityLabel={`ハッシュタグ ${tag} のページ`}
+              accessibilityLabel={t('post.hashtagPage', { tag })}
               hitSlop={6}
               onPress={(event) => {
                 event.stopPropagation();
@@ -160,7 +164,7 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
                 color={article.viewerState.liked ? theme.like : theme.textSecondary}
               />
               <Text style={[styles.statCount, { color: theme.textSecondary }]}>
-                {formatCount(article.stats.likes)}
+                {formatCount(article.stats.likes, locale)}
               </Text>
             </View>
             <View style={styles.statItem}>
@@ -170,12 +174,12 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
                 color={article.viewerState.bookmarked ? theme.accent : theme.textSecondary}
               />
               <Text style={[styles.statCount, { color: theme.textSecondary }]}>
-                {formatCount(article.stats.bookmarks)}
+                {formatCount(article.stats.bookmarks, locale)}
               </Text>
             </View>
           </View>
         ) : (
-          <Text style={[styles.editHint, { color: theme.accent }]}>編集を続ける →</Text>
+          <Text style={[styles.editHint, { color: theme.accent }]}>{t('article.continueEditing')}</Text>
         )}
       </View>
     </Pressable>

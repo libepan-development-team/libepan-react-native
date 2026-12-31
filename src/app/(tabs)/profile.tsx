@@ -13,6 +13,7 @@ import { PostCard } from '@/components/sns/PostCard';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { sortProfilePosts } from '@/utils/posts';
@@ -29,6 +30,7 @@ export default function ProfileScreen() {
 
 export function OwnProfile({ header }: { header?: ReactNode }) {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
   const {
     currentUser,
@@ -108,8 +110,8 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
               accessibilityRole="button"
               accessibilityLabel={
                 unreadNotificationsCount > 0
-                  ? `通知（未読${unreadNotificationsCount}件）`
-                  : '通知'
+                  ? t('notifications.unread', { count: unreadNotificationsCount })
+                  : t('notifications.title')
               }
               style={({ pressed }) => [
                 styles.iconActionBtn,
@@ -126,18 +128,20 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             </Pressable>
             <Pressable
               onPress={() => router.push('/profile/edit')}
-              accessibilityLabel="プロフィールを編集"
+              accessibilityLabel={t('profile.editProfile')}
               style={({ pressed }) => [
                 styles.actionChip,
                 { borderColor: theme.borderStrong, opacity: pressed ? 0.7 : 1 },
               ]}>
-              <Text style={[styles.actionChipText, { color: theme.text }]}>編集</Text>
+              <Text style={[styles.actionChipText, { color: theme.text }]} numberOfLines={1}>
+                {t('common.edit')}
+              </Text>
             </Pressable>
           </View>
         </View>
 
         <View style={styles.nameRow}>
-          <Text style={[styles.displayName, { color: theme.text }]}>
+          <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
             {currentUser.displayName}
           </Text>
           {currentUser.verified && (
@@ -153,7 +157,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
         <View style={styles.statsRow}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`フォロー中 ${currentUser.followingCount}人を表示`}
+            accessibilityLabel={t('profile.showFollowing', { count: currentUser.followingCount })}
             onPress={() =>
               router.push({
                 pathname: '/profile/[id]/connections',
@@ -162,14 +166,14 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             }>
             <Text style={[styles.statText, { color: theme.textSecondary }]}>
               <Text style={[styles.statNum, { color: theme.text }]}>
-                {formatCount(currentUser.followingCount)}
+                {formatCount(currentUser.followingCount, locale)}
               </Text>{' '}
-              フォロー中
+              {t('profile.following')}
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`フォロワー ${currentUser.followersCount}人を表示`}
+            accessibilityLabel={t('profile.showFollowers', { count: currentUser.followersCount })}
             onPress={() =>
               router.push({
                 pathname: '/profile/[id]/connections',
@@ -178,23 +182,23 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             }>
             <Text style={[styles.statText, { color: theme.textSecondary }]}>
               <Text style={[styles.statNum, { color: theme.text }]}>
-                {formatCount(currentUser.followersCount)}
+                {formatCount(currentUser.followersCount, locale)}
               </Text>{' '}
-              フォロワー
+              {t('profile.followers')}
             </Text>
           </Pressable>
           <Text style={[styles.statText, { color: theme.textSecondary }]}>
             <Text style={[styles.statNum, { color: theme.text }]}>
-              {formatCount(myArticles.length)}
+              {formatCount(myArticles.length, locale)}
             </Text>{' '}
-            記事
+            {t('profile.articles')}
           </Text>
         </View>
 
         {topInterests.length > 0 && (
           <View style={styles.interestWrap}>
             <Text style={[styles.interestTitle, { color: theme.textSecondary }]}>
-              アルゴリズム推定の興味タグ（反応で自動学習）
+              {t('profile.interestTags')}
             </Text>
             <View style={styles.interestChips}>
               {topInterests.map(([tag, weight]) => (
@@ -214,10 +218,10 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
       <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
         <NativeSegmentedTabs
           items={[
-            { id: 'posts', label: '投稿' },
-            { id: 'articles', label: '記事' },
-            { id: 'likes', label: 'いいね' },
-            { id: 'bookmarks', label: '保存' },
+            { id: 'posts', label: t('profile.posts') },
+            { id: 'articles', label: t('profile.articles') },
+            { id: 'likes', label: t('profile.likes') },
+            { id: 'bookmarks', label: t('profile.saved') },
           ]}
           selectedId={activeTab}
           onSelect={setActiveTab}
@@ -240,7 +244,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             ListEmptyComponent={
               <View style={styles.emptyWrap}>
                 <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  まだ記事がありません。
+                  {t('profile.noArticlesYet')}
                 </Text>
               </View>
             }
@@ -264,7 +268,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             ListEmptyComponent={
               <View style={styles.emptyWrap}>
                 <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  このタブにはまだ投稿がありません。
+                  {t('profile.noPostsInTab')}
                 </Text>
               </View>
             }
@@ -323,6 +327,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   actionChip: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -366,6 +371,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   displayName: {
+    flexShrink: 1,
     fontSize: 21,
     fontWeight: '800',
   },
@@ -380,6 +386,7 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 16,
     marginTop: 12,
   },

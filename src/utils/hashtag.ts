@@ -301,7 +301,9 @@ export function buildHashtagTrends(
     .slice(0, limit)
     .map((stat) => ({
       id: `trend_${stat.key}`,
-      category: stat.recentCount >= 3 ? '急上昇' : 'ハッシュタグ · トレンド',
+      // Locale-independent category code; the UI maps it to a
+      // translated label (explore.trending / explore.trendCategory).
+      category: stat.recentCount >= 3 ? 'trending' : 'hashtagTrend',
       topic: `#${stat.name}`,
       tag: stat.name,
       postCount: stat.count,

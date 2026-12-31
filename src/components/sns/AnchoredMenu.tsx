@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 
@@ -58,6 +59,7 @@ export function AnchoredMenuButton({
   hitSlop = 8,
 }: AnchoredMenuButtonProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const triggerRef = useRef<{
     measureInWindow: (
@@ -120,7 +122,7 @@ export function AnchoredMenuButton({
         animationType="fade"
         onRequestClose={close}>
         <Pressable
-          accessibilityLabel="メニューを閉じる"
+          accessibilityLabel={t('nav.closeMenu')}
           style={styles.backdrop}
           onPress={close}>
           <View

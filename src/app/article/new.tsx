@@ -23,6 +23,7 @@ import { NativeSwitch } from '@/components/sns/NativeSwitch';
 import { useFeed } from '@/context/FeedContext';
 import { ARTICLE_COVER_THEMES } from '@/data/mockData';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { estimateReadingMinutes, formatFullDate } from '@/utils/format';
 import { isValidHashtagName, normalizeHashtagKey } from '@/utils/hashtag';
 
@@ -57,16 +58,16 @@ function wrapInline(body: string, sel: TextSelection, marker: string, placeholde
   return { text, selection: { start, end: start + inner.length } };
 }
 
-function insertLink(body: string, sel: TextSelection): EditResult {
+function insertLink(body: string, sel: TextSelection, linkText: string): EditResult {
   const selected = body.slice(sel.start, sel.end);
   const before = body.slice(0, sel.start);
   const after = body.slice(sel.end);
   if (selected && /^https?:\/\/\S+$/.test(selected)) {
-    const label = 'リンクテキスト';
+    const label = linkText;
     const text = `${before}[${label}](${selected})${after}`;
     return { text, selection: { start: sel.start + 1, end: sel.start + 1 + label.length } };
   }
-  const label = selected || 'リンクテキスト';
+  const label = selected || linkText;
   const url = 'https://';
   const text = `${before}[${label}](${url})${after}`;
   const urlStart = sel.start + label.length + 3;
@@ -81,14 +82,6 @@ const LINE_PREFIX: Record<LineKind, (index: number) => string> = {
   quote: () => '> ',
   bullet: () => '- ',
   ordered: (index) => `${index + 1}. `,
-};
-
-const LINE_PLACEHOLDER: Record<LineKind, string> = {
-  h2: '見出し',
-  h3: '小見出し',
-  quote: '引用テキスト',
-  bullet: '項目',
-  ordered: '項目',
 };
 
 function stripLinePrefix(line: string): string {
@@ -111,7 +104,12 @@ function hasLinePrefix(line: string, kind: LineKind): boolean {
 }
 
 /** Apply a line-level format to every line touched by the selection. */
-function applyLineFormat(body: string, sel: TextSelection, kind: LineKind): EditResult {
+function applyLineFormat(
+  body: string,
+  sel: TextSelection,
+  kind: LineKind,
+  placeholder: string
+): EditResult {
   const lineStart = body.lastIndexOf('\n', Math.max(0, sel.start - 1)) + 1;
   const selEndForLine = sel.end > sel.start && body[sel.end - 1] === '\n' ? sel.end - 1 : sel.end;
   let lineEnd = body.indexOf('\n', selEndForLine);
@@ -123,7 +121,6 @@ function applyLineFormat(body: string, sel: TextSelection, kind: LineKind): Edit
   // Empty cursor line: insert prefix + placeholder and select the placeholder.
   if (lines.length === 1 && lines[0].trim() === '' && sel.start === sel.end) {
     const prefix = LINE_PREFIX[kind](0);
-    const placeholder = LINE_PLACEHOLDER[kind];
     const text = body.slice(0, lineStart) + prefix + placeholder + body.slice(lineEnd);
     const start = lineStart + prefix.length;
     return { text, selection: { start, end: start + placeholder.length } };
@@ -150,9 +147,9 @@ function applyLineFormat(body: string, sel: TextSelection, kind: LineKind): Edit
   };
 }
 
-function insertCodeBlock(body: string, sel: TextSelection): EditResult {
+function insertCodeBlock(body: string, sel: TextSelection, codeComment: string): EditResult {
   const selected = body.slice(sel.start, sel.end);
-  const inner = selected || '// コード';
+  const inner = selected || codeComment;
   const before = body.slice(0, sel.start);
   const after = body.slice(sel.end);
   const lead = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
@@ -181,24 +178,11 @@ interface ToolItem {
   run: (body: string, sel: TextSelection) => EditResult;
 }
 
-const TOOLS: ToolItem[] = [
-  { id: 'h2', label: '見出し', icon: 'heading', run: (b, s) => applyLineFormat(b, s, 'h2') },
-  { id: 'h3', label: '小見出し', icon: 'heading', run: (b, s) => applyLineFormat(b, s, 'h3') },
-  { id: 'bold', label: '太字', icon: 'bold', run: (b, s) => wrapInline(b, s, '**', '太字テキスト') },
-  { id: 'italic', label: '斜体', icon: 'italic', run: (b, s) => wrapInline(b, s, '*', '斜体テキスト') },
-  { id: 'code', label: 'コード', icon: 'code', run: (b, s) => wrapInline(b, s, '`', 'code') },
-  { id: 'link', label: 'リンク', icon: 'link', run: insertLink },
-  { id: 'quote', label: '引用', icon: 'quote', run: (b, s) => applyLineFormat(b, s, 'quote') },
-  { id: 'bullet', label: '箇条書き', icon: 'list', run: (b, s) => applyLineFormat(b, s, 'bullet') },
-  { id: 'ordered', label: '番号リスト', icon: 'orderedList', run: (b, s) => applyLineFormat(b, s, 'ordered') },
-  { id: 'codeBlock', label: 'コードブロック', icon: 'code', run: insertCodeBlock },
-  { id: 'divider', label: '区切り', icon: 'divider', run: insertDivider },
-];
-
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
 export default function ArticleEditorScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { draftId, initialBody } = useLocalSearchParams<{
     draftId?: string;
     initialBody?: string;
@@ -207,6 +191,72 @@ export default function ArticleEditorScreen() {
 
   const existing = draftId ? getArticleById(draftId) : null;
   const isPublished = existing?.status === 'published';
+
+  // Toolbar labels and inserted placeholder text follow the UI language,
+  // so the tool list is built here rather than at module scope.
+  const tools: ToolItem[] = [
+    {
+      id: 'h2',
+      label: t('editor.heading'),
+      icon: 'heading',
+      run: (b, s) => applyLineFormat(b, s, 'h2', t('editor.heading')),
+    },
+    {
+      id: 'h3',
+      label: t('editor.subheading'),
+      icon: 'heading',
+      run: (b, s) => applyLineFormat(b, s, 'h3', t('editor.subheading')),
+    },
+    {
+      id: 'bold',
+      label: t('editor.bold'),
+      icon: 'bold',
+      run: (b, s) => wrapInline(b, s, '**', t('editor.boldText')),
+    },
+    {
+      id: 'italic',
+      label: t('editor.italic'),
+      icon: 'italic',
+      run: (b, s) => wrapInline(b, s, '*', t('editor.italicText')),
+    },
+    {
+      id: 'code',
+      label: t('editor.code'),
+      icon: 'code',
+      run: (b, s) => wrapInline(b, s, '`', 'code'),
+    },
+    {
+      id: 'link',
+      label: t('editor.link'),
+      icon: 'link',
+      run: (b, s) => insertLink(b, s, t('editor.linkText')),
+    },
+    {
+      id: 'quote',
+      label: t('editor.quote'),
+      icon: 'quote',
+      run: (b, s) => applyLineFormat(b, s, 'quote', t('editor.quoteText')),
+    },
+    {
+      id: 'bullet',
+      label: t('editor.bulletList'),
+      icon: 'list',
+      run: (b, s) => applyLineFormat(b, s, 'bullet', t('editor.listItem')),
+    },
+    {
+      id: 'ordered',
+      label: t('editor.numberedList'),
+      icon: 'orderedList',
+      run: (b, s) => applyLineFormat(b, s, 'ordered', t('editor.listItem')),
+    },
+    {
+      id: 'codeBlock',
+      label: t('editor.codeBlock'),
+      icon: 'code',
+      run: (b, s) => insertCodeBlock(b, s, t('editor.codeComment')),
+    },
+    { id: 'divider', label: t('editor.divider'), icon: 'divider', run: insertDivider },
+  ];
 
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [title, setTitle] = useState(existing?.title ?? '');
@@ -349,16 +399,16 @@ export default function ArticleEditorScreen() {
   };
 
   const confirmDiscardAndClose = useCallback(() => {
-    const message = '未保存の変更があります。破棄して閉じますか？';
+    const message = t('editor.discardConfirm');
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.confirm(message)) router.back();
       return;
     }
-    Alert.alert('未保存の変更', message, [
-      { text: 'キャンセル', style: 'cancel' },
-      { text: '破棄して閉じる', style: 'destructive', onPress: () => router.back() },
+    Alert.alert(t('editor.discardTitle'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('editor.discardAndClose'), style: 'destructive', onPress: () => router.back() },
     ]);
-  }, []);
+  }, [t]);
 
   const handleClose = async () => {
     if (!dirty) {
@@ -419,18 +469,18 @@ export default function ArticleEditorScreen() {
       if (!bodyFocused || mode !== 'write') return;
       if (key === 'b') {
         event.preventDefault();
-        applyEdit((b, s) => wrapInline(b, s, '**', '太字テキスト'));
+        applyEdit((b, s) => wrapInline(b, s, '**', t('editor.boldText')));
       } else if (key === 'i') {
         event.preventDefault();
-        applyEdit((b, s) => wrapInline(b, s, '*', '斜体テキスト'));
+        applyEdit((b, s) => wrapInline(b, s, '*', t('editor.italicText')));
       } else if (key === 'k') {
         event.preventDefault();
-        applyEdit(insertLink);
+        applyEdit((b, s) => insertLink(b, s, t('editor.linkText')));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [applyEdit, bodyFocused, mode, saveDraft]);
+  }, [applyEdit, bodyFocused, mode, saveDraft, t]);
 
   const toggleTag = (tag: string) => {
     const key = normalizeHashtagKey(tag);
@@ -455,21 +505,23 @@ export default function ArticleEditorScreen() {
   };
 
   const saveStatusText = (() => {
-    if (isPublished) return dirty ? '未保存の変更' : '';
-    if (saveState === 'saving') return '保存中…';
-    if (saveState === 'error') return '保存に失敗しました';
-    if (dirty) return '未保存の変更';
+    if (isPublished) return dirty ? t('editor.unsavedChanges') : '';
+    if (saveState === 'saving') return t('editor.saving');
+    if (saveState === 'error') return t('editor.saveFailed');
+    if (dirty) return t('editor.unsavedChanges');
     switch (saveState) {
       case 'saved':
       case 'dirty':
         return savedAt
-          ? `保存済み ${savedAt.getHours().toString().padStart(2, '0')}:${savedAt
-              .getMinutes()
-              .toString()
-              .padStart(2, '0')}`
-          : '保存済み';
+          ? t('editor.savedAt', {
+              time: `${savedAt.getHours().toString().padStart(2, '0')}:${savedAt
+                .getMinutes()
+                .toString()
+                .padStart(2, '0')}`,
+            })
+          : t('common.saved');
       default:
-        return existing ? '下書き' : '';
+        return existing ? t('article.draft') : '';
     }
   })();
 
@@ -488,16 +540,18 @@ export default function ArticleEditorScreen() {
               onPress={() => void handleClose()}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="閉じる">
-              <Text style={[styles.cancelText, { color: theme.text }]}>閉じる</Text>
+              accessibilityLabel={t('common.close')}>
+              <Text style={[styles.cancelText, { color: theme.text }]} numberOfLines={1}>
+              {t('common.close')}
+            </Text>
             </Pressable>
 
             <View style={{ minWidth: Platform.OS === 'web' ? undefined : 148 }}>
               <NativeSegmentedTabs
                 variant="pill"
                 items={[
-                  { id: 'write', label: '執筆' },
-                  { id: 'preview', label: 'プレビュー' },
+                  { id: 'write', label: t('editor.write') },
+                  { id: 'preview', label: t('editor.preview') },
                 ]}
                 selectedId={mode}
                 onSelect={setMode}
@@ -508,7 +562,7 @@ export default function ArticleEditorScreen() {
               onPress={() => void handlePublish()}
               disabled={!canPublish}
               accessibilityRole="button"
-              accessibilityLabel={isPublished ? '更新' : '公開'}
+              accessibilityLabel={isPublished ? t('editor.update') : t('editor.publish')}
               style={({ pressed }) => [
                 styles.publishBtn,
                 {
@@ -516,8 +570,12 @@ export default function ArticleEditorScreen() {
                   opacity: !canPublish ? 0.45 : pressed ? 0.85 : 1,
                 },
               ]}>
-              <Text style={styles.publishBtnText}>
-                {publishing ? '公開中…' : isPublished ? '更新' : '公開'}
+              <Text style={styles.publishBtnText} numberOfLines={1}>
+                {publishing
+                  ? t('editor.publishing')
+                  : isPublished
+                    ? t('editor.update')
+                    : t('editor.publish')}
               </Text>
             </Pressable>
           </View>
@@ -530,9 +588,11 @@ export default function ArticleEditorScreen() {
               ]}>
               {saveStatusText}
             </Text>
-            <Text style={[styles.statusText, { color: theme.textSecondary }]}>
-              {charCount} 文字 · 約 {readingMinutes} 分
-              {headingCount > 0 ? ` · 見出し ${headingCount}` : ''}
+            <Text
+              style={[styles.statusText, { color: theme.textSecondary }]}
+              numberOfLines={1}>
+              {t('editor.charCount', { count: charCount, minutes: readingMinutes })}
+              {headingCount > 0 ? t('editor.headingCount', { count: headingCount }) : ''}
             </Text>
           </View>
 
@@ -545,7 +605,9 @@ export default function ArticleEditorScreen() {
                 <View style={[styles.coverGlow, { backgroundColor: coverColors[1] }]} />
                 <View style={styles.coverMetaPill}>
                   <AppIcon name="article" size={12} color="#FFFFFF" />
-                  <Text style={styles.coverMetaText}>カバー</Text>
+                  <Text style={styles.coverMetaText} numberOfLines={1}>
+                    {t('editor.cover')}
+                  </Text>
                 </View>
                 <View style={styles.swatchRow}>
                   {ARTICLE_COVER_THEMES.map((item) => {
@@ -556,7 +618,7 @@ export default function ArticleEditorScreen() {
                         key={item.id}
                         onPress={() => setCoverColors(item.colors)}
                         accessibilityRole="button"
-                        accessibilityLabel={`カバー色 ${item.id}`}
+                        accessibilityLabel={t('editor.coverColor', { color: item.id })}
                         style={[
                           styles.swatch,
                           {
@@ -575,7 +637,7 @@ export default function ArticleEditorScreen() {
               <TextInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder="記事のタイトル"
+                placeholder={t('editor.titlePlaceholder')}
                 placeholderTextColor={theme.textTertiary}
                 style={[styles.titleInput, { color: theme.text }]}
                 multiline
@@ -585,7 +647,7 @@ export default function ArticleEditorScreen() {
               <TextInput
                 value={subtitle}
                 onChangeText={setSubtitle}
-                placeholder="サブタイトル・リード文（任意）"
+                placeholder={t('editor.subtitlePlaceholder')}
                 placeholderTextColor={theme.textSecondary}
                 style={[styles.subtitleInput, { color: theme.textSecondary }]}
                 multiline
@@ -602,7 +664,7 @@ export default function ArticleEditorScreen() {
                 onFocus={() => setBodyFocused(true)}
                 onBlur={() => setBodyFocused(false)}
                 selection={forcedSelection ?? undefined}
-                placeholder={`本文を自由に執筆できます。\n\n下のツールバーで見出しや太字を付けられます。`}
+                placeholder={t('editor.bodyPlaceholder')}
                 placeholderTextColor={theme.textTertiary}
                 style={[styles.bodyInput, { color: theme.text }]}
                 multiline
@@ -617,17 +679,19 @@ export default function ArticleEditorScreen() {
                 <Pressable
                   onPress={() => setSettingsOpen((prev) => !prev)}
                   accessibilityRole="button"
-                  accessibilityLabel="公開設定を開閉"
+                  accessibilityLabel={t('editor.togglePublishSettings')}
                   style={styles.settingsHeader}>
                   <View style={styles.settingsHeaderText}>
-                    <Text style={[styles.settingsTitle, { color: theme.text }]}>公開設定</Text>
+                    <Text style={[styles.settingsTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('editor.publishSettings')}
+                    </Text>
                     <Text
                       style={[styles.settingsSummary, { color: theme.textSecondary }]}
                       numberOfLines={1}>
                       {selectedTags.length > 0
                         ? selectedTags.map((tag) => `#${tag}`).join(' ')
-                        : 'タグなし'}
-                      {!isPublished && shareToTimeline ? ' · タイムラインにシェア' : ''}
+                        : t('editor.noTags')}
+                      {!isPublished && shareToTimeline ? t('editor.shareToTimelineSuffix') : ''}
                     </Text>
                   </View>
                   <AppIcon
@@ -640,7 +704,7 @@ export default function ArticleEditorScreen() {
                 {settingsOpen && (
                   <View style={styles.settingsContent}>
                     <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-                      トピックタグ（最大{MAX_TAGS}個 · タイムライン推薦に利用）
+                      {t('editor.topicTags', { max: MAX_TAGS })}
                     </Text>
                     <View style={styles.tagsWrap}>
                       {QUICK_TAGS.map((tag) => {
@@ -671,7 +735,7 @@ export default function ArticleEditorScreen() {
                         <Pressable
                           key={tag}
                           onPress={() => toggleTag(tag)}
-                          accessibilityLabel={`タグ ${tag} を削除`}
+                          accessibilityLabel={t('editor.removeTag', { tag })}
                           style={[
                             styles.tagChip,
                             { backgroundColor: theme.accent, borderColor: theme.accent },
@@ -690,8 +754,8 @@ export default function ArticleEditorScreen() {
                         onSubmitEditing={addCustomTag}
                         placeholder={
                           selectedTags.length >= MAX_TAGS
-                            ? `タグは最大${MAX_TAGS}個までです`
-                            : 'タグを自由入力（Enterで追加）'
+                            ? t('editor.tagLimit', { max: MAX_TAGS })
+                            : t('editor.tagPlaceholder')
                         }
                         placeholderTextColor={theme.textTertiary}
                         editable={selectedTags.length < MAX_TAGS}
@@ -717,7 +781,9 @@ export default function ArticleEditorScreen() {
                               !tagInput.trim() || selectedTags.length >= MAX_TAGS ? 0.45 : 1,
                           },
                         ]}>
-                        <Text style={styles.tagAddBtnText}>追加</Text>
+                        <Text style={styles.tagAddBtnText} numberOfLines={1}>
+                            {t('common.add')}
+                          </Text>
                       </Pressable>
                     </View>
 
@@ -725,10 +791,10 @@ export default function ArticleEditorScreen() {
                       <View style={styles.shareToggleRow}>
                         <View style={styles.shareToggleText}>
                           <Text style={[styles.shareTitle, { color: theme.text }]}>
-                            公開時にタイムラインへシェア
+                            {t('editor.shareOnPublish')}
                           </Text>
                           <Text style={[styles.shareHint, { color: theme.textSecondary }]}>
-                            記事カード付きのポストを自動投稿します
+                            {t('editor.shareOnPublishHint')}
                           </Text>
                         </View>
                         <NativeSwitch value={shareToTimeline} onValueChange={setShareToTimeline} />
@@ -746,9 +812,11 @@ export default function ArticleEditorScreen() {
                 <View style={[styles.coverGlow, { backgroundColor: coverColors[1] }]} />
                 <View style={styles.coverMetaPill}>
                   <AppIcon name="book" size={12} color="#FFFFFF" />
-                  <Text style={styles.coverMetaText}>約 {readingMinutes} 分で読了</Text>
+                  <Text style={styles.coverMetaText} numberOfLines={1}>
+                    {t('article.readingTime', { minutes: readingMinutes })}
+                  </Text>
                 </View>
-                <Text style={styles.previewTitle}>{title.trim() || '無題の記事'}</Text>
+                <Text style={styles.previewTitle}>{title.trim() || t('article.untitled')}</Text>
                 {subtitle.trim().length > 0 && (
                   <Text style={styles.previewSubtitle}>{subtitle.trim()}</Text>
                 )}
@@ -773,7 +841,7 @@ export default function ArticleEditorScreen() {
                         )}
                       </View>
                       <Text style={[styles.authorSub, { color: theme.textSecondary }]}>
-                        @{currentUser.handle} · {formatFullDate(new Date().toISOString())}
+                        @{currentUser.handle} · {formatFullDate(new Date().toISOString(), locale)}
                       </Text>
                     </View>
                   </View>
@@ -807,7 +875,7 @@ export default function ArticleEditorScreen() {
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="always"
                 contentContainerStyle={styles.toolbarRow}>
-                {TOOLS.map((tool) => (
+                {tools.map((tool) => (
                   <Pressable
                     key={tool.id}
                     onPress={() => applyEdit(tool.run)}
@@ -822,7 +890,9 @@ export default function ArticleEditorScreen() {
                       },
                     ]}>
                     <AppIcon name={tool.icon} size={15} color={theme.text} />
-                    <Text style={[styles.toolLabel, { color: theme.text }]}>{tool.label}</Text>
+                    <Text style={[styles.toolLabel, { color: theme.text }]} numberOfLines={1}>
+                      {tool.label}
+                    </Text>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -874,6 +944,7 @@ const styles = StyleSheet.create({
     minHeight: 28,
   },
   statusText: {
+    flexShrink: 1,
     fontSize: 11,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
@@ -912,6 +983,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   coverMetaText: {
+    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',

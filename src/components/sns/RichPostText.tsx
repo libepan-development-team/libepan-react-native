@@ -4,6 +4,7 @@ import { StyleSheet, Text, type TextStyle } from 'react-native';
 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { tokenizeRichText } from '@/utils/hashtag';
 import { openHashtag } from '@/utils/openHashtag';
 
@@ -32,6 +33,7 @@ export function RichPostText({
   onPressMention,
 }: RichPostTextProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { findUserByHandle } = useFeed();
   const tokens = useMemo(() => tokenizeRichText(content), [content]);
 
@@ -71,7 +73,9 @@ export function RichPostText({
             key={`${index}-${token.type}`}
             accessibilityRole="link"
             accessibilityLabel={
-              isHashtag ? `ハッシュタグ ${token.text}` : `${token.text} のプロフィール`
+              isHashtag
+                ? t('post.hashtagLabel', { tag: token.text })
+                : t('post.profileOf', { name: token.text })
             }
             style={{ color: theme.accent, fontWeight: '500' }}
             onPress={(event) => {

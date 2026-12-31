@@ -19,12 +19,18 @@ import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { UserRow } from '@/components/sns/UserRow';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 import { parseHashtagQuery, suggestHashtags } from '@/utils/hashtag';
 import { openHashtag } from '@/utils/openHashtag';
 
 export default function ExploreScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
+  // Plural form needs the numeric count; swap the raw digits for the
+  // compact formatCount rendering afterwards to keep e.g. "1.2万 件の投稿".
+  const postsCountLabel = (count: number) =>
+    t('common.postsCount', { count }).replace(String(count), formatCount(count, locale));
   const params = useLocalSearchParams<{ q?: string }>();
   const {
     exploreQuery: query,
@@ -76,7 +82,7 @@ export default function ExploreScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="投稿・記事・#ハッシュタグ・ユーザーを検索"
+              placeholder={t('explore.placeholder')}
               placeholderTextColor={theme.textSecondary}
               style={[styles.searchInput, { color: theme.text }]}
               autoCapitalize="none"
@@ -84,7 +90,11 @@ export default function ExploreScreen() {
               returnKeyType="search"
             />
             {isSearching && (
-              <Pressable onPress={() => setQuery('')} hitSlop={8}>
+              <Pressable
+                onPress={() => setQuery('')}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('settings.clearSearch')}>
                 <AppIcon name="close" size={16} color={theme.textSecondary} />
               </Pressable>
             )}
@@ -96,14 +106,16 @@ export default function ExploreScreen() {
             <>
               <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
                 <AppIcon name="trending" size={18} color={theme.accent} />
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>いま話題のトレンド</Text>
+                <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                  {t('explore.trends')}
+                </Text>
               </View>
 
               {trends.map((trend, index) => (
                 <Pressable
                   key={trend.id}
                   accessibilityRole="link"
-                  accessibilityLabel={`ハッシュタグ ${trend.topic} のページ`}
+                  accessibilityLabel={t('post.hashtagPage', { tag: trend.topic })}
                   onPress={() => openHashtag(trend.tag ?? trend.topic)}
                   style={({ pressed }) => [
                     styles.trendRow,
@@ -113,12 +125,23 @@ export default function ExploreScreen() {
                     },
                   ]}>
                   <View style={styles.trendTextCol}>
-                    <Text style={[styles.trendCategory, { color: theme.textSecondary }]}>
-                      {index + 1} · {trend.category}
+                    <Text
+                      style={[styles.trendCategory, { color: theme.textSecondary }]}
+                      numberOfLines={1}>
+                      {index + 1} ·{' '}
+                      {trend.category === 'trending'
+                        ? t('explore.trending')
+                        : trend.category === 'hashtagTrend'
+                          ? t('explore.trendCategory')
+                          : trend.category}
                     </Text>
-                    <Text style={[styles.trendTopic, { color: theme.text }]}>{trend.topic}</Text>
-                    <Text style={[styles.trendCount, { color: theme.textSecondary }]}>
-                      {formatCount(trend.postCount)} 件の投稿
+                    <Text style={[styles.trendTopic, { color: theme.text }]} numberOfLines={1}>
+                      {trend.topic}
+                    </Text>
+                    <Text
+                      style={[styles.trendCount, { color: theme.textSecondary }]}
+                      numberOfLines={1}>
+                      {postsCountLabel(trend.postCount)}
                     </Text>
                   </View>
                   <View style={[styles.velocityPill, { backgroundColor: theme.accentSoft }]}>
@@ -138,7 +161,9 @@ export default function ExploreScreen() {
                       { borderBottomColor: theme.border, borderTopColor: theme.border },
                     ]}>
                     <AppIcon name="article" size={18} color={theme.accent} />
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>注目の記事</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.featuredArticles')}
+                    </Text>
                   </View>
                   {publishedArticles.slice(0, 3).map((article) => (
                     <ArticleCard key={article.id} article={article} variant="list" />
@@ -153,7 +178,9 @@ export default function ExploreScreen() {
                   { borderBottomColor: theme.border, borderTopColor: theme.border },
                 ]}>
                 <AppIcon name="personAdd" size={18} color={theme.accent} />
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>おすすめユーザー</Text>
+                <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                  {t('explore.recommendedUsers')}
+                </Text>
               </View>
 
               {suggestedUsers.map((user) => (
@@ -166,13 +193,15 @@ export default function ExploreScreen() {
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
                     <AppIcon name="trending" size={18} color={theme.accent} />
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>ハッシュタグ</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.hashtags')}
+                    </Text>
                   </View>
                   {hashtagSuggestions.map((stat) => (
                     <Pressable
                       key={stat.key}
                       accessibilityRole="link"
-                      accessibilityLabel={`ハッシュタグ ${stat.name} のページを見る`}
+                      accessibilityLabel={t('explore.hashtagPageOf', { tag: stat.name })}
                       onPress={() => openHashtag(stat.name)}
                       style={({ pressed }) => [
                         styles.trendRow,
@@ -182,12 +211,16 @@ export default function ExploreScreen() {
                         },
                       ]}>
                       <View style={styles.trendTextCol}>
-                        <Text style={[styles.trendTopic, { color: theme.accent }]}>
+                        <Text
+                          style={[styles.trendTopic, { color: theme.accent }]}
+                          numberOfLines={1}>
                           #{stat.name}
                         </Text>
-                        <Text style={[styles.trendCount, { color: theme.textSecondary }]}>
-                          {formatCount(stat.count)} 件の投稿
-                          {hashtagQuery?.key === stat.key ? ' · ページを見る' : ''}
+                        <Text
+                          style={[styles.trendCount, { color: theme.textSecondary }]}
+                          numberOfLines={1}>
+                          {postsCountLabel(stat.count)}
+                          {hashtagQuery?.key === stat.key ? t('explore.viewPage') : ''}
                         </Text>
                       </View>
                       <AppIcon name="chevronRight" size={18} color={theme.textSecondary} />
@@ -199,7 +232,9 @@ export default function ExploreScreen() {
               {matchedUsers.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>ユーザー</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.users')}
+                    </Text>
                   </View>
                   {matchedUsers.map((user) => (
                     <UserRow key={user.id} user={user} />
@@ -210,8 +245,8 @@ export default function ExploreScreen() {
               {matchedArticles.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                      記事（{matchedArticles.length}件）
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('explore.articlesCount', { count: matchedArticles.length })}
                     </Text>
                   </View>
                   {matchedArticles.map((article) => (
@@ -221,15 +256,15 @@ export default function ExploreScreen() {
               )}
 
               <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                  「{query}」の投稿（{matchedPosts.length}件）
+                <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                  {t('explore.postsForQuery', { query, count: matchedPosts.length })}
                 </Text>
               </View>
 
               {matchedPosts.length === 0 ? (
                 <View style={styles.emptyWrap}>
                   <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                    該当する投稿が見つかりませんでした。
+                    {t('explore.noResults')}
                   </Text>
                 </View>
               ) : (
@@ -276,6 +311,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 15,
     paddingVertical: 0,
   },
@@ -295,6 +331,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   sectionTitle: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -309,6 +346,7 @@ const styles = StyleSheet.create({
   trendTextCol: {
     gap: 2,
     flex: 1,
+    minWidth: 0,
   },
   trendCategory: {
     fontSize: 12,
@@ -321,6 +359,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   velocityPill: {
+    flexShrink: 0,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,

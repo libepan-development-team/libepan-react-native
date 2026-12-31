@@ -4,6 +4,7 @@ import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { VideoPost } from '@/types/sns';
 import { formatCount, formatDuration, formatRelativeTime } from '@/utils/format';
 
@@ -37,6 +38,7 @@ export function VideoThumbnail({ video, showPlay = false }: { video: VideoPost; 
 
 export function VideoCard({ video }: { video: VideoPost }) {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { toggleVideoSave } = useFeed();
   const [hovered, setHovered] = useState(false);
 
@@ -54,7 +56,7 @@ export function VideoCard({ video }: { video: VideoPost }) {
     <View style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${video.title} を再生`}
+        accessibilityLabel={t('video.playVideo', { title: video.title })}
         onPress={open}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
@@ -72,24 +74,27 @@ export function VideoCard({ video }: { video: VideoPost }) {
           </Text>
           <Text style={[styles.sub, { color: theme.textSecondary }]} numberOfLines={1}>
             {video.author.displayName}
-            {video.author.verified ? ' ✓' : ''} · {formatCount(video.stats.views)} 回視聴 ·{' '}
-            {formatRelativeTime(video.createdAt)}前
+            {video.author.verified ? ' ✓' : ''} ·{' '}
+            {t('video.viewsAndAge', {
+              views: formatCount(video.stats.views, locale),
+              age: formatRelativeTime(video.createdAt, undefined, locale),
+            })}
           </Text>
         </Pressable>
         <AnchoredMenuButton
-          accessibilityLabel="動画メニュー"
+          accessibilityLabel={t('video.menu')}
           align="right"
           placement="below"
           items={[
             {
               id: 'save',
-              title: video.viewerState.saved ? '保存を解除' : '後で見るに保存',
+              title: video.viewerState.saved ? t('video.removeFromSaved') : t('video.saveForLater'),
               icon: video.viewerState.saved ? 'bookmarkFilled' : 'bookmark',
               onPress: () => void toggleVideoSave(video.id),
             },
             {
               id: 'share',
-              title: '共有',
+              title: t('common.share'),
               icon: 'share',
               onPress: () => void handleShare(),
             },

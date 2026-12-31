@@ -10,6 +10,7 @@ import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { looseTagKey, normalizeHashtagKey } from '@/utils/hashtag';
@@ -26,6 +27,7 @@ function engagementOf(stats: Post['stats']): number {
 
 export default function HashtagScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { tag: tagParam } = useLocalSearchParams<{ tag: string }>();
   const { getHashtagFeed, hashtagStats, toggleLike, toggleRepost, toggleBookmark } = useFeed();
   const [tab, setTab] = useState<HashtagTab>('popular');
@@ -82,7 +84,7 @@ export default function HashtagScreen() {
       <View style={[styles.header, { borderBottomColor: theme.border }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="戻る"
+          accessibilityLabel={t('common.back')}
           hitSlop={8}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
           <AppIcon name="back" size={22} color={theme.text} />
@@ -92,13 +94,24 @@ export default function HashtagScreen() {
             #{displayName}
           </Text>
           <Text style={[styles.count, { color: theme.textSecondary }]}>
-            {formatCount(totalCount)} 件の投稿
-            {articles.length > 0 ? `（記事 ${articles.length} 件を含む）` : ''}
+            {articles.length > 0
+              ? t('hashtag.postsCountWithArticles', {
+                  // Plain (non-plural) key, so the compact rendering can be
+                  // passed directly as the count placeholder.
+                  count: formatCount(totalCount, locale),
+                  articles: articles.length,
+                })
+              : // Plural key needs the numeric count; swap raw digits for
+                // the compact formatCount rendering afterwards.
+                t('common.postsCount', { count: totalCount }).replace(
+                  String(totalCount),
+                  formatCount(totalCount, locale)
+                )}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`#${displayName} で投稿する`}
+          accessibilityLabel={t('hashtag.postWithTag', { tag: displayName })}
           onPress={() =>
             router.push({ pathname: '/compose', params: { text: `#${displayName} ` } })
           }
@@ -107,14 +120,16 @@ export default function HashtagScreen() {
             { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
           ]}>
           <AppIcon name="edit" size={14} color="#FFFFFF" />
-          <Text style={styles.composeBtnText}>投稿</Text>
+          <Text style={styles.composeBtnText} numberOfLines={1}>
+            {t('hashtag.post')}
+          </Text>
         </Pressable>
       </View>
       <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
         <NativeSegmentedTabs
           items={[
-            { id: 'popular', label: '人気' },
-            { id: 'latest', label: '最新' },
+            { id: 'popular', label: t('common.popular') },
+            { id: 'latest', label: t('common.latest') },
           ]}
           selectedId={tab}
           onSelect={setTab}
@@ -147,10 +162,10 @@ export default function HashtagScreen() {
             <View style={styles.emptyWrap}>
               <AppIcon name="search" size={32} color={theme.textSecondary} />
               <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                #{displayName} の投稿はまだありません
+                {t('hashtag.empty', { tag: displayName })}
               </Text>
               <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                最初の投稿をして、このタグを盛り上げましょう。
+                {t('hashtag.emptyHint')}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -161,7 +176,9 @@ export default function HashtagScreen() {
                   styles.emptyComposeBtn,
                   { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
                 ]}>
-                <Text style={styles.composeBtnText}>#{displayName} で投稿する</Text>
+                <Text style={styles.composeBtnText} numberOfLines={1}>
+                  {t('hashtag.postWithTag', { tag: displayName })}
+                </Text>
               </Pressable>
             </View>
           }
@@ -199,6 +216,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   composeBtn: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -227,6 +245,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptyComposeBtn: {
+    maxWidth: '100%',
     marginTop: 8,
     paddingHorizontal: 16,
     paddingVertical: 9,

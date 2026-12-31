@@ -4,6 +4,7 @@ import { StyleSheet, useWindowDimensions } from 'react-native';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 /**
  * Web tabs layout: narrow web gets a bottom bar. At tablet width and above
@@ -12,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
  */
 export default function WebTabsLayout() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const useSidebar = width >= SidebarRailBreakpoint;
 
@@ -38,7 +40,7 @@ export default function WebTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'ホーム',
+          title: t('nav.home'),
           tabBarIcon: ({ focused, color }) => (
             <AppIcon name={focused ? 'homeFilled' : 'home'} size={24} color={color} />
           ),
@@ -47,14 +49,14 @@ export default function WebTabsLayout() {
       <Tabs.Screen
         name="explore"
         options={{
-          title: '検索',
+          title: t('nav.search'),
           tabBarIcon: ({ color }) => <AppIcon name="search" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'プロフィール',
+          title: t('nav.profile'),
           tabBarIcon: ({ focused, color }) => (
             <AppIcon name={focused ? 'personFilled' : 'person'} size={24} color={color} />
           ),

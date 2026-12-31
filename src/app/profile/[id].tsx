@@ -13,6 +13,7 @@ import { PostCard } from '@/components/sns/PostCard';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { sortProfilePosts } from '@/utils/posts';
@@ -24,6 +25,7 @@ type ProfileTab = 'posts' | 'articles';
 
 export default function ProfileByIdScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { currentUser, isLoading } = useFeed();
   const own = currentUser?.id === id && Boolean(currentUser);
@@ -31,13 +33,16 @@ export default function ProfileByIdScreen() {
     <View style={[styles.header, { borderBottomColor: theme.border }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="戻る"
+        accessibilityLabel={t('common.back')}
         style={styles.back}
         onPress={() => router.canGoBack() ? router.back() : router.replace('/')}>
         <AppIcon name="back" size={22} color={theme.text} />
       </Pressable>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        プロフィール
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { color: theme.text }]}
+        numberOfLines={1}>
+        {t('profile.title')}
       </Text>
     </View>
   );
@@ -49,7 +54,7 @@ export default function ProfileByIdScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         {header}
         {isLoading ? (
-          <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel="読み込み中" />
+          <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel={t('common.loading')} />
         ) : (
           <PublicProfile key={id} userId={typeof id === 'string' ? id : ''} />
         )}
@@ -60,6 +65,7 @@ export default function ProfileByIdScreen() {
 
 function PublicProfile({ userId }: { userId: string }) {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const {
     allPosts, suggestedUsers, publishedArticles, loadProfile, toggleLike, toggleRepost, toggleBookmark,
   } = useFeed();
@@ -92,23 +98,31 @@ function PublicProfile({ userId }: { userId: string }) {
   if (failed) {
     return (
       <View style={styles.status}>
-        <Text accessibilityRole="alert" style={{ color: theme.text }}>読み込めませんでした。</Text>
+        <Text accessibilityRole="alert" style={{ color: theme.text }}>
+          {t('common.loadFailed')}
+        </Text>
         <Pressable accessibilityRole="button" style={styles.back} onPress={() => {
           setFailed(false);
           setAttempt((previous) => previous + 1);
         }}>
-          <Text style={{ color: theme.accent }}>再試行</Text>
+          <Text style={{ color: theme.accent }} numberOfLines={1}>
+            {t('common.retry')}
+          </Text>
         </Pressable>
       </View>
     );
   }
 
   if (data === undefined) {
-    return <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel="読み込み中" />;
+    return <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel={t('common.loading')} />;
   }
 
   if (data === null) {
-    return <Text style={[styles.status, { color: theme.textSecondary }]}>ユーザーが見つかりませんでした。</Text>;
+    return (
+      <Text style={[styles.status, { color: theme.textSecondary }]}>
+        {t('profile.userNotFound')}
+      </Text>
+    );
   }
 
   const profile = suggestedUsers.find((user) => user.id === userId) ?? data.profile;
@@ -142,37 +156,48 @@ function PublicProfile({ userId }: { userId: string }) {
             <View style={styles.stats}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`フォロー中 ${profile.followingCount}人を表示`}
+                accessibilityLabel={t('profile.showFollowing', { count: profile.followingCount })}
                 onPress={() =>
                   router.push({
                     pathname: '/profile/[id]/connections',
                     params: { id: profile.id, tab: 'following' },
                   })
                 }>
-                <Text style={{ color: theme.textSecondary }}>{formatCount(profile.followingCount)} フォロー中</Text>
+                <Text style={{ color: theme.textSecondary }}>
+                  {t('profile.followingCount', {
+                    count: formatCount(profile.followingCount, locale),
+                  })}
+                </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`フォロワー ${profile.followersCount}人を表示`}
+                accessibilityLabel={t('profile.showFollowers', { count: profile.followersCount })}
                 onPress={() =>
                   router.push({
                     pathname: '/profile/[id]/connections',
                     params: { id: profile.id, tab: 'followers' },
                   })
                 }>
-                <Text style={{ color: theme.textSecondary }}>{formatCount(profile.followersCount)} フォロワー</Text>
+                <Text style={{ color: theme.textSecondary }}>
+                  {t('profile.followersCount', {
+                    count: formatCount(profile.followersCount, locale),
+                  })}
+                </Text>
               </Pressable>
             </View>
           </View>
           <NativeSegmentedTabs
-            items={[{ id: 'posts', label: '投稿' }, { id: 'articles', label: '記事' }]}
+            items={[
+              { id: 'posts', label: t('profile.posts') },
+              { id: 'articles', label: t('profile.articles') },
+            ]}
             selectedId={tab} onSelect={setTab}
           />
         </View>
       }
       ListEmptyComponent={
         <Text style={[styles.status, { color: theme.textSecondary }]}>
-          {tab === 'posts' ? 'まだ投稿がありません。' : '公開記事はありません。'}
+          {tab === 'posts' ? t('profile.noPostsYet') : t('profile.noPublicArticles')}
         </Text>
       }
     />
@@ -189,7 +214,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   back: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 19, fontWeight: '800' },
+  title: { flexShrink: 1, fontSize: 19, fontWeight: '800' },
   status: { padding: 32, textAlign: 'center', alignItems: 'center' },
   banner: { height: 124 },
   profileBody: { paddingHorizontal: 16, paddingBottom: 14 },

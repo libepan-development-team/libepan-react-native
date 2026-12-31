@@ -11,13 +11,23 @@ import {
   SettingsRow,
   type SettingsSection,
 } from '@/components/sns/SettingsUI';
+import { useAppSettings } from '@/context/AppSettingsContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { LOCALE_INFO, useTranslation } from '@/i18n';
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { currentUser } = useFeed();
+  const { languagePreference } = useAppSettings();
   const [query, setQuery] = useState('');
+
+  const languageValue =
+    languagePreference === 'system'
+      ? t('settings.languageSystem')
+      : (LOCALE_INFO.find((info) => info.locale === languagePreference)?.nativeName ??
+        languagePreference);
 
   const results = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -26,7 +36,7 @@ export default function SettingsScreen() {
     }
     const matched: { section: SettingsSection; matchedKeyword?: string }[] = [];
     for (const section of SETTINGS_SECTIONS) {
-      if (section.label.toLowerCase().includes(normalized)) {
+      if (t(section.labelKey).toLowerCase().includes(normalized)) {
         matched.push({ section });
         continue;
       }
@@ -36,7 +46,7 @@ export default function SettingsScreen() {
       }
     }
     return matched;
-  }, [query]);
+  }, [query, t]);
 
   return (
     <ColumnShell>
@@ -45,10 +55,10 @@ export default function SettingsScreen() {
           <View style={[styles.searchBar, { backgroundColor: theme.backgroundSelected }]}>
             <AppIcon name="search" size={18} color={theme.textSecondary} />
             <TextInput
-              accessibilityLabel="設定を検索"
+              accessibilityLabel={t('settings.searchPlaceholder')}
               value={query}
               onChangeText={setQuery}
-              placeholder="設定を検索"
+              placeholder={t('settings.searchPlaceholder')}
               placeholderTextColor={theme.textSecondary}
               returnKeyType="search"
               autoCorrect={false}
@@ -57,7 +67,7 @@ export default function SettingsScreen() {
             {query.length > 0 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="検索をクリア"
+                accessibilityLabel={t('settings.clearSearch')}
                 hitSlop={8}
                 onPress={() => setQuery('')}>
                 <AppIcon name="close" size={16} color={theme.textSecondary} />
@@ -74,13 +84,13 @@ export default function SettingsScreen() {
             <SettingsRow
               key={section.id}
               icon={section.icon}
-              label={section.label}
+              label={t(section.labelKey)}
               subtitle={matchedKeyword}
               value={
                 section.id === 'account' && currentUser
                   ? `@${currentUser.handle}`
                   : section.id === 'language'
-                    ? '日本語'
+                    ? languageValue
                     : undefined
               }
               onPress={() => router.push(`/settings/${section.id}`)}
@@ -89,10 +99,10 @@ export default function SettingsScreen() {
           {results.length === 0 && (
             <View style={styles.empty}>
               <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                「{query.trim()}」に一致する設定はありません
+                {t('settings.noResults', { query: query.trim() })}
               </Text>
               <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                別のキーワードで検索してみてください。
+                {t('settings.noResultsHint')}
               </Text>
             </View>
           )}

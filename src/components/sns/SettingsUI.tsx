@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
 import { NativeSwitch } from '@/components/sns/NativeSwitch';
 import { useTheme } from '@/hooks/use-theme';
+import { LOCALE_INFO, useTranslation, type TranslationKey } from '@/i18n';
 
 export type SettingsSectionId =
   | 'account'
@@ -16,48 +17,122 @@ export type SettingsSectionId =
 
 export interface SettingsSection {
   id: SettingsSectionId;
-  label: string;
+  /** Translation key for the category label; render with t(labelKey). */
+  labelKey: TranslationKey;
   icon: AppIconName;
-  /** Child item names, so searching for them surfaces this category. */
+  /**
+   * Child item names for search, kept in Japanese and English (plus every
+   * language's native/English name for the language category) so search
+   * matches regardless of the active UI language.
+   */
   keywords: string[];
 }
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'account',
-    label: 'アカウント',
+    labelKey: 'settings.account',
     icon: 'person',
-    keywords: ['プロフィールを編集', '表示名', 'ユーザー名', 'ログアウト'],
+    keywords: [
+      'アカウント',
+      'プロフィールを編集',
+      '表示名',
+      'ユーザー名',
+      'ログアウト',
+      'account',
+      'edit profile',
+      'display name',
+      'username',
+      'log out',
+      'logout',
+    ],
   },
   {
     id: 'privacy',
-    label: 'プライバシーと安全',
+    labelKey: 'settings.privacy',
     icon: 'shield',
-    keywords: ['非公開アカウント', 'ミュート', 'ブロック'],
+    keywords: [
+      'プライバシーと安全',
+      'プライバシー',
+      '非公開アカウント',
+      'ミュート',
+      'ブロック',
+      'privacy and safety',
+      'privacy',
+      'safety',
+      'private account',
+      'mute',
+      'block',
+    ],
   },
   {
     id: 'notifications',
-    label: '通知',
+    labelKey: 'settings.notifications',
     icon: 'notifications',
-    keywords: ['いいね', 'フォロー', 'メンション', '返信', 'リポスト', '引用'],
+    keywords: [
+      '通知',
+      'いいね',
+      'フォロー',
+      'メンション',
+      '返信',
+      'リポスト',
+      '引用',
+      'notifications',
+      'likes',
+      'follows',
+      'mentions',
+      'replies',
+      'reposts',
+      'quotes',
+    ],
   },
   {
     id: 'display',
-    label: '表示',
+    labelKey: 'settings.display',
     icon: 'display',
-    keywords: ['テーマ', 'ダークモード', 'ライトモード', '配色', 'アクセシビリティ'],
+    keywords: [
+      '表示',
+      'テーマ',
+      'ダークモード',
+      'ライトモード',
+      '配色',
+      'アクセシビリティ',
+      'display',
+      'appearance',
+      'theme',
+      'dark mode',
+      'light mode',
+      'color scheme',
+      'accessibility',
+    ],
   },
   {
     id: 'language',
-    label: '言語',
+    labelKey: 'settings.language',
     icon: 'language',
-    keywords: ['日本語', 'language'],
+    keywords: [
+      '言語',
+      'システムに従う',
+      'language',
+      'use system language',
+      ...LOCALE_INFO.flatMap((info) => [info.nativeName, info.englishName]),
+    ],
   },
   {
     id: 'about',
-    label: 'Libepanについて',
+    labelKey: 'settings.about',
     icon: 'info',
-    keywords: ['バージョン', 'データソース', 'アプリ情報'],
+    keywords: [
+      'Libepanについて',
+      'バージョン',
+      'データソース',
+      'アプリ情報',
+      'about libepan',
+      'about',
+      'version',
+      'data source',
+      'app info',
+    ],
   },
 ];
 
@@ -80,11 +155,12 @@ export function SettingsHeader({
   children?: ReactNode;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.header}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="戻る"
+        accessibilityLabel={t('common.back')}
         hitSlop={10}
         onPress={() => goBackFromSettings(backFallback)}
         style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.6 }]}>
@@ -108,6 +184,8 @@ export function SettingsRow({
   value,
   destructive,
   disabled,
+  selected,
+  hideChevron,
   onPress,
 }: {
   icon?: AppIconName;
@@ -116,6 +194,10 @@ export function SettingsRow({
   value?: string;
   destructive?: boolean;
   disabled?: boolean;
+  /** Shows a checkmark instead of the chevron (e.g. language picker). */
+  selected?: boolean;
+  /** Suppresses the chevron for in-place selection rows. */
+  hideChevron?: boolean;
   onPress?: () => void;
 }) {
   const theme = useTheme();
@@ -123,7 +205,7 @@ export function SettingsRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessibilityState={{ disabled: Boolean(disabled), selected: Boolean(selected) }}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={({ pressed }) => [
@@ -151,7 +233,9 @@ export function SettingsRow({
           {value}
         </Text>
       ) : null}
-      {onPress && !disabled ? (
+      {selected ? (
+        <AppIcon name="check" size={20} color={theme.accent} />
+      ) : onPress && !disabled && !hideChevron ? (
         <AppIcon name="chevronRight" size={18} color={theme.textTertiary} />
       ) : null}
     </Pressable>
@@ -185,8 +269,12 @@ export function SettingsInfoRow({ label, value }: { label: string; value: string
   const theme = useTheme();
   return (
     <View style={styles.toggleRow}>
-      <Text style={[styles.rowLabel, styles.rowText, { color: theme.text }]}>{label}</Text>
-      <Text style={[styles.rowValue, { color: theme.textSecondary }]}>{value}</Text>
+      <Text style={[styles.rowLabel, styles.rowText, { color: theme.text }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={[styles.rowValue, { color: theme.textSecondary }]} numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -231,7 +319,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowLabel: { fontSize: 17, fontWeight: '500' },
   rowSubtitle: { fontSize: 13, lineHeight: 18 },
-  rowValue: { fontSize: 15, maxWidth: '45%' },
+  rowValue: { fontSize: 15, maxWidth: '45%', flexShrink: 1 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

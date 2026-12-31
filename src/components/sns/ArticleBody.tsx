@@ -2,6 +2,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 type Block =
   | { type: 'h1'; text: string }
@@ -187,12 +188,13 @@ function InlineText({
 
 export function ArticleBody({ body }: { body: string }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const blocks = parseMarkdownBlocks(body);
 
   if (blocks.length === 0) {
     return (
       <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-        まだ本文がありません。
+        {t('article.emptyBody')}
       </Text>
     );
   }

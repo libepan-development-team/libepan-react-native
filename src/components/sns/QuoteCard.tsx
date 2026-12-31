@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
 import { formatRelativeTime } from '@/utils/format';
 
@@ -12,11 +13,12 @@ import { RichPostText } from './RichPostText';
 /** Embedded mini-card for a quoted post. Tapping opens the original post. */
 export function QuoteCard({ post }: { post: Post }) {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${post.author.displayName}の引用元投稿を開く`}
+      accessibilityLabel={t('post.quoteOf', { name: post.author.displayName })}
       onPress={() => router.push(`/post/${post.id}`)}
       style={({ pressed }) => [
         styles.card,
@@ -32,7 +34,7 @@ export function QuoteCard({ post }: { post: Post }) {
         </Text>
         {post.author.verified && <AppIcon name="verified" size={13} color={theme.accent} />}
         <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
-          @{post.author.handle} · {formatRelativeTime(post.createdAt)}
+          @{post.author.handle} · {formatRelativeTime(post.createdAt, undefined, locale)}
         </Text>
       </View>
       {post.content.length > 0 && (

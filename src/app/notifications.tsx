@@ -10,23 +10,28 @@ import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { openProfile } from '@/components/sns/ProfileLink';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import type { NotificationItem, NotificationType } from '@/types/sns';
 import { formatRelativeTime } from '@/utils/format';
 
 type NotificationFilter = 'all' | 'mentions';
 
-const NOTIFICATION_COPY: Record<NotificationType, string> = {
-  like: 'さんがあなたの投稿にいいねしました',
-  repost: 'さんがあなたの投稿をリポストしました',
-  reply: 'さんがあなたの投稿に返信しました',
-  follow: 'さんがあなたをフォローしました',
-  mention: 'さんが投稿であなたをメンションしました',
+const NOTIFICATION_KEYS: Record<NotificationType, TranslationKey> = {
+  like: 'notifications.like',
+  repost: 'notifications.repost',
+  reply: 'notifications.reply',
+  follow: 'notifications.follow',
+  mention: 'notifications.mention',
 };
 
 export default function NotificationsScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { notifications, unreadNotificationsCount, markAllNotificationsRead } = useFeed();
   const [filter, setFilter] = useState<NotificationFilter>('all');
+  // Captured once on mount so relative times stay stable across re-renders
+  // (and render stays pure for the React Compiler lint rules).
+  const [nowMs] = useState(() => Date.now());
 
   const filtered = useMemo(() => {
     if (filter === 'mentions') {
@@ -52,10 +57,15 @@ export default function NotificationsScreen() {
 
   const renderItem = ({ item }: { item: NotificationItem }) => {
     const badge = iconForType(item.type);
+    const message = t(NOTIFICATION_KEYS[item.type], { name: item.actor.displayName });
     return (
       <Pressable
         accessibilityRole={item.type === 'follow' || item.post ? 'link' : undefined}
-        accessibilityLabel={item.type === 'follow' ? `${item.actor.displayName}のプロフィール` : undefined}
+        accessibilityLabel={
+          item.type === 'follow'
+            ? t('post.profileOf', { name: item.actor.displayName })
+            : undefined
+        }
         onPress={() => {
           if (item.type === 'follow') {
             openProfile(item.actor.id);
@@ -81,12 +91,18 @@ export default function NotificationsScreen() {
           <View style={styles.actorHeader}>
             <Avatar name={item.actor.displayName} color={item.actor.avatarColor} size={32} />
             <Text style={[styles.time, { color: theme.textSecondary }]}>
-              {formatRelativeTime(item.createdAt)}
+              {formatRelativeTime(item.createdAt, nowMs, locale)}
             </Text>
           </View>
           <Text style={[styles.message, { color: theme.text }]}>
-            <Text style={styles.actorName}>{item.actor.displayName}</Text>
-            {NOTIFICATION_COPY[item.type]}
+            {message.startsWith(item.actor.displayName) ? (
+              <>
+                <Text style={styles.actorName}>{item.actor.displayName}</Text>
+                {message.slice(item.actor.displayName.length)}
+              </>
+            ) : (
+              message
+            )}
           </Text>
           {item.post && (
             <Text style={[styles.snippet, { color: theme.textSecondary }]} numberOfLines={2}>
@@ -104,27 +120,38 @@ export default function NotificationsScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
           <View style={styles.titleRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                flexShrink: 1,
+                minWidth: 0,
+              }}>
               <Pressable
                 onPress={() => router.back()}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="戻る"
+                accessibilityLabel={t('common.back')}
                 style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
                 <AppIcon name="back" size={22} color={theme.text} />
               </Pressable>
-              <Text style={[styles.title, { color: theme.text }]}>通知</Text>
+              <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+                {t('notifications.title')}
+              </Text>
             </View>
             {unreadNotificationsCount > 0 && (
               <Pressable onPress={() => void markAllNotificationsRead()} hitSlop={8}>
-                <Text style={[styles.markAllText, { color: theme.accent }]}>すべて既読</Text>
+                <Text style={[styles.markAllText, { color: theme.accent }]} numberOfLines={1}>
+                  {t('notifications.markAllRead')}
+                </Text>
               </Pressable>
             )}
           </View>
           <NativeSegmentedTabs
             items={[
-              { id: 'all', label: 'すべて' },
-              { id: 'mentions', label: 'メンション・返信' },
+              { id: 'all', label: t('common.all') },
+              { id: 'mentions', label: t('notifications.mentionsReplies') },
             ]}
             selectedId={filter}
             onSelect={setFilter}
@@ -138,7 +165,7 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                まだ通知はありません。
+                {t('notifications.empty')}
               </Text>
             </View>
           }
@@ -164,6 +191,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   title: {
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: '800',
   },

@@ -12,10 +12,22 @@ import { ProfileLink } from '@/components/sns/ProfileLink';
 import { VideoCard } from '@/components/sns/VideoCard';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatCount, formatRelativeTime } from '@/utils/format';
+
+// Stored category values are Japanese; map them to translation keys for
+// display only (the underlying data values stay unchanged).
+const CATEGORY_LABEL_KEYS: Record<string, TranslationKey> = {
+  'テクノロジー': 'video.category.technology',
+  'デザイン': 'video.category.design',
+  '音楽': 'video.category.music',
+  'ゲーム': 'video.category.gaming',
+  '日常': 'video.category.daily',
+};
 
 export default function VideoDetailScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { videos, getVideoById, toggleVideoLike, toggleVideoSave, currentUser } = useFeed();
   const [descExpanded, setDescExpanded] = useState(false);
@@ -45,13 +57,15 @@ export default function VideoDetailScreen() {
       <ColumnShell>
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="戻る">
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel={t('common.back')}>
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>動画</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
+              {t('video.title')}
+            </Text>
           </View>
           <View style={styles.notFoundWrap}>
-            <Text style={{ color: theme.textSecondary }}>動画が見つかりませんでした。</Text>
+            <Text style={{ color: theme.textSecondary }}>{t('video.notFound')}</Text>
           </View>
         </SafeAreaView>
       </ColumnShell>
@@ -77,7 +91,9 @@ export default function VideoDetailScreen() {
         },
       ]}>
       <AppIcon name={icon} size={18} color={active ? theme.accent : theme.text} />
-      <Text style={[styles.actionText, { color: active ? theme.accent : theme.text }]}>
+      <Text
+        style={[styles.actionText, { color: active ? theme.accent : theme.text }]}
+        numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -87,10 +103,12 @@ export default function VideoDetailScreen() {
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="戻る">
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel={t('common.back')}>
             <AppIcon name="back" size={22} color={theme.text} />
           </Pressable>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>動画</Text>
+          <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
+              {t('video.title')}
+            </Text>
         </View>
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -105,8 +123,14 @@ export default function VideoDetailScreen() {
           <View style={styles.body}>
             <Text style={[styles.title, { color: theme.text }]}>{video.title}</Text>
             <Text style={[styles.meta, { color: theme.textSecondary }]}>
-              {formatCount(video.stats.views)} 回視聴 · {formatRelativeTime(video.createdAt)}前 ·{' '}
-              {video.category}
+              {t('video.viewsAndAge', {
+                views: formatCount(video.stats.views, locale),
+                age: formatRelativeTime(video.createdAt, undefined, locale),
+              })}
+              {' · '}
+              {CATEGORY_LABEL_KEYS[video.category]
+                ? t(CATEGORY_LABEL_KEYS[video.category])
+                : video.category}
             </Text>
 
             <View style={styles.channelRow}>
@@ -122,8 +146,12 @@ export default function VideoDetailScreen() {
                   {video.author.displayName}
                   {video.author.verified ? ' ✓' : ''}
                 </Text>
-                <Text style={[styles.channelSub, { color: theme.textSecondary }]}>
-                  チャンネル登録者 {formatCount(video.author.followersCount)}人
+                <Text
+                  style={[styles.channelSub, { color: theme.textSecondary }]}
+                  numberOfLines={1}>
+                  {t('video.subscribers', {
+                    count: formatCount(video.author.followersCount, locale),
+                  })}
                 </Text>
               </View>
               {!isOwn && <FollowButton userId={video.authorId} />}
@@ -135,20 +163,27 @@ export default function VideoDetailScreen() {
               contentContainerStyle={styles.actionRow}>
               {actionButton(
                 video.viewerState.liked ? 'likeFilled' : 'like',
-                formatCount(video.stats.likes),
+                formatCount(video.stats.likes, locale),
                 video.viewerState.liked,
                 () => void toggleVideoLike(video.id)
               )}
-              {actionButton('share', '共有', false, () => {
+              {actionButton('share', t('common.share'), false, () => {
                 void Share.share({ message: `${video.title} - Libepan` }).catch(() => undefined);
               })}
               {actionButton(
                 video.viewerState.saved ? 'bookmarkFilled' : 'bookmark',
-                video.viewerState.saved ? '保存済み' : '保存',
+                video.viewerState.saved ? t('common.saved') : t('common.save'),
                 video.viewerState.saved,
                 () => void toggleVideoSave(video.id)
               )}
-              {actionButton('reply', `${formatCount(video.stats.comments)} コメント`, false, () => {})}
+              {actionButton(
+                'reply',
+                t('video.commentsCount', {
+                  count: formatCount(video.stats.comments, locale),
+                }),
+                false,
+                () => {}
+              )}
             </ScrollView>
 
             <Pressable
@@ -160,20 +195,22 @@ export default function VideoDetailScreen() {
                 {video.description}
               </Text>
               <Text style={[styles.descToggle, { color: theme.textSecondary }]}>
-                {descExpanded ? '閉じる' : '…もっと見る'}
+                {descExpanded ? t('common.close') : t('video.showMore')}
               </Text>
             </Pressable>
 
             <View style={[styles.commentsBox, { borderColor: theme.border }]}>
               <Text style={[styles.commentsTitle, { color: theme.text }]}>
-                コメント {formatCount(video.stats.comments)}件
+                {t('video.commentsHeader', {
+                  count: formatCount(video.stats.comments, locale),
+                })}
               </Text>
               <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
-                コメント機能は準備中です。
+                {t('video.commentsComingSoon')}
               </Text>
             </View>
 
-            <Text style={[styles.relatedTitle, { color: theme.text }]}>関連動画</Text>
+            <Text style={[styles.relatedTitle, { color: theme.text }]}>{t('video.related')}</Text>
           </View>
 
           <View style={styles.relatedList}>
@@ -197,7 +234,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTitle: { fontSize: 17, fontWeight: '700' },
+  headerTitle: { flexShrink: 1, fontSize: 17, fontWeight: '700' },
   notFoundWrap: { padding: 32, alignItems: 'center' },
   content: { paddingBottom: 60 },
   player: {

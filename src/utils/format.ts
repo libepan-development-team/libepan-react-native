@@ -1,45 +1,70 @@
-export function formatRelativeTime(isoDate: string, nowMs = Date.now()): string {
+import { translate } from '@/i18n';
+import type { Locale } from '@/i18n/locales';
+
+/**
+ * Compact relative age like "48分" / "48m" / "2h". Callers that render UI
+ * should pass the active locale from useTranslation().
+ */
+export function formatRelativeTime(
+  isoDate: string,
+  nowMs = Date.now(),
+  locale: Locale = 'ja'
+): string {
   const createdMs = Date.parse(isoDate);
   if (Number.isNaN(createdMs)) return '';
 
   const diffSeconds = Math.max(0, Math.floor((nowMs - createdMs) / 1000));
-  if (diffSeconds < 60) return `${diffSeconds}秒`;
+  if (diffSeconds < 60) return translate(locale, 'time.seconds', { count: diffSeconds });
 
   const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes}分`;
+  if (diffMinutes < 60) return translate(locale, 'time.minutes', { count: diffMinutes });
 
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}時間`;
+  if (diffHours < 24) return translate(locale, 'time.hours', { count: diffHours });
 
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}日`;
+  if (diffDays < 7) return translate(locale, 'time.days', { count: diffDays });
 
   const date = new Date(createdMs);
-  return `${date.getMonth() + 1}/${date.getDate()}`;
+  try {
+    return new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric' }).format(date);
+  } catch {
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
 }
 
-export function formatCount(count: number): string {
-  if (count >= 1000000) {
-    return `${(count / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+/** Compact count like 1.2万 / 12K / 1.2M depending on locale. */
+export function formatCount(count: number, locale: Locale = 'ja'): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(count);
+  } catch {
+    return String(count);
   }
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1).replace(/\.0$/, '')}万`;
-  }
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(1).replace(/\.0$/, '')}K`;
-  }
-  return String(count);
 }
 
-export function formatFullDate(isoDate: string): string {
+export function formatFullDate(isoDate: string, locale: Locale = 'ja'): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
-  const y = date.getFullYear();
-  const m = date.getMonth() + 1;
-  const d = date.getDate();
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${y}年${m}月${d}日 ${hh}:${mm}`;
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(date);
+  } catch {
+    const y = date.getFullYear();
+    const m = date.getMonth() + 1;
+    const d = date.getDate();
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${y}/${m}/${d} ${hh}:${mm}`;
+  }
 }
 
 export function getInitials(displayName: string): string {

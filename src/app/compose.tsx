@@ -18,6 +18,7 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { QuoteCard } from '@/components/sns/QuoteCard';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { findActiveToken, suggestHashtags } from '@/utils/hashtag';
 
 const MAX_LENGTH = 280;
@@ -25,6 +26,7 @@ const QUICK_TAGS = ['#ReactNative', '#Expo', '#algorithm', '#Supabase', '#design
 
 export default function ComposeScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { replyTo, quoteOf, text, editPost: editPostId } = useLocalSearchParams<{
     replyTo?: string;
     quoteOf?: string;
@@ -158,7 +160,9 @@ export default function ComposeScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
             <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Text style={[styles.cancelText, { color: theme.text }]}>キャンセル</Text>
+              <Text style={[styles.cancelText, { color: theme.text }]} numberOfLines={1}>
+                {t('common.cancel')}
+              </Text>
             </Pressable>
 
             {!isEditing && !parentPost && !quotedPost && (
@@ -172,8 +176,10 @@ export default function ComposeScreen() {
                   },
                 ]}>
                 <AppIcon name="article" size={14} color={theme.accent} />
-                <Text style={[styles.switchArticleText, { color: theme.accent }]}>
-                  記事を書く
+                <Text
+                  style={[styles.switchArticleText, { color: theme.accent }]}
+                  numberOfLines={1}>
+                  {t('nav.writeArticle')}
                 </Text>
               </Pressable>
             )}
@@ -188,8 +194,12 @@ export default function ComposeScreen() {
                   opacity: !canSubmit ? 0.45 : pressed ? 0.8 : 1,
                 },
               ]}>
-              <Text style={styles.postBtnText}>
-                {isEditing ? '保存する' : parentPost ? '返信する' : '投稿する'}
+              <Text style={styles.postBtnText} numberOfLines={1}>
+                {isEditing
+                  ? t('compose.submitSave')
+                  : parentPost
+                    ? t('compose.submitReply')
+                    : t('compose.submitPost')}
               </Text>
             </Pressable>
           </View>
@@ -216,7 +226,7 @@ export default function ComposeScreen() {
                     {parentPost.content}
                   </Text>
                   <Text style={[styles.replyingTo, { color: theme.textSecondary }]}>
-                    返信先:{' '}
+                    {t('compose.replyingTo')}{' '}
                     <Text style={{ color: theme.accent }}>@{parentPost.author.handle}</Text>
                   </Text>
                 </View>
@@ -225,12 +235,12 @@ export default function ComposeScreen() {
 
             {isEditing && !isLoading && !canEdit && (
               <Text style={[styles.editNotice, { color: theme.like }]}>
-                この投稿は編集できません（見つからないか、自分の投稿ではありません）。
+                {t('compose.notEditable')}
               </Text>
             )}
             {isEditing && canEdit && (
               <Text style={[styles.editNotice, { color: theme.textSecondary }]}>
-                編集すると「編集済み」と表示されます。ハッシュタグやメンションも更新されます。
+                {t('compose.editNotice')}
               </Text>
             )}
 
@@ -246,7 +256,15 @@ export default function ComposeScreen() {
                 onChangeText={setContent}
                 selection={selection}
                 onSelectionChange={(event) => setSelection(event.nativeEvent.selection)}
-                placeholder={isEditing ? '投稿を編集...' : parentPost ? '返信をポスト...' : quotedPost ? 'コメントを追加...' : 'いまどうしてる？'}
+                placeholder={
+                  isEditing
+                    ? t('compose.placeholderEdit')
+                    : parentPost
+                      ? t('compose.placeholderReply')
+                      : quotedPost
+                        ? t('compose.placeholderQuote')
+                        : t('compose.placeholderNew')
+                }
                 placeholderTextColor={theme.textSecondary}
                 style={[styles.input, { color: theme.text }]}
                 multiline
@@ -273,7 +291,7 @@ export default function ComposeScreen() {
                     <Pressable
                       key={stat.key}
                       accessibilityRole="button"
-                      accessibilityLabel={`ハッシュタグ ${stat.name} を補完`}
+                      accessibilityLabel={t('compose.completeHashtag', { tag: stat.name })}
                       onPress={() => applyCompletion(`#${stat.name} `)}
                       style={({ pressed }) => [
                         styles.suggestionRow,
@@ -283,7 +301,7 @@ export default function ComposeScreen() {
                         #{stat.name}
                       </Text>
                       <Text style={[styles.suggestionCount, { color: theme.textSecondary }]}>
-                        {stat.count} 件の投稿
+                        {t('common.postsCount', { count: stat.count })}
                       </Text>
                     </Pressable>
                   ))
@@ -291,7 +309,7 @@ export default function ComposeScreen() {
                     <Pressable
                       key={user.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${user.displayName} をメンション`}
+                      accessibilityLabel={t('compose.mentionUser', { name: user.displayName })}
                       onPress={() => applyCompletion(`@${user.handle} `)}
                       style={({ pressed }) => [
                         styles.suggestionRow,

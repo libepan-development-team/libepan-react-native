@@ -18,6 +18,7 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { Radius } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 const AVATAR_COLORS = [
   '#1D9BF0',
@@ -48,6 +49,7 @@ const MAX_BIO = 160;
 
 export default function EditProfileScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { currentUser, updateProfile } = useFeed();
 
   const [displayName, setDisplayName] = useState(currentUser?.displayName ?? '');
@@ -59,12 +61,12 @@ export default function EditProfileScreen() {
 
   const trimmedName = displayName.trim();
   const trimmedHandle = handle.trim().replace(/^@/, '');
-  const nameError = trimmedName.length === 0 ? '表示名を入力してください' : null;
+  const nameError = trimmedName.length === 0 ? t('profileEdit.nameRequired') : null;
   const handleError =
     trimmedHandle.length === 0
-      ? 'ユーザー名を入力してください'
+      ? t('profileEdit.usernameRequired')
       : !HANDLE_PATTERN.test(trimmedHandle)
-        ? 'ユーザー名は英数字とアンダースコアのみ使えます'
+        ? t('profileEdit.usernameInvalid')
         : null;
   const canSave = !nameError && !handleError && !saving;
 
@@ -97,7 +99,7 @@ export default function EditProfileScreen() {
           <Pressable
             key={color}
             onPress={() => onSelect(color)}
-            accessibilityLabel={`カラー ${color}`}
+            accessibilityLabel={t('profileEdit.colorLabel', { color })}
             accessibilityState={{ selected: active }}
             style={[
               styles.swatch,
@@ -118,9 +120,13 @@ export default function EditProfileScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
             <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Text style={[styles.cancelText, { color: theme.text }]}>キャンセル</Text>
+              <Text style={[styles.cancelText, { color: theme.text }]} numberOfLines={1}>
+              {t('common.cancel')}
+            </Text>
             </Pressable>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>プロフィールを編集</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
+              {t('profileEdit.title')}
+            </Text>
             <Pressable
               onPress={() => void handleSave()}
               disabled={!canSave}
@@ -131,7 +137,9 @@ export default function EditProfileScreen() {
                   opacity: !canSave ? 0.45 : pressed ? 0.8 : 1,
                 },
               ]}>
-              <Text style={styles.saveBtnText}>保存</Text>
+              <Text style={styles.saveBtnText} numberOfLines={1}>
+                {t('common.save')}
+              </Text>
             </Pressable>
           </View>
 
@@ -148,7 +156,7 @@ export default function EditProfileScreen() {
             </View>
             <View style={styles.previewText}>
               <Text style={[styles.previewName, { color: theme.text }]}>
-                {trimmedName || '表示名'}
+                {trimmedName || t('profileEdit.displayName')}
               </Text>
               <Text style={[styles.previewHandle, { color: theme.textSecondary }]}>
                 @{trimmedHandle || 'username'}
@@ -159,11 +167,13 @@ export default function EditProfileScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>表示名</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>
+                {t('profileEdit.displayName')}
+              </Text>
               <TextInput
                 value={displayName}
                 onChangeText={setDisplayName}
-                placeholder="表示名"
+                placeholder={t('profileEdit.displayName')}
                 placeholderTextColor={theme.textSecondary}
                 maxLength={MAX_DISPLAY_NAME}
                 style={[
@@ -179,7 +189,9 @@ export default function EditProfileScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>ユーザー名</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>
+                {t('profileEdit.username')}
+              </Text>
               <View
                 style={[
                   styles.handleInputWrap,
@@ -207,7 +219,9 @@ export default function EditProfileScreen() {
 
             <View style={styles.field}>
               <View style={styles.labelRow}>
-                <Text style={[styles.label, { color: theme.textSecondary }]}>自己紹介</Text>
+                <Text style={[styles.label, { color: theme.textSecondary }]}>
+                  {t('profileEdit.bio')}
+                </Text>
                 <Text style={[styles.counter, { color: theme.textSecondary }]}>
                   {bio.length}/{MAX_BIO}
                 </Text>
@@ -215,7 +229,7 @@ export default function EditProfileScreen() {
               <TextInput
                 value={bio}
                 onChangeText={setBio}
-                placeholder="自己紹介を書こう"
+                placeholder={t('profileEdit.bioPlaceholder')}
                 placeholderTextColor={theme.textSecondary}
                 multiline
                 maxLength={MAX_BIO}
@@ -232,12 +246,16 @@ export default function EditProfileScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>アバターの色</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>
+                {t('profileEdit.avatarColor')}
+              </Text>
               {renderSwatches(AVATAR_COLORS, avatarColor, setAvatarColor)}
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>バナーの色</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>
+                {t('profileEdit.bannerColor')}
+              </Text>
               {renderSwatches(BANNER_COLORS, bannerColor, setBannerColor)}
             </View>
           </ScrollView>
@@ -267,6 +285,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   headerTitle: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '800',
   },

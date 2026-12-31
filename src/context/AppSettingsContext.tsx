@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { Platform, useColorScheme as useSystemColorScheme } from 'react-native';
 
+import { isLanguagePreference, type LanguagePreference } from '@/i18n/locales';
+
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface NotificationSettings {
@@ -26,6 +28,8 @@ interface AppSettingsContextValue {
   setNotificationSetting: (key: keyof NotificationSettings, value: boolean) => void;
   isPrivateAccount: boolean;
   setIsPrivateAccount: (value: boolean) => void;
+  languagePreference: LanguagePreference;
+  setLanguagePreference: (preference: LanguagePreference) => void;
 }
 
 const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
@@ -36,12 +40,14 @@ interface PersistedSettings {
   themePreference: ThemePreference;
   notificationSettings: NotificationSettings;
   isPrivateAccount: boolean;
+  languagePreference: LanguagePreference;
 }
 
 const DEFAULT_SETTINGS: PersistedSettings = {
   themePreference: 'system',
   notificationSettings: { likes: true, follows: true, mentions: true, reposts: false },
   isPrivateAccount: false,
+  languagePreference: 'system',
 };
 
 function loadPersistedSettings(): PersistedSettings {
@@ -64,6 +70,9 @@ function loadPersistedSettings(): PersistedSettings {
         ...parsed.notificationSettings,
       },
       isPrivateAccount: Boolean(parsed.isPrivateAccount),
+      languagePreference: isLanguagePreference(parsed.languagePreference)
+        ? parsed.languagePreference
+        : 'system',
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -115,6 +124,11 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     [update]
   );
 
+  const setLanguagePreference = useCallback(
+    (languagePreference: LanguagePreference) => update({ languagePreference }),
+    [update]
+  );
+
   const colorScheme: 'light' | 'dark' =
     settings.themePreference === 'system'
       ? systemScheme === 'dark'
@@ -131,6 +145,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setNotificationSetting,
       isPrivateAccount: settings.isPrivateAccount,
       setIsPrivateAccount,
+      languagePreference: settings.languagePreference,
+      setLanguagePreference,
     }),
     [
       settings,
@@ -138,6 +154,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       colorScheme,
       setNotificationSetting,
       setIsPrivateAccount,
+      setLanguagePreference,
     ]
   );
 

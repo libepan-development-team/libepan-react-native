@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
@@ -20,20 +19,25 @@ import {
 import { useAppSettings, type ThemePreference } from '@/context/AppSettingsContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { LOCALE_INFO, resolveLocale, useTranslation } from '@/i18n';
 
 export default function SettingsSectionScreen() {
+  const { t } = useTranslation();
   const { section } = useLocalSearchParams<{ section: string }>();
   const meta = SETTINGS_SECTIONS.find((item) => item.id === section);
 
   return (
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <SettingsHeader title={meta?.label ?? '設定'} backFallback="/settings" />
+        <SettingsHeader
+          title={meta ? t(meta.labelKey) : t('settings.title')}
+          backFallback="/settings"
+        />
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           {meta ? (
             <SectionBody section={meta.id} />
           ) : (
-            <SettingsNote>この設定カテゴリは見つかりませんでした。</SettingsNote>
+            <SettingsNote>{t('settings.categoryNotFound')}</SettingsNote>
           )}
         </ScrollView>
       </SafeAreaView>
@@ -60,6 +64,7 @@ function SectionBody({ section }: { section: SettingsSectionId }) {
 
 function AccountSection() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { currentUser } = useFeed();
   const [logoutNotice, setLogoutNotice] = useState(false);
 
@@ -80,63 +85,65 @@ function AccountSection() {
       )}
       <SettingsRow
         icon="edit"
-        label="プロフィールを編集"
+        label={t('profile.editProfile')}
         onPress={() => router.push('/profile/edit')}
       />
       <SettingsRow
         icon="logout"
-        label="ログアウト"
+        label={t('settings.logout')}
         destructive
         onPress={() => setLogoutNotice(true)}
       />
       {logoutNotice && (
-        <SettingsNote>現在はモックモードのため、ログアウトはできません。</SettingsNote>
+        <SettingsNote>{t('settings.logoutMockNote')}</SettingsNote>
       )}
     </>
   );
 }
 
 function PrivacySection() {
+  const { t } = useTranslation();
   const { isPrivateAccount, setIsPrivateAccount } = useAppSettings();
   return (
     <>
       <SettingsToggleRow
-        label="非公開アカウント"
-        description="承認したフォロワーだけが投稿を見られます"
+        label={t('settings.privateAccount')}
+        description={t('settings.privateAccountHint')}
         value={isPrivateAccount}
         onValueChange={setIsPrivateAccount}
       />
-      <SettingsRow icon="mute" label="ミュート" value="近日" disabled />
-      <SettingsRow icon="block" label="ブロック" value="近日" disabled />
+      <SettingsRow icon="mute" label={t('settings.mute')} value={t('common.comingSoon')} disabled />
+      <SettingsRow icon="block" label={t('settings.block')} value={t('common.comingSoon')} disabled />
     </>
   );
 }
 
 function NotificationsSection() {
+  const { t } = useTranslation();
   const { notificationSettings, setNotificationSetting } = useAppSettings();
   return (
     <>
       <SettingsToggleRow
-        label="いいね"
-        description="投稿にいいねされたとき"
+        label={t('settings.notifyLikes')}
+        description={t('settings.notifyLikesHint')}
         value={notificationSettings.likes}
         onValueChange={(value) => setNotificationSetting('likes', value)}
       />
       <SettingsToggleRow
-        label="フォロー"
-        description="新しくフォローされたとき"
+        label={t('settings.notifyFollows')}
+        description={t('settings.notifyFollowsHint')}
         value={notificationSettings.follows}
         onValueChange={(value) => setNotificationSetting('follows', value)}
       />
       <SettingsToggleRow
-        label="メンション・返信"
-        description="メンションや返信があったとき"
+        label={t('settings.notifyMentions')}
+        description={t('settings.notifyMentionsHint')}
         value={notificationSettings.mentions}
         onValueChange={(value) => setNotificationSetting('mentions', value)}
       />
       <SettingsToggleRow
-        label="リポスト・引用"
-        description="リポストや引用をされたとき"
+        label={t('settings.notifyReposts')}
+        description={t('settings.notifyRepostsHint')}
         value={notificationSettings.reposts}
         onValueChange={(value) => setNotificationSetting('reposts', value)}
       />
@@ -146,20 +153,21 @@ function NotificationsSection() {
 
 function DisplaySection() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { themePreference, setThemePreference } = useAppSettings();
   return (
     <>
       <View style={styles.block}>
-        <Text style={[styles.blockLabel, { color: theme.text }]}>テーマ</Text>
+        <Text style={[styles.blockLabel, { color: theme.text }]}>{t('settings.theme')}</Text>
         <Text style={[styles.blockDescription, { color: theme.textSecondary }]}>
-          アプリの配色を切り替えます
+          {t('settings.themeHint')}
         </Text>
         <View style={styles.segmented}>
           <NativeSegmentedTabs<ThemePreference>
             items={[
-              { id: 'system', label: 'システム' },
-              { id: 'light', label: 'ライト' },
-              { id: 'dark', label: 'ダーク' },
+              { id: 'system', label: t('settings.themeSystem') },
+              { id: 'light', label: t('settings.themeLight') },
+              { id: 'dark', label: t('settings.themeDark') },
             ]}
             selectedId={themePreference}
             onSelect={setThemePreference}
@@ -171,27 +179,49 @@ function DisplaySection() {
 }
 
 function LanguageSection() {
-  const theme = useTheme();
+  const { t } = useTranslation();
+  const { languagePreference, setLanguagePreference } = useAppSettings();
+  const systemNativeName = LOCALE_INFO.find(
+    (info) => info.locale === resolveLocale('system')
+  )?.nativeName;
+
   return (
     <>
-      <View style={styles.languageRow}>
-        <Text style={[styles.languageLabel, { color: theme.text }]}>日本語</Text>
-        <AppIcon name="check" size={20} color={theme.accent} />
-      </View>
-      <SettingsNote>現在は日本語のみに対応しています。</SettingsNote>
+      <SettingsRow
+        label={t('settings.languageSystem')}
+        value={systemNativeName}
+        selected={languagePreference === 'system'}
+        hideChevron
+        onPress={() => setLanguagePreference('system')}
+      />
+      {LOCALE_INFO.map((info) => (
+        <SettingsRow
+          key={info.locale}
+          label={info.nativeName}
+          selected={languagePreference === info.locale}
+          hideChevron
+          onPress={() => setLanguagePreference(info.locale)}
+        />
+      ))}
+      <SettingsNote>{t('settings.languageNote')}</SettingsNote>
     </>
   );
 }
 
 function AboutSection() {
+  const { t } = useTranslation();
   const { dataSourceMode } = useFeed();
   const version = Constants.expoConfig?.version ?? '1.0.0';
   return (
     <>
-      <SettingsInfoRow label="バージョン" value={version} />
+      <SettingsInfoRow label={t('settings.version')} value={version} />
       <SettingsInfoRow
-        label="データソース"
-        value={dataSourceMode === 'supabase' ? 'Supabase' : 'Mock'}
+        label={t('settings.dataSource')}
+        value={
+          dataSourceMode === 'supabase'
+            ? t('settings.dataSourceSupabase')
+            : t('settings.dataSourceMock')
+        }
       />
     </>
   );
@@ -218,12 +248,4 @@ const styles = StyleSheet.create({
   blockLabel: { fontSize: 17, fontWeight: '500' },
   blockDescription: { fontSize: 13, lineHeight: 18 },
   segmented: { marginTop: 12 },
-  languageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 17,
-  },
-  languageLabel: { fontSize: 17, fontWeight: '500' },
 });

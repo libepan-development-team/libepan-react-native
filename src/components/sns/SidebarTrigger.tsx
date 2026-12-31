@@ -4,6 +4,7 @@ import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -20,6 +21,7 @@ export interface SidebarTriggerProps {
  */
 export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const { isOpen, toggleDrawer } = useDrawer();
 
@@ -35,7 +37,7 @@ export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
       <Pressable
         onPress={toggleDrawer}
         hitSlop={8}
-        accessibilityLabel={isOpen ? 'サイドバーを閉じる' : 'サイドバーを展開'}
+        accessibilityLabel={isOpen ? t('nav.closeSidebar') : t('nav.expandSidebar')}
         style={({ pressed }) => [
           styles.webBtn,
           {
@@ -57,7 +59,7 @@ export function SidebarTrigger({ avatarSize = 32 }: SidebarTriggerProps) {
     <Pressable
       onPress={toggleDrawer}
       hitSlop={8}
-      accessibilityLabel="サイドバーを開く"
+      accessibilityLabel={t('nav.openSidebar')}
       style={({ pressed }) => pressed && styles.pressed}>
       <Avatar
         name={currentUser?.displayName ?? 'L'}

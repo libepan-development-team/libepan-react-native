@@ -15,12 +15,17 @@ import Animated from 'react-native-reanimated';
 import { TimelineMaxWidth } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import type { VideoCategory } from '@/types/sns';
 
 import { AppIcon } from './AppIcon';
 import { VideoCard } from './VideoCard';
 
-const CATEGORIES: ('すべて' | VideoCategory)[] = [
+type CategoryFilter = 'すべて' | VideoCategory;
+
+// Internal filter values stay as the (Japanese) data values; only the
+// chip label is localized.
+const CATEGORIES: CategoryFilter[] = [
   'すべて',
   'テクノロジー',
   'デザイン',
@@ -28,6 +33,15 @@ const CATEGORIES: ('すべて' | VideoCategory)[] = [
   'ゲーム',
   '日常',
 ];
+
+const CATEGORY_LABEL_KEYS: Record<CategoryFilter, TranslationKey> = {
+  'すべて': 'common.all',
+  'テクノロジー': 'video.category.technology',
+  'デザイン': 'video.category.design',
+  '音楽': 'video.category.music',
+  'ゲーム': 'video.category.gaming',
+  '日常': 'video.category.daily',
+};
 
 interface VideoFeedProps {
   headerHeight: number;
@@ -39,6 +53,7 @@ interface VideoFeedProps {
 /** YouTube-style video feed: category chips + thumbnail card grid. */
 export function VideoFeed({ headerHeight, isRefreshing, onRefresh, onScroll }: VideoFeedProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { videos } = useFeed();
   const { width } = useWindowDimensions();
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('すべて');
@@ -79,7 +94,7 @@ export function VideoFeed({ headerHeight, isRefreshing, onRefresh, onScroll }: V
                 styles.chipText,
                 { color: selected ? theme.inverseText : theme.text },
               ]}>
-              {item}
+              {t(CATEGORY_LABEL_KEYS[item])}
             </Text>
           </Pressable>
         );
@@ -111,7 +126,7 @@ export function VideoFeed({ headerHeight, isRefreshing, onRefresh, onScroll }: V
         <View style={styles.emptyWrap}>
           <AppIcon name="video" size={32} color={theme.textSecondary} />
           <Text style={[styles.emptyTitle, { color: theme.text }]}>
-            このカテゴリの動画はまだありません
+            {t('video.categoryEmpty')}
           </Text>
         </View>
       }

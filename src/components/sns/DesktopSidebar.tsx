@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -25,13 +26,14 @@ interface NavItem {
  */
 export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const pathname = usePathname();
   const { currentUser, unreadNotificationsCount } = useFeed();
 
   const items: NavItem[] = [
     {
       id: 'home',
-      label: 'ホーム',
+      label: t('nav.home'),
       icon: 'home',
       activeIcon: 'homeFilled',
       isActive: (p) => p === '/',
@@ -39,14 +41,14 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     },
     {
       id: 'explore',
-      label: '検索',
+      label: t('nav.search'),
       icon: 'search',
       isActive: (p) => p.startsWith('/explore') || p.startsWith('/hashtag'),
       onPress: () => router.push('/explore'),
     },
     {
       id: 'notifications',
-      label: '通知',
+      label: t('nav.notifications'),
       icon: 'notifications',
       activeIcon: 'notificationsFilled',
       badge:
@@ -60,7 +62,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     },
     {
       id: 'bookmarks',
-      label: 'ブックマーク',
+      label: t('nav.bookmarks'),
       icon: 'bookmark',
       activeIcon: 'bookmarkFilled',
       isActive: () => false,
@@ -68,14 +70,14 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     },
     {
       id: 'article',
-      label: '記事を書く',
+      label: t('nav.writeArticle'),
       icon: 'article',
       isActive: (p) => p.startsWith('/article/new'),
       onPress: () => router.push('/article/new'),
     },
     {
       id: 'profile',
-      label: 'プロフィール',
+      label: t('nav.profile'),
       icon: 'person',
       activeIcon: 'personFilled',
       isActive: (p) => p === '/profile' || p.startsWith('/profile/'),
@@ -83,7 +85,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     },
     {
       id: 'settings',
-      label: '設定',
+      label: t('nav.settings'),
       icon: 'settings',
       isActive: (p) => p.startsWith('/settings'),
       onPress: () => router.push('/settings'),
@@ -103,7 +105,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Pressable
           onPress={() => router.push('/')}
-          accessibilityLabel="Libepan ホーム"
+          accessibilityLabel={t('nav.libepanHome')}
           style={({ pressed }) => [
             styles.logoRow,
             collapsed && styles.logoRowCollapsed,
@@ -143,6 +145,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
                 </View>
                 {!collapsed && (
                   <Text
+                    numberOfLines={1}
                     style={[
                       styles.navLabel,
                       { color: theme.text, fontWeight: active ? '800' : '500' },
@@ -157,20 +160,24 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
 
         <Pressable
           onPress={() => router.push('/compose')}
-          accessibilityLabel="ポストする"
+          accessibilityLabel={t('compose.postAction')}
           style={({ pressed }) => [
             styles.composeBtn,
             collapsed && styles.composeBtnCollapsed,
             { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
           ]}>
           <AppIcon name="edit" size={collapsed ? 22 : 17} color="#FFFFFF" />
-          {!collapsed && <Text style={styles.composeText}>ポストする</Text>}
+          {!collapsed && (
+            <Text style={styles.composeText} numberOfLines={1}>
+              {t('compose.postAction')}
+            </Text>
+          )}
         </Pressable>
       </ScrollView>
 
       <Pressable
         onPress={() => router.push('/profile')}
-        accessibilityLabel="プロフィールを開く"
+        accessibilityLabel={t('nav.openProfile')}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.profileRow,
           collapsed && styles.profileRowCollapsed,
@@ -262,6 +269,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 999,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     minWidth: 200,
   },
   navRowCollapsed: {
@@ -271,6 +279,7 @@ const styles = StyleSheet.create({
   },
   navLabel: {
     fontSize: 19,
+    flexShrink: 1,
   },
   badge: {
     position: 'absolute',
@@ -307,6 +316,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 17,
     fontWeight: '800',
+    flexShrink: 1,
   },
   profileRow: {
     flexDirection: 'row',

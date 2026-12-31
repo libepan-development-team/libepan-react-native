@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
 import { formatCount, formatRelativeTime } from '@/utils/format';
 
@@ -39,6 +40,7 @@ export function PostCard({
   onPress,
 }: PostCardProps) {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
 
   const handleOpenPost = () => {
     if (onPress) {
@@ -93,7 +95,7 @@ export function PostCard({
           styles.actionCount,
           { color: post.viewerState.reposted ? theme.repost : theme.textSecondary },
         ]}>
-        {formatCount(post.stats.reposts)}
+        {formatCount(post.stats.reposts, locale)}
       </Text>
     </>
   );
@@ -106,7 +108,7 @@ export function PostCard({
             <AppIcon name="pinFilled" size={13} color={theme.textSecondary} />
           </View>
           <Text style={[styles.repostText, { color: theme.textSecondary }]}>
-            固定された投稿
+            {t('post.pinned')}
           </Text>
         </View>
       )}
@@ -116,7 +118,7 @@ export function PostCard({
             <AppIcon name="repost" size={14} color={theme.textSecondary} />
           </View>
           <Text style={[styles.repostText, { color: theme.textSecondary }]}>
-            {post.repostedBy.displayName} さんがリポストしました
+            {t('post.repostedBy', { name: post.repostedBy.displayName })}
           </Text>
         </View>
       )}
@@ -139,15 +141,15 @@ export function PostCard({
               </ProfileLink>
             )}
             <Text style={[styles.dot, { color: theme.textSecondary }]}>·</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="投稿の詳細を開く"
+            <Pressable accessibilityRole="button" accessibilityLabel={t('post.openDetail')}
               onPress={handleOpenPost}>
               <Text style={[styles.time, { color: theme.textSecondary }]}>
-                {formatRelativeTime(post.createdAt)}
+                {formatRelativeTime(post.createdAt, undefined, locale)}
               </Text>
             </Pressable>
             {post.editedAt && (
               <Text style={[styles.editedLabel, { color: theme.textSecondary }]}>
-                · 編集済み
+                · {t('common.edited')}
               </Text>
             )}
             <View style={styles.moreMenuWrap}>
@@ -170,7 +172,7 @@ export function PostCard({
           {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
           {post.media.length > 0 && (
-            <Pressable accessibilityRole="button" accessibilityLabel="投稿の詳細を開く"
+            <Pressable accessibilityRole="button" accessibilityLabel={t('post.openDetail')}
               onPress={handleOpenPost} style={styles.mediaList}>
               {post.media.map((media) => (
                 <View
@@ -224,29 +226,29 @@ export function PostCard({
             <Pressable
               onPress={handleReply}
               hitSlop={8}
-              accessibilityLabel="返信"
+              accessibilityLabel={t('post.reply')}
               style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
               <AppIcon name="reply" size={17} color={theme.textSecondary} />
               <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
-                {formatCount(post.stats.replies)}
+                {formatCount(post.stats.replies, locale)}
               </Text>
             </Pressable>
 
             {Platform.OS === 'web' ? (
               <AnchoredMenuButton
-                accessibilityLabel="リポストメニュー"
+                accessibilityLabel={t('post.repostMenu')}
                 align="left"
                 placement="above"
                 items={[
                   {
                     id: 'repost',
-                    title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
+                    title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
                     icon: 'repost',
                     onPress: () => onRepost(post.id),
                   },
                   {
                     id: 'quote',
-                    title: '引用する',
+                    title: t('post.quote'),
                     icon: 'quote',
                     onPress: handleQuote,
                   },
@@ -258,12 +260,12 @@ export function PostCard({
                 actions={[
                   {
                     id: 'repost',
-                    title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
+                    title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
                     image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
                   },
                   {
                     id: 'quote',
-                    title: '引用する',
+                    title: t('post.quote'),
                     image: Platform.OS === 'ios' ? 'quote.bubble' : undefined,
                   },
                 ]}
@@ -271,7 +273,7 @@ export function PostCard({
                   if (nativeEvent.event === 'repost') onRepost(post.id);
                   if (nativeEvent.event === 'quote') handleQuote();
                 }}>
-                <View style={styles.actionBtn} accessibilityLabel="リポストメニュー">
+                <View style={styles.actionBtn} accessibilityLabel={t('post.repostMenu')}>
                   {repostButtonContent}
                 </View>
               </MenuView>
@@ -280,7 +282,7 @@ export function PostCard({
             <Pressable
               onPress={() => onLike(post.id)}
               hitSlop={8}
-              accessibilityLabel="いいね"
+              accessibilityLabel={t('post.like')}
               style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
               <AppIcon
                 name={post.viewerState.liked ? 'likeFilled' : 'like'}
@@ -292,14 +294,14 @@ export function PostCard({
                   styles.actionCount,
                   { color: post.viewerState.liked ? theme.like : theme.textSecondary },
                 ]}>
-                {formatCount(post.stats.likes)}
+                {formatCount(post.stats.likes, locale)}
               </Text>
             </Pressable>
 
             <View style={styles.viewsGroup}>
               <AppIcon name="views" size={15} color={theme.textSecondary} />
               <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
-                {formatCount(post.stats.views)}
+                {formatCount(post.stats.views, locale)}
               </Text>
             </View>
 
@@ -307,7 +309,7 @@ export function PostCard({
               <Pressable
                 onPress={() => onBookmark(post.id)}
                 hitSlop={8}
-                accessibilityLabel="ブックマーク"
+                accessibilityLabel={t('post.bookmark')}
                 style={({ pressed }) => pressed && styles.actionPressed}>
                 <AppIcon
                   name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
@@ -319,7 +321,7 @@ export function PostCard({
               <Pressable
                 onPress={handleShare}
                 hitSlop={8}
-                accessibilityLabel="共有"
+                accessibilityLabel={t('common.share')}
                 style={({ pressed }) => pressed && styles.actionPressed}>
                 <AppIcon name="share" size={16} color={theme.textSecondary} />
               </Pressable>

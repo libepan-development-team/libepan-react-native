@@ -2,6 +2,8 @@ import { Link, router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useTranslation } from '@/i18n';
+
 function profileHref(id: string) {
   return { pathname: '/profile/[id]' as const, params: { id } };
 }
@@ -16,9 +18,10 @@ export function ProfileLink({ userId, name, style, children }: {
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <Link href={profileHref(userId)} push asChild>
-      <Pressable accessibilityRole="link" accessibilityLabel={`${name}のプロフィール`}
+      <Pressable accessibilityRole="link" accessibilityLabel={t('post.profileOf', { name })}
         style={({ pressed }) => [style, pressed && { opacity: 0.65 }]}>
         {children}
       </Pressable>

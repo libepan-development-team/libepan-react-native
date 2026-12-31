@@ -4,6 +4,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
 
 import { AnchoredMenuButton } from './AnchoredMenu';
@@ -43,14 +44,15 @@ export function PostMoreMenu({
   onDeleted,
 }: PostMoreMenuProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { currentUser, deletePost, togglePinPost } = useFeed();
 
   const isOwn = currentUser?.id === post.authorId;
 
   const confirmDelete = () => {
     const message = post.replyToPostId
-      ? 'この返信を削除しますか？この操作は取り消せません。'
-      : 'この投稿を削除しますか？返信も一緒に削除され、この操作は取り消せません。';
+      ? t('post.deleteReplyConfirm')
+      : t('post.deletePostConfirm');
     const execute = async () => {
       await deletePost(post.id);
       onDeleted?.();
@@ -61,9 +63,9 @@ export function PostMoreMenu({
       }
       return;
     }
-    Alert.alert('投稿を削除', message, [
-      { text: 'キャンセル', style: 'cancel' },
-      { text: '削除する', style: 'destructive', onPress: () => void execute() },
+    Alert.alert(t('post.deletePost'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => void execute() },
     ]);
   };
 
@@ -71,7 +73,7 @@ export function PostMoreMenu({
   if (isOwn) {
     items.push({
       id: 'edit',
-      title: '投稿を編集',
+      title: t('post.editPost'),
       icon: 'edit',
       sfSymbol: 'pencil',
       run: () => router.push({ pathname: '/compose', params: { editPost: post.id } }),
@@ -79,7 +81,7 @@ export function PostMoreMenu({
     if (!post.replyToPostId) {
       items.push({
         id: 'pin',
-        title: post.pinned ? 'プロフィールから固定を解除' : 'プロフィールに固定',
+        title: post.pinned ? t('post.unpinFromProfile') : t('post.pinToProfile'),
         icon: post.pinned ? 'pinFilled' : 'pin',
         sfSymbol: post.pinned ? 'pin.slash' : 'pin',
         run: () => void togglePinPost(post.id),
@@ -89,7 +91,7 @@ export function PostMoreMenu({
   if (onReply) {
     items.push({
       id: 'reply',
-      title: '返信する',
+      title: t('compose.submitReply'),
       icon: 'reply',
       sfSymbol: 'bubble.left',
       run: onReply,
@@ -98,7 +100,7 @@ export function PostMoreMenu({
   if (onRepost) {
     items.push({
       id: 'repost',
-      title: post.viewerState.reposted ? 'リポストを取り消す' : 'リポスト',
+      title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
       icon: 'repost',
       sfSymbol: 'arrow.2.squarepath',
       run: onRepost,
@@ -107,7 +109,7 @@ export function PostMoreMenu({
   if (onBookmark) {
     items.push({
       id: 'bookmark',
-      title: post.viewerState.bookmarked ? 'ブックマークを解除' : 'ブックマーク',
+      title: post.viewerState.bookmarked ? t('post.removeBookmark') : t('post.bookmark'),
       icon: post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark',
       sfSymbol: post.viewerState.bookmarked ? 'bookmark.fill' : 'bookmark',
       run: onBookmark,
@@ -116,7 +118,7 @@ export function PostMoreMenu({
   if (onShare) {
     items.push({
       id: 'share',
-      title: '共有',
+      title: t('common.share'),
       icon: 'share',
       sfSymbol: 'square.and.arrow.up',
       run: onShare,
@@ -125,7 +127,7 @@ export function PostMoreMenu({
   if (isOwn) {
     items.push({
       id: 'delete',
-      title: '投稿を削除',
+      title: t('post.deletePost'),
       icon: 'trash',
       sfSymbol: 'trash',
       destructive: true,
@@ -136,7 +138,7 @@ export function PostMoreMenu({
   if (items.length === 0) return null;
 
   const trigger = (
-    <View style={styles.trigger} accessibilityLabel="投稿メニュー">
+    <View style={styles.trigger} accessibilityLabel={t('post.menu')}>
       <AppIcon name="more" size={16} color={theme.textSecondary} />
     </View>
   );
@@ -160,7 +162,7 @@ export function PostMoreMenu({
 
   return (
     <AnchoredMenuButton
-      accessibilityLabel="投稿メニュー"
+      accessibilityLabel={t('post.menu')}
       align="right"
       placement="below"
       items={items.map((item) => ({

@@ -21,17 +21,19 @@ import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { VideoFeed } from '@/components/sns/VideoFeed';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import type { HomeTab, RankedPost } from '@/types/sns';
 
-const HOME_TABS: { id: HomeTab; label: string; icon: AppIconName }[] = [
-  { id: 'for_you', label: 'おすすめ', icon: 'sparkles' },
-  { id: 'following', label: 'フォロー中', icon: 'person' },
-  { id: 'videos', label: '動画', icon: 'video' },
-  { id: 'articles', label: '記事', icon: 'article' },
+const HOME_TABS: { id: HomeTab; labelKey: TranslationKey; icon: AppIconName }[] = [
+  { id: 'for_you', labelKey: 'home.forYou', icon: 'sparkles' },
+  { id: 'following', labelKey: 'home.following', icon: 'person' },
+  { id: 'videos', labelKey: 'home.videos', icon: 'video' },
+  { id: 'articles', labelKey: 'home.articles', icon: 'article' },
 ];
 
 export default function HomeTimelineScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const {
     isLoading,
     isRefreshing,
@@ -114,7 +116,7 @@ export default function HomeTimelineScreen() {
           <Pressable
             onPress={() => router.push('/article/new')}
             hitSlop={8}
-            accessibilityLabel="記事を書く"
+            accessibilityLabel={t('nav.writeArticle')}
             style={({ pressed }) => [
               styles.iconCircle,
               {
@@ -129,8 +131,9 @@ export default function HomeTimelineScreen() {
       </View>
 
       <View accessibilityRole="tablist" style={styles.tabRow}>
-        {HOME_TABS.map(({ id, label, icon }) => {
+        {HOME_TABS.map(({ id, labelKey, icon }) => {
           const selected = id === activeTab;
+          const label = t(labelKey);
           return (
             <Pressable
               key={id}
@@ -148,6 +151,7 @@ export default function HomeTimelineScreen() {
                 color={selected ? theme.accent : theme.textSecondary}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.tabLabel,
                   {
@@ -182,14 +186,16 @@ export default function HomeTimelineScreen() {
         <AppIcon name="article" size={20} color={theme.accent} />
       </View>
       <View style={styles.writeBannerText}>
-        <Text style={[styles.writeBannerTitle, { color: theme.text }]}>
-          新しい記事を書く
+        <Text style={[styles.writeBannerTitle, { color: theme.text }]} numberOfLines={1}>
+          {t('home.writeBannerTitle')}
         </Text>
         <Text style={[styles.writeBannerSub, { color: theme.textSecondary }]}>
-          見出し・引用・コード付きの長文ブログをタイムラインに公開
+          {t('home.writeBannerBody')}
         </Text>
       </View>
-      <Text style={[styles.writeBannerCta, { color: theme.accent }]}>作成 →</Text>
+      <Text style={[styles.writeBannerCta, { color: theme.accent }]} numberOfLines={1}>
+        {t('home.writeBannerCta')}
+      </Text>
     </Pressable>
   );
 
@@ -218,7 +224,7 @@ export default function HomeTimelineScreen() {
               <ActivityIndicator size="small" color={theme.accent} />
               {activeTab !== 'articles' && activeTab !== 'videos' && (
                 <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-                  タイムラインを計算中...
+                  {t('home.calculating')}
                 </Text>
               )}
             </View>
@@ -251,7 +257,7 @@ export default function HomeTimelineScreen() {
                 <View style={styles.emptyWrap}>
                   <AppIcon name="book" size={32} color={theme.textSecondary} />
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    公開された記事はまだありません
+                    {t('home.noArticles')}
                   </Text>
                 </View>
               }
@@ -277,15 +283,17 @@ export default function HomeTimelineScreen() {
                 <View style={styles.emptyWrap}>
                   <AppIcon name="sparkles" size={32} color={theme.textSecondary} />
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    表示できる投稿がありません
+                    {t('home.noPosts')}
                   </Text>
                   <Text style={[styles.emptyDesc, { color: theme.textSecondary }]}>
-                    検索タブからユーザーをフォローすると、ここにタイムラインが表示されます。
+                    {t('home.noPostsHint')}
                   </Text>
                   <Pressable
                     onPress={() => router.push('/explore')}
                     style={[styles.emptyCta, { backgroundColor: theme.accent }]}>
-                    <Text style={styles.emptyCtaText}>おすすめユーザーを探す</Text>
+                    <Text style={styles.emptyCtaText} numberOfLines={1}>
+                      {t('home.findUsers')}
+                    </Text>
                   </Pressable>
                 </View>
               }
@@ -359,6 +367,7 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
+    paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
@@ -367,6 +376,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 11,
+    maxWidth: '100%',
   },
   tabIndicator: {
     position: 'absolute',
@@ -392,6 +402,7 @@ const styles = StyleSheet.create({
   },
   writeBannerText: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   writeBannerTitle: {
@@ -403,6 +414,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   writeBannerCta: {
+    flexShrink: 0,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -433,6 +445,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   emptyCta: {
+    maxWidth: '100%',
     marginTop: 8,
     paddingHorizontal: 18,
     paddingVertical: 10,

@@ -26,6 +26,7 @@ import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 
 import { AppIcon, type AppIconName } from './AppIcon';
@@ -47,6 +48,7 @@ const SPRING_CONFIG = {
 
 export function SideDrawer() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const colorScheme = useResolvedColorScheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
@@ -148,38 +150,38 @@ export function SideDrawer() {
   const menuItems: MenuItemSpec[] = [
     {
       id: 'profile',
-      label: 'プロフィール',
+      label: t('nav.profile'),
       icon: 'person',
       onPress: () => navigateAndClose(() => router.push('/profile')),
     },
     {
       id: 'articles',
-      label: '記事を書く',
+      label: t('nav.writeArticle'),
       icon: 'article',
       onPress: () => navigateAndClose(() => router.push('/article/new')),
     },
     {
       id: 'bookmarks',
-      label: 'ブックマーク',
+      label: t('nav.bookmarks'),
       icon: 'bookmark',
       onPress: () =>
         navigateAndClose(() => router.push({ pathname: '/profile', params: { tab: 'bookmarks' } })),
     },
     {
       id: 'explore',
-      label: '検索・トレンド',
+      label: t('nav.searchTrends'),
       icon: 'search',
       onPress: () => navigateAndClose(() => router.push('/explore')),
     },
     {
       id: 'settings',
-      label: '設定',
+      label: t('nav.settings'),
       icon: 'settings',
       onPress: () => navigateAndClose(() => router.push('/settings')),
     },
     {
       id: 'notifications',
-      label: '通知',
+      label: t('nav.notifications'),
       icon: 'notifications',
       badge: unreadNotificationsCount > 0 ? String(unreadNotificationsCount) : undefined,
       onPress: () => navigateAndClose(() => router.push('/notifications')),
@@ -206,7 +208,7 @@ export function SideDrawer() {
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={closeDrawer}
-          accessibilityLabel="サイドバーを閉じる"
+          accessibilityLabel={t('nav.closeSidebar')}
         />
       </Animated.View>
 
@@ -231,7 +233,7 @@ export function SideDrawer() {
             <View style={styles.topRow}>
               <Pressable
                 onPress={() => navigateAndClose(() => router.push('/profile'))}
-                accessibilityLabel="プロフィールを開く">
+                accessibilityLabel={t('nav.openProfile')}>
                 <Avatar
                   name={currentUser?.displayName ?? 'L'}
                   color={currentUser?.avatarColor ?? theme.accent}
@@ -242,7 +244,7 @@ export function SideDrawer() {
               <Pressable
                 onPress={closeDrawer}
                 hitSlop={10}
-                accessibilityLabel="サイドバーを閉じる"
+                accessibilityLabel={t('nav.closeSidebar')}
                 style={[styles.closeBtn, { backgroundColor: theme.backgroundElement }]}>
                 <AppIcon name="close" size={18} color={theme.text} />
               </Pressable>
@@ -267,21 +269,21 @@ export function SideDrawer() {
             <View style={styles.statsRow}>
               <Text style={[styles.statText, { color: theme.textSecondary }]}>
                 <Text style={[styles.statNum, { color: theme.text }]}>
-                  {formatCount(currentUser?.followingCount ?? 0)}
+                  {formatCount(currentUser?.followingCount ?? 0, locale)}
                 </Text>{' '}
-                フォロー中
+                {t('profile.following')}
               </Text>
               <Text style={[styles.statText, { color: theme.textSecondary }]}>
                 <Text style={[styles.statNum, { color: theme.text }]}>
-                  {formatCount(currentUser?.followersCount ?? 0)}
+                  {formatCount(currentUser?.followersCount ?? 0, locale)}
                 </Text>{' '}
-                フォロワー
+                {t('profile.followers')}
               </Text>
               <Text style={[styles.statText, { color: theme.textSecondary }]}>
                 <Text style={[styles.statNum, { color: theme.text }]}>
-                  {formatCount(myArticles.length)}
+                  {formatCount(myArticles.length, locale)}
                 </Text>{' '}
-                記事
+                {t('profile.articles')}
               </Text>
             </View>
 
@@ -299,7 +301,9 @@ export function SideDrawer() {
                     },
                   ]}>
                   <AppIcon name={item.icon} size={22} color={theme.text} />
-                  <Text style={[styles.menuLabel, { color: theme.text }]}>{item.label}</Text>
+                  <Text style={[styles.menuLabel, { color: theme.text }]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
                   {item.badge && (
                     <View style={[styles.badge, { backgroundColor: theme.accent }]}>
                       <Text style={styles.badgeText}>{item.badge}</Text>
@@ -319,7 +323,9 @@ export function SideDrawer() {
                   { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
                 ]}>
                 <AppIcon name="edit" size={16} color="#FFFFFF" />
-                <Text style={styles.composeBtnText}>ポストする</Text>
+                <Text style={styles.composeBtnText} numberOfLines={1}>
+                  {t('compose.postAction')}
+                </Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -332,11 +338,11 @@ export function SideDrawer() {
               ]}>
               <AppIcon name="database" size={14} color={theme.accent} />
               <Text style={[styles.statusText, { color: theme.textSecondary }]}>
-                {dataSourceMode === 'supabase' ? 'Supabase 接続中' : 'Mock Mode'}
+                {dataSourceMode === 'supabase' ? t('drawer.supabaseConnected') : 'Mock Mode'}
               </Text>
             </View>
             <Text style={[styles.themeText, { color: theme.textSecondary }]}>
-              {colorScheme === 'dark' ? 'ダーク' : 'ライト'}
+              {colorScheme === 'dark' ? t('settings.themeDark') : t('settings.themeLight')}
             </Text>
           </View>
         </Animated.View>
@@ -464,6 +470,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
+    flexShrink: 1,
   },
   footer: {
     flexDirection: 'row',
@@ -474,6 +481,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   statusPill: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -485,6 +493,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 11,
     fontWeight: '600',
+    flexShrink: 1,
   },
   themeText: {
     fontSize: 12,

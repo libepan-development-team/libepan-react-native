@@ -23,10 +23,12 @@ import { ProfileLink } from '@/components/sns/ProfileLink';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { formatCount, formatFullDate } from '@/utils/format';
 
 export default function PostDetailScreen() {
   const theme = useTheme();
+  const { locale, t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
     currentUser,
@@ -60,14 +62,16 @@ export default function PostDetailScreen() {
       <ColumnShell>
         <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>投稿</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
+              {t('post.title')}
+            </Text>
           </View>
           <View style={styles.notFoundWrap}>
             <Text style={[styles.notFoundText, { color: theme.textSecondary }]}>
-              投稿が見つかりませんでした。
+              {t('post.notFound')}
             </Text>
           </View>
         </SafeAreaView>
@@ -82,10 +86,12 @@ export default function PostDetailScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="戻る">
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>投稿</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
+              {t('post.title')}
+            </Text>
             <View style={styles.headerMenu}>
               <PostMoreMenu post={post} onDeleted={() => router.back()} />
             </View>
@@ -97,14 +103,14 @@ export default function PostDetailScreen() {
                 <Avatar name={post.author.displayName} color={post.author.avatarColor} size={46} />
                 <View style={styles.authorInfo}>
                   <View style={styles.nameRow}>
-                    <Text style={[styles.displayName, { color: theme.text }]}>
+                    <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
                       {post.author.displayName}
                     </Text>
                     {post.author.verified && (
                       <AppIcon name="verified" size={16} color={theme.accent} />
                     )}
                   </View>
-                  <Text style={[styles.handle, { color: theme.textSecondary }]}>
+                  <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
                     @{post.author.handle}
                   </Text>
                 </View>
@@ -115,9 +121,15 @@ export default function PostDetailScreen() {
               {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
               <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
-                {formatFullDate(post.createdAt)} · {formatCount(post.stats.views)} 件の表示
-                {post.editedAt ? ' · 編集済み' : ''}
-                {post.pinned ? ' · 固定された投稿' : ''}
+                {formatFullDate(post.createdAt, locale)} ·{' '}
+                {/* Plural key needs the numeric count; swap raw digits for
+                    the compact formatCount rendering afterwards. */}
+                {t('common.viewsCount', { count: post.stats.views }).replace(
+                  String(post.stats.views),
+                  formatCount(post.stats.views, locale)
+                )}
+                {post.editedAt ? ` · ${t('common.edited')}` : ''}
+                {post.pinned ? ` · ${t('post.pinned')}` : ''}
               </Text>
 
               <View
@@ -127,46 +139,62 @@ export default function PostDetailScreen() {
                 ]}>
                 <Text style={[styles.statText, { color: theme.textSecondary }]}>
                   <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.replies)}
+                    {formatCount(post.stats.replies, locale)}
                   </Text>{' '}
-                  返信
+                  {t('post.reply')}
                 </Text>
                 <Text style={[styles.statText, { color: theme.textSecondary }]}>
                   <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.reposts)}
+                    {formatCount(post.stats.reposts, locale)}
                   </Text>{' '}
-                  リポスト
+                  {t('post.repost')}
                 </Text>
                 <Text style={[styles.statText, { color: theme.textSecondary }]}>
                   <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.likes)}
+                    {formatCount(post.stats.likes, locale)}
                   </Text>{' '}
-                  いいね
+                  {t('post.like')}
                 </Text>
                 <Text style={[styles.statText, { color: theme.textSecondary }]}>
                   <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.bookmarks)}
+                    {formatCount(post.stats.bookmarks, locale)}
                   </Text>{' '}
-                  保存
+                  {t('profile.saved')}
                 </Text>
               </View>
 
               <View style={styles.actionsRow}>
-                <Pressable onPress={() => void toggleRepost(post.id)} hitSlop={8}>
+                <Pressable
+                  onPress={() => void toggleRepost(post.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(
+                    post.viewerState.reposted ? 'post.undoRepost' : 'post.repost'
+                  )}>
                   <AppIcon
                     name="repost"
                     size={22}
                     color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
                   />
                 </Pressable>
-                <Pressable onPress={() => void toggleLike(post.id)} hitSlop={8}>
+                <Pressable
+                  onPress={() => void toggleLike(post.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('post.like')}>
                   <AppIcon
                     name={post.viewerState.liked ? 'likeFilled' : 'like'}
                     size={22}
                     color={post.viewerState.liked ? theme.like : theme.textSecondary}
                   />
                 </Pressable>
-                <Pressable onPress={() => void toggleBookmark(post.id)} hitSlop={8}>
+                <Pressable
+                  onPress={() => void toggleBookmark(post.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(
+                    post.viewerState.bookmarked ? 'post.removeBookmark' : 'post.bookmark'
+                  )}>
                   <AppIcon
                     name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
                     size={22}
@@ -174,6 +202,8 @@ export default function PostDetailScreen() {
                   />
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.share')}
                   onPress={() => {
                     void Share.share({
                       message: `${post.author.displayName}: ${post.content}`,
@@ -188,14 +218,14 @@ export default function PostDetailScreen() {
 
             <View style={[styles.repliesHeader, { borderBottomColor: theme.border }]}>
               <Text style={[styles.repliesTitle, { color: theme.text }]}>
-                返信（{replies.length}）
+                {t('post.repliesCount', { count: replies.length })}
               </Text>
             </View>
 
             {replies.length === 0 ? (
               <View style={styles.noRepliesWrap}>
                 <Text style={[styles.noRepliesText, { color: theme.textSecondary }]}>
-                  最初の返信を送ってみましょう。
+                  {t('post.firstReply')}
                 </Text>
               </View>
             ) : (
@@ -224,7 +254,7 @@ export default function PostDetailScreen() {
             <TextInput
               value={replyText}
               onChangeText={setReplyText}
-              placeholder="返信をポスト"
+              placeholder={t('post.replyPlaceholder')}
               placeholderTextColor={theme.textSecondary}
               style={[
                 styles.replyInput,
@@ -266,6 +296,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
+    flexShrink: 1,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -302,6 +333,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   displayName: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -324,6 +356,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   statText: {
+    flexShrink: 1,
     fontSize: 13,
   },
   statBold: {

@@ -9,6 +9,7 @@ import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { UserRow } from '@/components/sns/UserRow';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { UserProfile } from '@/types/sns';
 
 type ConnectionsTab = 'following' | 'followers';
@@ -21,6 +22,7 @@ interface ConnectionsData {
 
 export default function ConnectionsScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
   const { loadConnections, followingIds } = useFeed();
   const [tab, setTab] = useState<ConnectionsTab>(tabParam === 'followers' ? 'followers' : 'following');
@@ -47,14 +49,14 @@ export default function ConnectionsScreen() {
           <View style={styles.titleRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="戻る"
+              accessibilityLabel={t('common.back')}
               hitSlop={8}
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
               <AppIcon name="back" size={22} color={theme.text} />
             </Pressable>
             <View style={styles.titleCol}>
               <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-                {data?.profile.displayName ?? 'プロフィール'}
+                {data?.profile.displayName ?? t('profile.title')}
               </Text>
               {data && (
                 <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -65,8 +67,8 @@ export default function ConnectionsScreen() {
           </View>
           <NativeSegmentedTabs
             items={[
-              { id: 'following', label: 'フォロー中' },
-              { id: 'followers', label: 'フォロワー' },
+              { id: 'following', label: t('profile.following') },
+              { id: 'followers', label: t('profile.followers') },
             ]}
             selectedId={tab}
             onSelect={setTab}
@@ -75,10 +77,10 @@ export default function ConnectionsScreen() {
 
         {typeof id !== 'string' || data === null ? (
           <Text style={[styles.status, { color: theme.textSecondary }]}>
-            ユーザーが見つかりませんでした。
+            {t('profile.userNotFound')}
           </Text>
         ) : data === undefined ? (
-          <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel="読み込み中" />
+          <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel={t('common.loading')} />
         ) : (
           <FlatList
             data={users}
@@ -87,8 +89,8 @@ export default function ConnectionsScreen() {
             ListEmptyComponent={
               <Text style={[styles.status, { color: theme.textSecondary }]}>
                 {tab === 'following'
-                  ? 'まだ誰もフォローしていません。'
-                  : 'まだフォロワーがいません。'}
+                  ? t('profile.notFollowingAnyone')
+                  : t('profile.noFollowersYet')}
               </Text>
             }
           />
