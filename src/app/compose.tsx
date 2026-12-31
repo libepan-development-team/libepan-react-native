@@ -21,8 +21,11 @@ import {
   clearComposeDraft,
   loadComposeDraft,
   saveComposeDraft,
+  type ComposeDraft,
 } from '@/components/sns/compose/composeDraft';
+import { ComposeDraftSheet } from '@/components/sns/compose/ComposeDraftSheet';
 import { ComposeFooter } from '@/components/sns/compose/ComposeFooter';
+import { ComposeReplyScope } from '@/components/sns/compose/ComposeReplyScope';
 import { ComposePollEditor } from '@/components/sns/compose/ComposePollEditor';
 import { ComposeHeader } from '@/components/sns/compose/ComposeHeader';
 import {
@@ -36,6 +39,7 @@ import {
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import type { ReplyScope } from '@/types/sns';
 import { isValidPollOptions, normalizePollOptions } from '@/utils/poll';
 
 const MAX_LENGTH = 280;
@@ -56,17 +60,21 @@ export default function ComposeScreen() {
   const isEditing = Boolean(editPostId);
   const initialText = typeof text === 'string' ? text : '';
 
-  // Restore a saved draft when reopening the same composer context
-  // (same reply/quote target, no explicit initial text, not editing).
+  // A saved draft (if any) drives the header "Drafts" link. It is restored
+  // automatically when reopening the same composer context (same reply/quote
+  // target, no explicit initial text, not editing); otherwise the link lets
+  // the user restore or discard it manually.
+  const [savedDraft, setSavedDraft] = useState<ComposeDraft | null>(() =>
+    isEditing ? null : loadComposeDraft()
+  );
   const [restoredDraft] = useState(() => {
-    if (isEditing || initialText) return null;
-    const draft = loadComposeDraft();
-    if (!draft) return null;
-    if ((draft.replyToPostId ?? undefined) !== (replyTo ?? undefined)) return null;
-    if ((draft.quoteOfPostId ?? undefined) !== (quoteOf ?? undefined)) return null;
-    return draft;
+    if (isEditing || initialText || !savedDraft) return null;
+    if ((savedDraft.replyToPostId ?? undefined) !== (replyTo ?? undefined)) return null;
+    if ((savedDraft.quoteOfPostId ?? undefined) !== (quoteOf ?? undefined)) return null;
+    return savedDraft;
   });
   const [draftRestored, setDraftRestored] = useState(Boolean(restoredDraft));
+  const [draftSheetVisible, setDraftSheetVisible] = useState(false);
 
   const [content, setContent] = useState(restoredDraft?.content ?? initialText);
   const [pollOptions, setPollOptions] = useState<string[] | null>(
@@ -74,6 +82,9 @@ export default function ComposeScreen() {
   );
   const [pollDurationHours, setPollDurationHours] = useState(
     restoredDraft?.pollDurationHours ?? 24
+  );
+  const [replyScope, setReplyScope] = useState<ReplyScope>(
+    restoredDraft?.replyScope ?? 'everyone'
   );
   const [submitting, setSubmitting] = useState(false);
   const [closeSheetVisible, setCloseSheetVisible] = useState(false);
@@ -160,6 +171,7 @@ export default function ComposeScreen() {
       pollDurationHours,
       replyToPostId: replyTo,
       quoteOfPostId: quoteOf,
+      replyScope,
       savedAt: Date.now(),
     });
     setCloseSheetVisible(false);
@@ -168,8 +180,35 @@ export default function ComposeScreen() {
 
   const handleDiscardAndClose = () => {
     clearComposeDraft();
+    setSavedDraft(null);
     setCloseSheetVisible(false);
     leave();
+  };
+
+  const handleRestoreDraft = () => {
+    if (!savedDraft) return;
+    setContent(savedDraft.content);
+    setPollOptions(savedDraft.pollOptions);
+    setPollDurationHours(savedDraft.pollDurationHours);
+    setReplyScope(savedDraft.replyScope ?? 'everyone');
+    setSelection({ start: savedDraft.content.length, end: savedDraft.content.length });
+    setDraftRestored(true);
+    setDraftSheetVisible(false);
+    inputRef.current?.focus();
+  };
+
+  const handleDiscardSavedDraft = () => {
+    clearComposeDraft();
+    setSavedDraft(null);
+    setDraftSheetVisible(false);
+    if (draftRestored) {
+      setContent('');
+      setPollOptions(null);
+      setReplyScope('everyone');
+      setSelection({ start: 0, end: 0 });
+      setDraftRestored(false);
+    }
+    inputRef.current?.focus();
   };
 
   const handleSubmit = useCallback(async () => {
@@ -187,8 +226,11 @@ export default function ComposeScreen() {
             pollOptions !== null
               ? { options: normalizePollOptions(pollOptions), durationHours: pollDurationHours }
               : undefined,
+          // Reply scope applies to top-level posts (and quotes), not replies.
+          replyScope: parentPost ? undefined : replyScope,
         });
         clearComposeDraft();
+        setSavedDraft(null);
       }
       allowLeaveRef.current = true;
       router.back();
@@ -206,15 +248,8 @@ export default function ComposeScreen() {
     pollDurationHours,
     pollOptions,
     quotedPost,
+    replyScope,
   ]);
-
-  const handleSwitchToArticle = () => {
-    allowLeaveRef.current = true;
-    router.replace({
-      pathname: '/article/new',
-      params: content.trim().length > 0 ? { initialBody: content } : undefined,
-    });
-  };
 
   const insertAtCursor = useCallback(
     (insert: string) => {
@@ -230,15 +265,6 @@ export default function ComposeScreen() {
     },
     [content, selection]
   );
-
-  const handleAppendTag = (tag: string) => {
-    if (content.includes(tag)) return;
-    const prefix = content.length === 0 || content.endsWith(' ') || content.endsWith('\n') ? '' : ' ';
-    const next = `${content}${prefix}${tag} `;
-    setContent(next);
-    setSelection({ start: next.length, end: next.length });
-    inputRef.current?.focus();
-  };
 
   const { activeToken, hashtagSuggestions, mentionSuggestions, showSuggestions, applyCompletion } =
     useComposeCompletion({
@@ -299,7 +325,7 @@ export default function ComposeScreen() {
         void handleSubmit();
         return;
       }
-      if (closeSheetVisible) return;
+      if (closeSheetVisible || draftSheetVisible) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         if (suggestionsVisible) {
@@ -325,6 +351,7 @@ export default function ComposeScreen() {
   }, [
     applyHighlighted,
     closeSheetVisible,
+    draftSheetVisible,
     handleSubmit,
     requestClose,
     suggestionCount,
@@ -347,8 +374,6 @@ export default function ComposeScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
           <ComposeHeader
-            title={title}
-            showSwitchToArticle={!isEditing && !parentPost && !quotedPost}
             canSubmit={canSubmit}
             submitting={submitting}
             submitLabel={
@@ -356,10 +381,11 @@ export default function ComposeScreen() {
                 ? t('compose.submitSave')
                 : parentPost
                   ? t('compose.submitReply')
-                  : t('compose.submitPost')
+                  : t('compose.postAction')
             }
+            showDrafts={!isEditing && savedDraft !== null}
             onCancel={requestClose}
-            onSwitchToArticle={handleSwitchToArticle}
+            onDrafts={() => setDraftSheetVisible(true)}
             onSubmit={() => void handleSubmit()}
           />
 
@@ -378,8 +404,10 @@ export default function ComposeScreen() {
                 <Pressable
                   onPress={() => {
                     clearComposeDraft();
+                    setSavedDraft(null);
                     setContent('');
                     setPollOptions(null);
+                    setReplyScope('everyone');
                     setSelection({ start: 0, end: 0 });
                     setDraftRestored(false);
                     inputRef.current?.focus();
@@ -410,28 +438,13 @@ export default function ComposeScreen() {
                 <Avatar
                   name={currentUser?.displayName ?? 'L'}
                   color={currentUser?.avatarColor ?? theme.accent}
-                  size={42}
+                  size={40}
                 />
                 {(pollOptions !== null || quotedPost) && (
                   <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
                 )}
               </View>
               <View style={styles.inputCol}>
-                {currentUser && (
-                  <View style={styles.authorRow}>
-                    <Text style={[styles.authorName, { color: theme.text }]} numberOfLines={1}>
-                      {currentUser.displayName}
-                    </Text>
-                    {currentUser.verified && (
-                      <AppIcon name="verified" size={15} color={theme.accent} />
-                    )}
-                    <Text
-                      style={[styles.authorHandle, { color: theme.textSecondary }]}
-                      numberOfLines={1}>
-                      @{currentUser.handle}
-                    </Text>
-                  </View>
-                )}
                 <TextInput
                   ref={inputRef}
                   value={content}
@@ -493,10 +506,13 @@ export default function ComposeScreen() {
             />
           )}
 
+          {!isEditing && !parentPost && (
+            <ComposeReplyScope value={replyScope} onChange={setReplyScope} />
+          )}
+
           <ComposeFooter
             length={content.length}
             maxLength={MAX_LENGTH}
-            onAppendTag={handleAppendTag}
             onInsertToken={insertAtCursor}
             onAddPoll={
               !isEditing && !parentPost && !quotedPost && pollOptions === null
@@ -516,6 +532,17 @@ export default function ComposeScreen() {
             inputRef.current?.focus();
           }}
         />
+
+        <ComposeDraftSheet
+          visible={draftSheetVisible}
+          preview={savedDraft?.content.trim() ?? ''}
+          onRestore={handleRestoreDraft}
+          onDiscard={handleDiscardSavedDraft}
+          onCancel={() => {
+            setDraftSheetVisible(false);
+            inputRef.current?.focus();
+          }}
+        />
       </SafeAreaView>
     </ColumnShell>
   );
@@ -529,7 +556,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   body: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
     gap: 12,
   },
   draftBanner: {
@@ -553,7 +582,7 @@ const styles = StyleSheet.create({
   editNotice: {
     fontSize: 13,
     lineHeight: 19,
-    paddingLeft: 54,
+    paddingLeft: 52,
   },
   composerRow: {
     flexDirection: 'row',
@@ -562,7 +591,7 @@ const styles = StyleSheet.create({
   },
   avatarCol: {
     alignItems: 'center',
-    width: 42,
+    width: 40,
     alignSelf: 'stretch',
   },
   threadLine: {
@@ -576,26 +605,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  authorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingTop: 2,
-  },
-  authorName: {
-    fontSize: 15,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  authorHandle: {
-    fontSize: 14,
-    flexShrink: 1,
-  },
   input: {
     fontSize: 19,
     lineHeight: 27,
     textAlignVertical: 'top',
-    paddingTop: 4,
+    paddingTop: 7,
     paddingBottom: 8,
   },
   overLimit: {

@@ -147,6 +147,16 @@ export const ja = {
   'compose.suggestHashtags': "ハッシュタグ候補",
   'compose.suggestPeople': "ユーザー候補",
   'compose.completionKeyboardHint': "↑↓で選択、Enterで確定",
+  'compose.drafts': "下書き",
+  'compose.draftRestore': "下書きを復元",
+  'compose.replyScopeTitle': "返信できるアカウント",
+  'compose.replyScopeMessage': "この投稿に返信できるアカウントを選んでください。",
+  'compose.replyScopeEveryone': "全員が返信できます",
+  'compose.replyScopeEveryoneDesc': "すべてのアカウントが返信できます",
+  'compose.replyScopeFollowing': "フォロー中のアカウントのみ返信できます",
+  'compose.replyScopeFollowingDesc': "あなたがフォローしているアカウントのみ返信できます",
+  'compose.replyScopeVerified': "認証済みアカウントのみ返信できます",
+  'compose.replyScopeVerifiedDesc': "認証バッジのあるアカウントのみ返信できます",
 
   // Explore / search
   'explore.placeholder': '投稿・記事・#ハッシュタグ・ユーザーを検索',

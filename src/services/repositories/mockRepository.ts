@@ -164,6 +164,7 @@ export function createMockRepositories(): DataRepositories {
               }
             : undefined,
         media: input.media ?? [],
+        replyScope: input.replyScope,
         hashtags,
         mentions,
         topics: derivedTopics,

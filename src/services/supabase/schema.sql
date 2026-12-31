@@ -149,6 +149,11 @@ alter table public.posts
 create unique index if not exists posts_one_pinned_per_author_idx
   on public.posts (author_id) where pinned;
 
+-- Who may reply (chosen in the composer)
+alter table public.posts
+  add column if not exists reply_scope text not null default 'everyone'
+    check (reply_scope in ('everyone', 'following', 'verified'));
+
 -- Basic Row Level Security outlines (enable when Supabase Auth is connected)
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;

@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import type { ReplyScope } from '@/types/sns';
+
 /**
  * Local compose draft. Web persists to localStorage; native keeps it in
  * memory for the session, matching how app settings are stored today
@@ -11,6 +13,7 @@ export interface ComposeDraft {
   pollDurationHours: number;
   replyToPostId?: string;
   quoteOfPostId?: string;
+  replyScope?: ReplyScope;
   savedAt: number;
 }
 

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Motion } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -7,13 +7,10 @@ import { useTranslation } from '@/i18n';
 import { AppIcon, type AppIconName } from '../AppIcon';
 import { CharacterRing } from './CharacterRing';
 
-const QUICK_TAGS = ['#ReactNative', '#Expo', '#algorithm', '#Supabase', '#design'];
-
 interface ComposeFooterProps {
   /** Characters used so far (drives the ring). */
   length: number;
   maxLength: number;
-  onAppendTag: (tag: string) => void;
   /** Insert a literal token ('#' / '@') at the cursor to start completion. */
   onInsertToken: (token: '#' | '@') => void;
   /** When set, shows the poll button (top-level posts without a poll yet). */
@@ -41,23 +38,17 @@ function ToolbarButton({ icon, label, onPress }: ToolbarButtonProps) {
           transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
         },
       ]}>
-      <AppIcon name={icon} size={20} color={theme.accent} />
+      <AppIcon name={icon} size={22} color={theme.accent} />
     </Pressable>
   );
 }
 
 /**
- * Composer toolbar: insert actions (hashtag / mention / poll), quick-tag
- * chips, and the remaining-character ring. Only real, working actions are
- * shown — no disabled placeholders for future features.
+ * X-style composer toolbar sitting right above the keyboard: evenly
+ * spaced action icons, a hairline divider, then the character ring.
+ * Only real, working actions are shown — no disabled placeholders.
  */
-export function ComposeFooter({
-  length,
-  maxLength,
-  onAppendTag,
-  onInsertToken,
-  onAddPoll,
-}: ComposeFooterProps) {
+export function ComposeFooter({ length, maxLength, onInsertToken, onAddPoll }: ComposeFooterProps) {
   const theme = useTheme();
   const { t } = useTranslation();
 
@@ -74,34 +65,8 @@ export function ComposeFooter({
           label={t('compose.insertMention')}
           onPress={() => onInsertToken('@')}
         />
-        {onAddPoll && (
-          <ToolbarButton icon="poll" label={t('poll.add')} onPress={onAddPoll} />
-        )}
+        {onAddPoll && <ToolbarButton icon="poll" label={t('poll.add')} onPress={onAddPoll} />}
       </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tagsScroll}
-        contentContainerStyle={styles.tagsRow}>
-        {QUICK_TAGS.map((tag) => (
-          <Pressable
-            key={tag}
-            onPress={() => onAppendTag(tag)}
-            accessibilityRole="button"
-            accessibilityLabel={t('compose.completeHashtag', { tag: tag.slice(1) })}
-            style={({ pressed }) => [
-              styles.tagChip,
-              {
-                backgroundColor: theme.accentSoft,
-                opacity: pressed ? 0.75 : 1,
-                transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
-              },
-            ]}>
-            <Text style={[styles.tagChipText, { color: theme.accent }]}>{tag}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
 
       <View style={[styles.divider, { backgroundColor: theme.borderStrong }]} />
       <CharacterRing length={length} maxLength={maxLength} />
@@ -113,45 +78,29 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 8,
-    minHeight: 52,
+    gap: 14,
+    minHeight: 50,
   },
   toolbar: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    justifyContent: 'space-evenly',
   },
   toolbarButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tagsScroll: {
-    flex: 1,
-  },
-  tagsRow: {
-    gap: 8,
-    alignItems: 'center',
-    paddingRight: 4,
-  },
-  tagChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  tagChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   divider: {
     width: StyleSheet.hairlineWidth,
     alignSelf: 'stretch',
-    marginVertical: 4,
+    marginVertical: 6,
     opacity: 0.6,
   },
 });

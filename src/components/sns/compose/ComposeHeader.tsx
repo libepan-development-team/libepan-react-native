@@ -6,66 +6,59 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 
 interface ComposeHeaderProps {
-  /** Mode title shown next to the close button (new post / reply / quote / edit). */
-  title: string;
-  showSwitchToArticle: boolean;
   canSubmit: boolean;
   submitting: boolean;
   submitLabel: string;
+  /** Show the "Drafts" text link (only when a saved draft exists). */
+  showDrafts: boolean;
   onCancel: () => void;
-  onSwitchToArticle: () => void;
+  onDrafts: () => void;
   onSubmit: () => void;
 }
 
+/**
+ * X-style composer header: close (×) on the left, an optional "Drafts"
+ * text link and the pill-shaped post button on the right. No title —
+ * the input itself is the focus. The disabled pill is pale gray, the
+ * enabled one is the accent color.
+ */
 export function ComposeHeader({
-  title,
-  showSwitchToArticle,
   canSubmit,
   submitting,
   submitLabel,
+  showDrafts,
   onCancel,
-  onSwitchToArticle,
+  onDrafts,
   onSubmit,
 }: ComposeHeaderProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const enabled = canSubmit || submitting;
 
   return (
-    <View style={[styles.header, { borderBottomColor: theme.border }]}>
-      <View style={styles.leftGroup}>
-        <Pressable
-          onPress={onCancel}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.cancel')}
-          style={({ pressed }) => [
-            styles.closeButton,
-            { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
-          ]}>
-          <AppIcon name="close" size={20} color={theme.text} />
-        </Pressable>
-        <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-          {title}
-        </Text>
-      </View>
+    <View style={styles.header}>
+      <Pressable
+        onPress={onCancel}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.cancel')}
+        style={({ pressed }) => [
+          styles.closeButton,
+          { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' },
+        ]}>
+        <AppIcon name="close" size={22} color={theme.text} />
+      </Pressable>
 
       <View style={styles.rightGroup}>
-        {showSwitchToArticle && (
+        {showDrafts && (
           <Pressable
-            onPress={onSwitchToArticle}
+            onPress={onDrafts}
+            hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={t('nav.writeArticle')}
-            style={({ pressed }) => [
-              styles.switchArticleBtn,
-              {
-                backgroundColor: theme.accentSoft,
-                opacity: pressed ? 0.75 : 1,
-                transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
-              },
-            ]}>
-            <AppIcon name="article" size={14} color={theme.accent} />
-            <Text style={[styles.switchArticleText, { color: theme.accent }]} numberOfLines={1}>
-              {t('nav.writeArticle')}
+            accessibilityLabel={t('compose.drafts')}
+            style={({ pressed }) => [styles.draftsLink, { opacity: pressed ? 0.6 : 1 }]}>
+            <Text style={[styles.draftsText, { color: theme.accent }]} numberOfLines={1}>
+              {t('compose.drafts')}
             </Text>
           </Pressable>
         )}
@@ -79,15 +72,21 @@ export function ComposeHeader({
           style={({ pressed }) => [
             styles.postBtn,
             {
-              backgroundColor: theme.accent,
-              opacity: !canSubmit && !submitting ? 0.4 : pressed ? 0.85 : 1,
+              backgroundColor: enabled ? theme.accent : theme.backgroundSelected,
+              opacity: pressed && canSubmit ? 0.85 : 1,
               transform: [{ scale: pressed && canSubmit ? Motion.pressedScale : 1 }],
             },
           ]}>
           {submitting ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
-            <Text style={styles.postBtnText} numberOfLines={1}>
+            <Text
+              style={[
+                styles.postBtnText,
+                // White on accent; secondary gray on the pale disabled pill.
+                { color: enabled ? '#FFFFFF' : theme.textSecondary },
+              ]}
+              numberOfLines={1}>
               {submitLabel}
             </Text>
           )}
@@ -103,58 +102,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 8,
-  },
-  leftGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
+    paddingVertical: 8,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '800',
   },
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 16,
   },
-  switchArticleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 999,
+  draftsLink: {
+    paddingVertical: 6,
   },
-  switchArticleText: {
-    fontSize: 12,
+  draftsText: {
+    fontSize: 15,
     fontWeight: '700',
   },
   postBtn: {
-    minWidth: 76,
-    minHeight: 36,
+    minWidth: 84,
+    minHeight: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 9,
     borderRadius: 999,
   },
   postBtnText: {
-    // White on the accent background in both schemes; theme.inverseText is
-    // dark in dark mode, so it is not a drop-in replacement here.
-    color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
 });

@@ -105,6 +105,9 @@ export interface PostViewerState {
   bookmarked: boolean;
 }
 
+/** Who may reply to a post (chosen in the composer, X-style). */
+export type ReplyScope = 'everyone' | 'following' | 'verified';
+
 export interface Post {
   id: string;
   authorId: string;
@@ -123,6 +126,8 @@ export interface Post {
   articleId?: string;
   article?: Article;
   poll?: PostPoll;
+  /** Reply restriction; absent means everyone can reply. */
+  replyScope?: ReplyScope;
   media: PostMedia[];
   hashtags: string[];
   mentions: string[];
@@ -180,6 +185,7 @@ export interface CreatePostInput {
   topics?: string[];
   media?: PostMedia[];
   poll?: CreatePollInput;
+  replyScope?: ReplyScope;
 }
 
 export interface RankedPost {

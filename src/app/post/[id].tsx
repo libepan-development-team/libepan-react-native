@@ -247,6 +247,23 @@ export default function PostDetailScreen() {
                 {post.pinned ? ` · ${t('post.pinned')}` : ''}
               </Text>
 
+              {post.replyScope && post.replyScope !== 'everyone' && (
+                <View style={styles.replyScopeRow}>
+                  <AppIcon
+                    name={post.replyScope === 'verified' ? 'verified' : 'person'}
+                    size={15}
+                    color={theme.accent}
+                  />
+                  <Text style={[styles.replyScopeText, { color: theme.accent }]}>
+                    {t(
+                      post.replyScope === 'verified'
+                        ? 'compose.replyScopeVerified'
+                        : 'compose.replyScopeFollowing'
+                    )}
+                  </Text>
+                </View>
+              )}
+
               <View
                 style={[
                   styles.statsBar,
@@ -498,6 +515,15 @@ const styles = StyleSheet.create({
   },
   timestamp: {
     fontSize: 13,
+  },
+  replyScopeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  replyScopeText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   statsBar: {
     flexDirection: 'row',
