@@ -6,6 +6,7 @@ import type {
   CreateFanClubPostInput,
   FanClub,
   FanClubPost,
+  FanClubPostComment,
 } from '@/types/sns';
 import type { FeedData } from './useFeedData';
 
@@ -107,5 +108,67 @@ export function useFanClubActions({
     [currentUser, repos, setFanClubPostsByClub]
   );
 
-  return { createFanClub, toggleFanClubMembership, createFanClubPost, toggleFanClubPostLike };
+  const bumpCommentCount = useCallback(
+    (clubId: string, postId: string, delta: number) => {
+      setFanClubPostsByClub((prev) => ({
+        ...prev,
+        [clubId]: (prev[clubId] ?? []).map((p) =>
+          p.id === postId
+            ? { ...p, stats: { ...p.stats, comments: Math.max(0, p.stats.comments + delta) } }
+            : p
+        ),
+      }));
+    },
+    [setFanClubPostsByClub]
+  );
+
+  const getFanClubPostComments = useCallback(
+    async (postId: string): Promise<FanClubPostComment[]> => {
+      if (!currentUser) return [];
+      return repos.fanClubs.getFanClubPostComments(postId, currentUser.id);
+    },
+    [currentUser, repos]
+  );
+
+  const createFanClubPostComment = useCallback(
+    async (
+      clubId: string,
+      postId: string,
+      content: string
+    ): Promise<FanClubPostComment | null> => {
+      if (!currentUser || !content.trim()) return null;
+      const comment = await repos.fanClubs.createFanClubPostComment(
+        postId,
+        currentUser.id,
+        content
+      );
+      bumpCommentCount(clubId, postId, 1);
+      return comment;
+    },
+    [bumpCommentCount, currentUser, repos]
+  );
+
+  const deleteFanClubPostComment = useCallback(
+    async (clubId: string, postId: string, commentId: string): Promise<boolean> => {
+      if (!currentUser) return false;
+      try {
+        await repos.fanClubs.deleteFanClubPostComment(commentId, currentUser.id);
+      } catch {
+        return false;
+      }
+      bumpCommentCount(clubId, postId, -1);
+      return true;
+    },
+    [bumpCommentCount, currentUser, repos]
+  );
+
+  return {
+    createFanClub,
+    toggleFanClubMembership,
+    createFanClubPost,
+    toggleFanClubPostLike,
+    getFanClubPostComments,
+    createFanClubPostComment,
+    deleteFanClubPostComment,
+  };
 }

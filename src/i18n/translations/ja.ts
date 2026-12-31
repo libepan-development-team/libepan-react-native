@@ -423,6 +423,12 @@ export const ja = {
   'fanClub.categoryLifestyle': 'ライフスタイル',
   'fanClub.categoryGame': 'ゲーム',
   'fanClub.categoryOther': 'その他',
+  'fanClub.ownerOnlyPosting': '投稿できるのはオーナーのみです。コメントで参加しよう',
+  'fanClub.comments': 'コメント',
+  'fanClub.commentPlaceholder': 'コメントを追加…',
+  'fanClub.noComments': 'まだコメントはありません',
+  'fanClub.deleteComment': 'コメントを削除',
+  'fanClub.sendComment': 'コメントを送信',
   'explore.fanClubs': 'ファンクラブ',
 } as const;
 

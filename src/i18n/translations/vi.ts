@@ -384,5 +384,11 @@ export const vi: TranslationDict = {
   'fanClub.categoryLifestyle': 'Phong cách sống',
   'fanClub.categoryGame': 'Trò chơi',
   'fanClub.categoryOther': 'Khác',
+  'fanClub.ownerOnlyPosting': 'Chỉ chủ câu lạc bộ mới đăng bài được. Hãy tham gia bằng bình luận',
+  'fanClub.comments': 'Bình luận',
+  'fanClub.commentPlaceholder': 'Thêm bình luận…',
+  'fanClub.noComments': 'Chưa có bình luận',
+  'fanClub.deleteComment': 'Xóa bình luận',
+  'fanClub.sendComment': 'Gửi bình luận',
   'explore.fanClubs': 'Fan club',
 };

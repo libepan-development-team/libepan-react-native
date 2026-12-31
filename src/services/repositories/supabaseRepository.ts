@@ -235,6 +235,11 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
       getFanClubPosts: async () => notConfigured('fanClubs.getFanClubPosts'),
       createFanClubPost: async () => notConfigured('fanClubs.createFanClubPost'),
       toggleFanClubPostLike: async () => notConfigured('fanClubs.toggleFanClubPostLike'),
+      getFanClubPostComments: async () => notConfigured('fanClubs.getFanClubPostComments'),
+      createFanClubPostComment: async () =>
+        notConfigured('fanClubs.createFanClubPostComment'),
+      deleteFanClubPostComment: async () =>
+        notConfigured('fanClubs.deleteFanClubPostComment'),
     },
   };
 }

@@ -384,5 +384,11 @@ export const uk: TranslationDict = {
   'fanClub.categoryLifestyle': 'Стиль життя',
   'fanClub.categoryGame': 'Ігри',
   'fanClub.categoryOther': 'Інше',
+  'fanClub.ownerOnlyPosting': 'Публікувати може лише власник. Долучайтеся в коментарях',
+  'fanClub.comments': 'Коментарі',
+  'fanClub.commentPlaceholder': 'Додати коментар…',
+  'fanClub.noComments': 'Коментарів ще немає',
+  'fanClub.deleteComment': 'Видалити коментар',
+  'fanClub.sendComment': 'Надіслати коментар',
   'explore.fanClubs': 'Фан-клуби',
 };

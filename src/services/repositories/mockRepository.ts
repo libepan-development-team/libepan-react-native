@@ -4,6 +4,7 @@ import {
   INITIAL_ARTICLES,
   INITIAL_FAN_CLUBS,
   INITIAL_FAN_CLUB_POSTS,
+  INITIAL_FAN_CLUB_POST_COMMENTS,
   INITIAL_POSTS,
   INITIAL_VIDEOS,
   MOCK_FAN_CLUB_MEMBERS,
@@ -17,6 +18,7 @@ import type {
   CreatePostInput,
   FanClub,
   FanClubPost,
+  FanClubPostComment,
   EngagementEvent,
   NotificationItem,
   Post,
@@ -127,6 +129,14 @@ function cloneFanClubPost(
   };
 }
 
+function cloneFanClubPostComment(
+  comment: FanClubPostComment,
+  users: Map<string, UserProfile>
+): FanClubPostComment {
+  const author = users.get(comment.authorId) ?? comment.author;
+  return { ...comment, author: { ...author } };
+}
+
 export function createMockRepositories(): DataRepositories {
   const users = new Map<string, UserProfile>(MOCK_USERS.map((u) => [u.id, { ...u }]));
   let articles: Article[] = INITIAL_ARTICLES.map((a) => cloneArticle(a, users));
@@ -149,9 +159,14 @@ export function createMockRepositories(): DataRepositories {
     stats: { ...p.stats },
     viewerState: { ...p.viewerState },
   }));
+  let fanClubPostComments: FanClubPostComment[] = INITIAL_FAN_CLUB_POST_COMMENTS.map((c) => ({
+    ...c,
+    author: { ...(users.get(c.authorId) ?? c.author) },
+  }));
   const fanClubMembers = new Set(MOCK_FAN_CLUB_MEMBERS.map(([a, b]) => `${a}->${b}`));
   let fanClubCounter = 100;
   let fanClubPostCounter = 100;
+  let fanClubCommentCounter = 100;
   const clubPostCount = (clubId: string) =>
     fanClubPosts.filter((p) => p.clubId === clubId).length;
   const presentClub = (club: FanClub, viewerId: string) =>
@@ -808,8 +823,9 @@ export function createMockRepositories(): DataRepositories {
     ): Promise<FanClubPost> {
       const club = fanClubs.find((c) => c.id === clubId);
       if (!club) throw new Error(`Fan club not found: ${clubId}`);
-      if (!fanClubMembers.has(`${clubId}->${authorId}`)) {
-        throw new Error('Only members can post to this fan club');
+      // Only the club owner posts; members participate via comments.
+      if (club.ownerId !== authorId) {
+        throw new Error('Only the fan club owner can post');
       }
       const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
       if (!author) throw new Error(`Unknown author: ${authorId}`);
@@ -840,6 +856,60 @@ export function createMockRepositories(): DataRepositories {
       post.viewerState.liked = !post.viewerState.liked;
       post.stats.likes = Math.max(0, post.stats.likes + (post.viewerState.liked ? 1 : -1));
       return { active: post.viewerState.liked, count: post.stats.likes };
+    },
+
+    async getFanClubPostComments(
+      postId: string,
+      viewerId: string
+    ): Promise<FanClubPostComment[]> {
+      const post = fanClubPosts.find((p) => p.id === postId);
+      if (!post) return [];
+      // Members-only, same as the feed itself.
+      if (!fanClubMembers.has(`${post.clubId}->${viewerId}`)) return [];
+      return fanClubPostComments
+        .filter((c) => c.postId === postId)
+        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+        .map((c) => cloneFanClubPostComment(c, users));
+    },
+
+    async createFanClubPostComment(
+      postId: string,
+      authorId: string,
+      content: string
+    ): Promise<FanClubPostComment> {
+      const post = fanClubPosts.find((p) => p.id === postId);
+      if (!post) throw new Error(`Fan club post not found: ${postId}`);
+      if (!fanClubMembers.has(`${post.clubId}->${authorId}`)) {
+        throw new Error('Only members can comment in this fan club');
+      }
+      const trimmed = content.trim();
+      if (!trimmed) throw new Error('Comment is empty');
+      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      if (!author) throw new Error(`Unknown author: ${authorId}`);
+      fanClubCommentCounter += 1;
+      const comment: FanClubPostComment = {
+        id: `fccomment_local_${fanClubCommentCounter}`,
+        postId,
+        clubId: post.clubId,
+        authorId: author.id,
+        author: { ...author },
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      fanClubPostComments = [...fanClubPostComments, comment];
+      post.stats.comments += 1;
+      return cloneFanClubPostComment(comment, users);
+    },
+
+    async deleteFanClubPostComment(commentId: string, authorId: string): Promise<void> {
+      const comment = fanClubPostComments.find((c) => c.id === commentId);
+      if (!comment) throw new Error(`Fan club comment not found: ${commentId}`);
+      if (comment.authorId !== authorId) {
+        throw new Error('Only the comment author can delete it');
+      }
+      fanClubPostComments = fanClubPostComments.filter((c) => c.id !== commentId);
+      const post = fanClubPosts.find((p) => p.id === comment.postId);
+      if (post) post.stats.comments = Math.max(0, post.stats.comments - 1);
     },
   };
 

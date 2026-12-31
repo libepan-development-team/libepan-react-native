@@ -384,5 +384,11 @@ export const id: TranslationDict = {
   'fanClub.categoryLifestyle': 'Gaya hidup',
   'fanClub.categoryGame': 'Game',
   'fanClub.categoryOther': 'Lainnya',
+  'fanClub.ownerOnlyPosting': 'Hanya pemilik yang bisa posting. Ikut lewat komentar',
+  'fanClub.comments': 'Komentar',
+  'fanClub.commentPlaceholder': 'Tambahkan komentar…',
+  'fanClub.noComments': 'Belum ada komentar',
+  'fanClub.deleteComment': 'Hapus komentar',
+  'fanClub.sendComment': 'Kirim komentar',
   'explore.fanClubs': 'Fan club',
 };

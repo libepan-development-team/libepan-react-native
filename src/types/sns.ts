@@ -307,3 +307,17 @@ export interface CreateFanClubPostInput {
   videoId?: string;
   articleId?: string;
 }
+
+/**
+ * A comment on a members-only fan club post. Only the club owner can create
+ * posts; every member (owner included) can comment on them.
+ */
+export interface FanClubPostComment {
+  id: string;
+  postId: string;
+  clubId: string;
+  authorId: string;
+  author: UserProfile;
+  content: string;
+  createdAt: string;
+}

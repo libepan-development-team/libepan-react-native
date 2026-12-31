@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import { formatCount, formatRelativeTime } from '@/utils/format';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
+import { FanClubCommentsSheet } from './FanClubCommentsSheet';
 import { VideoThumbnail } from './VideoCard';
 
 const KIND_ICONS: Record<FanClubPost['kind'], AppIconName> = {
@@ -27,6 +29,7 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
   const { locale, t } = useTranslation();
   const { toggleFanClubPostLike } = useFeed();
   const liked = post.viewerState.liked;
+  const [commentsVisible, setCommentsVisible] = useState(false);
 
   return (
     <View style={[styles.card, { borderBottomColor: theme.border }]}>
@@ -114,13 +117,26 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
             {formatCount(post.stats.likes, locale)}
           </Text>
         </Pressable>
-        <View style={styles.action}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('fanClub.comments')}
+          hitSlop={8}
+          onPress={() => setCommentsVisible(true)}
+          style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
           <AppIcon name="reply" size={19} color={theme.textSecondary} />
           <Text style={[styles.actionText, { color: theme.textSecondary }]}>
             {formatCount(post.stats.comments, locale)}
           </Text>
-        </View>
+        </Pressable>
       </View>
+
+      {commentsVisible && (
+        <FanClubCommentsSheet
+          post={post}
+          visible={commentsVisible}
+          onClose={() => setCommentsVisible(false)}
+        />
+      )}
     </View>
   );
 }

@@ -6,6 +6,7 @@ import type {
   CreatePostInput,
   FanClub,
   FanClubPost,
+  FanClubPostComment,
   FeedMode,
   NotificationItem,
   Post,
@@ -69,6 +70,17 @@ export interface FeedContextValue {
     input: CreateFanClubPostInput
   ) => Promise<FanClubPost | null>;
   toggleFanClubPostLike: (clubId: string, postId: string) => Promise<void>;
+  getFanClubPostComments: (postId: string) => Promise<FanClubPostComment[]>;
+  createFanClubPostComment: (
+    clubId: string,
+    postId: string,
+    content: string
+  ) => Promise<FanClubPostComment | null>;
+  deleteFanClubPostComment: (
+    clubId: string,
+    postId: string,
+    commentId: string
+  ) => Promise<boolean>;
   getFanClubById: (clubId: string) => FanClub | null;
   searchFanClubs: (query: string) => FanClub[];
   pendingFollowIds: ReadonlySet<string>;

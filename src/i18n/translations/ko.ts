@@ -384,5 +384,11 @@ export const ko: TranslationDict = {
   'fanClub.categoryLifestyle': '라이프스타일',
   'fanClub.categoryGame': '게임',
   'fanClub.categoryOther': '기타',
+  'fanClub.ownerOnlyPosting': '게시물은 오너만 올릴 수 있어요. 댓글로 참여하세요',
+  'fanClub.comments': '댓글',
+  'fanClub.commentPlaceholder': '댓글 추가…',
+  'fanClub.noComments': '아직 댓글이 없어요',
+  'fanClub.deleteComment': '댓글 삭제',
+  'fanClub.sendComment': '댓글 보내기',
   'explore.fanClubs': '팬클럽',
 };

@@ -384,5 +384,11 @@ export const zh_Hans: TranslationDict = {
   'fanClub.categoryLifestyle': '生活',
   'fanClub.categoryGame': '游戏',
   'fanClub.categoryOther': '其他',
+  'fanClub.ownerOnlyPosting': '只有俱乐部主可以发帖，来评论区参与吧',
+  'fanClub.comments': '评论',
+  'fanClub.commentPlaceholder': '添加评论…',
+  'fanClub.noComments': '暂无评论',
+  'fanClub.deleteComment': '删除评论',
+  'fanClub.sendComment': '发送评论',
   'explore.fanClubs': '粉丝俱乐部',
 };

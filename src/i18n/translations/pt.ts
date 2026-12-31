@@ -384,5 +384,11 @@ export const pt: TranslationDict = {
   'fanClub.categoryLifestyle': 'Estilo de vida',
   'fanClub.categoryGame': 'Jogos',
   'fanClub.categoryOther': 'Outro',
+  'fanClub.ownerOnlyPosting': 'Só o dono pode postar. Participe pelos comentários',
+  'fanClub.comments': 'Comentários',
+  'fanClub.commentPlaceholder': 'Adicione um comentário…',
+  'fanClub.noComments': 'Ainda não há comentários',
+  'fanClub.deleteComment': 'Excluir comentário',
+  'fanClub.sendComment': 'Enviar comentário',
   'explore.fanClubs': 'Fã-clubes',
 };

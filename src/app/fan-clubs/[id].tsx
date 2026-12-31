@@ -60,7 +60,7 @@ export default function FanClubDetailScreen() {
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [membershipBusy, setMembershipBusy] = useState(false);
 
-  // Composer state (members only)
+  // Composer state (owner only; members comment instead)
   const [kind, setKind] = useState<FanClubPostKind>('text');
   const [content, setContent] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -129,6 +129,7 @@ export default function FanClubDetailScreen() {
   };
 
   const canPost =
+    club.isOwner &&
     !posting &&
     (kind === 'text'
       ? content.trim().length > 0
@@ -287,6 +288,7 @@ export default function FanClubDetailScreen() {
               </View>
             ) : (
               <>
+                {club.isOwner ? (
                 <View style={[styles.composer, { borderTopColor: theme.border }]}>
                   <View style={styles.composerRow}>
                     {currentUser && (
@@ -470,6 +472,14 @@ export default function FanClubDetailScreen() {
                     </Pressable>
                   </View>
                 </View>
+                ) : (
+                  <View style={[styles.ownerOnlyNotice, { borderTopColor: theme.border }]}>
+                    <AppIcon name="fanClub" size={16} color={theme.textSecondary} />
+                    <Text style={[styles.ownerOnlyText, { color: theme.textSecondary }]}>
+                      {t('fanClub.ownerOnlyPosting')}
+                    </Text>
+                  </View>
+                )}
 
                 <View
                   accessibilityRole="tablist"
@@ -733,6 +743,19 @@ const styles = StyleSheet.create({
   postButtonText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  ownerOnlyNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  ownerOnlyText: {
+    fontSize: 13,
+    textAlign: 'center',
   },
   filterBar: {
     flexDirection: 'row',

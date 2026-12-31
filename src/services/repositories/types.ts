@@ -5,6 +5,7 @@ import type {
   CreatePostInput,
   FanClub,
   FanClubPost,
+  FanClubPostComment,
   EngagementEvent,
   FeedMode,
   NotificationItem,
@@ -98,12 +99,23 @@ export interface FanClubRepository {
   toggleMembership(clubId: string, userId: string): Promise<FanClub>;
   /** Members-only feed; resolves to [] when the viewer is not a member. */
   getFanClubPosts(clubId: string, viewerId: string): Promise<FanClubPost[]>;
+  /** Owner-only: rejects when authorId is not the club owner. */
   createFanClubPost(
     clubId: string,
     authorId: string,
     input: CreateFanClubPostInput
   ): Promise<FanClubPost>;
   toggleFanClubPostLike(postId: string, userId: string): Promise<ToggleResult>;
+  /** Comments on a members-only post; [] when the viewer is not a member. */
+  getFanClubPostComments(postId: string, viewerId: string): Promise<FanClubPostComment[]>;
+  /** Any member (owner included) can comment; non-members are rejected. */
+  createFanClubPostComment(
+    postId: string,
+    authorId: string,
+    content: string
+  ): Promise<FanClubPostComment>;
+  /** Deletes the viewer's own comment; rejects for other authors. */
+  deleteFanClubPostComment(commentId: string, authorId: string): Promise<void>;
 }
 
 export interface DataRepositories {

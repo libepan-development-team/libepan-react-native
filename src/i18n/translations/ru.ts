@@ -384,5 +384,11 @@ export const ru: TranslationDict = {
   'fanClub.categoryLifestyle': 'Образ жизни',
   'fanClub.categoryGame': 'Игры',
   'fanClub.categoryOther': 'Другое',
+  'fanClub.ownerOnlyPosting': 'Публиковать может только владелец. Участвуйте в комментариях',
+  'fanClub.comments': 'Комментарии',
+  'fanClub.commentPlaceholder': 'Добавить комментарий…',
+  'fanClub.noComments': 'Комментариев пока нет',
+  'fanClub.deleteComment': 'Удалить комментарий',
+  'fanClub.sendComment': 'Отправить комментарий',
   'explore.fanClubs': 'Фан-клубы',
 };

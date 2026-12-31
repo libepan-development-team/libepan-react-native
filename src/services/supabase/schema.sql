@@ -209,14 +209,28 @@ create table if not exists public.fan_club_posts (
   created_at timestamptz not null default now()
 );
 
+-- Comments on members-only posts. Only the club owner creates posts;
+-- every member (owner included) can comment.
+create table if not exists public.fan_club_post_comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.fan_club_posts (id) on delete cascade,
+  club_id uuid not null references public.fan_clubs (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null check (char_length(trim(content)) > 0),
+  created_at timestamptz not null default now()
+);
+
 create index if not exists fan_club_posts_club_created_idx
   on public.fan_club_posts (club_id, created_at desc);
+create index if not exists fan_club_post_comments_post_created_idx
+  on public.fan_club_post_comments (post_id, created_at);
 create index if not exists fan_club_members_user_idx
   on public.fan_club_members (user_id);
 
 alter table public.fan_clubs enable row level security;
 alter table public.fan_club_members enable row level security;
 alter table public.fan_club_posts enable row level security;
+alter table public.fan_club_post_comments enable row level security;
 
 -- RLS policy outline (write the actual policies when Supabase Auth lands):
 --   fan_clubs:        SELECT for everyone (discovery/search + preview);
@@ -225,6 +239,12 @@ alter table public.fan_club_posts enable row level security;
 --   fan_club_members: SELECT for everyone (member counts / joined state);
 --                     INSERT/DELETE only for self (user_id = auth.uid()),
 --                     and the owner row cannot be deleted.
---   fan_club_posts:   SELECT/INSERT only when a fan_club_members row exists
---                     for (club_id, auth.uid()) — this is what makes the
---                     content members-only; UPDATE/DELETE only by author.
+--   fan_club_posts:   SELECT only when a fan_club_members row exists for
+--                     (club_id, auth.uid()) — this is what makes the content
+--                     members-only; INSERT only when auth.uid() is the club
+--                     owner (fan_clubs.owner_id) — members cannot post;
+--                     UPDATE/DELETE only by author.
+--   fan_club_post_comments:
+--                     SELECT/INSERT only when a fan_club_members row exists
+--                     for (club_id, auth.uid()) and author_id = auth.uid() on
+--                     INSERT; DELETE only by the comment author.

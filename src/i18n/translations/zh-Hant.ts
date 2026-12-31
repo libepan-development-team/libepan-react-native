@@ -384,5 +384,11 @@ export const zh_Hant: TranslationDict = {
   'fanClub.categoryLifestyle': '生活',
   'fanClub.categoryGame': '遊戲',
   'fanClub.categoryOther': '其他',
+  'fanClub.ownerOnlyPosting': '只有俱樂部主可以發文，來留言區參與吧',
+  'fanClub.comments': '留言',
+  'fanClub.commentPlaceholder': '新增留言…',
+  'fanClub.noComments': '尚無留言',
+  'fanClub.deleteComment': '刪除留言',
+  'fanClub.sendComment': '送出留言',
   'explore.fanClubs': '粉絲俱樂部',
 };
