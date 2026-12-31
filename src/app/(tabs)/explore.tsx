@@ -17,6 +17,7 @@ import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { UserRow } from '@/components/sns/UserRow';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -262,11 +263,7 @@ export default function ExploreScreen() {
               </View>
 
               {matchedPosts.length === 0 ? (
-                <View style={styles.emptyWrap}>
-                  <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                    {t('explore.noResults')}
-                  </Text>
-                </View>
+                <EmptyState message={t('explore.noResults')} style={styles.emptyWrap} />
               ) : (
                 matchedPosts.map((post) => (
                   <PostCard
@@ -371,9 +368,5 @@ const styles = StyleSheet.create({
   },
   emptyWrap: {
     padding: 36,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 14,
   },
 });

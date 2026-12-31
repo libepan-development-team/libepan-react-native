@@ -26,11 +26,12 @@ import { useDrawer } from '@/context/DrawerContext';
 import { useFeed } from '@/context/FeedContext';
 import { SidebarRailBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useTranslation } from '@/i18n';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatCount } from '@/utils/format';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
+import { NAV_DESTINATIONS, unreadBadge, type NavDestinationId } from './navDestinations';
 
 interface MenuItemSpec {
   id: string;
@@ -147,46 +148,25 @@ export function SideDrawer() {
     return null;
   }
 
-  const menuItems: MenuItemSpec[] = [
-    {
-      id: 'profile',
-      label: t('nav.profile'),
-      icon: 'person',
-      onPress: () => navigateAndClose(() => router.push('/profile')),
-    },
-    {
-      id: 'articles',
-      label: t('nav.writeArticle'),
-      icon: 'article',
-      onPress: () => navigateAndClose(() => router.push('/article/new')),
-    },
-    {
-      id: 'bookmarks',
-      label: t('nav.bookmarks'),
-      icon: 'bookmark',
-      onPress: () =>
-        navigateAndClose(() => router.push({ pathname: '/profile', params: { tab: 'bookmarks' } })),
-    },
-    {
-      id: 'explore',
-      label: t('nav.searchTrends'),
-      icon: 'search',
-      onPress: () => navigateAndClose(() => router.push('/explore')),
-    },
-    {
-      id: 'settings',
-      label: t('nav.settings'),
-      icon: 'settings',
-      onPress: () => navigateAndClose(() => router.push('/settings')),
-    },
-    {
-      id: 'notifications',
-      label: t('nav.notifications'),
-      icon: 'notifications',
-      badge: unreadNotificationsCount > 0 ? String(unreadNotificationsCount) : undefined,
-      onPress: () => navigateAndClose(() => router.push('/notifications')),
-    },
+  const menuOrder: { id: NavDestinationId; labelKey?: TranslationKey }[] = [
+    { id: 'profile' },
+    { id: 'article' },
+    { id: 'bookmarks' },
+    { id: 'explore', labelKey: 'nav.searchTrends' },
+    { id: 'settings' },
+    { id: 'notifications' },
   ];
+  const menuItems: MenuItemSpec[] = menuOrder.map(({ id, labelKey }) => {
+    const dest = NAV_DESTINATIONS[id];
+    return {
+      // The drawer historically used 'articles' as this row's key.
+      id: id === 'article' ? 'articles' : dest.id,
+      label: t(labelKey ?? dest.labelKey),
+      icon: dest.icon,
+      badge: id === 'notifications' ? unreadBadge(unreadNotificationsCount) : undefined,
+      onPress: () => navigateAndClose(dest.navigate),
+    };
+  });
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">

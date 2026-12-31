@@ -1,0 +1,80 @@
+import type { HashtagStat } from '@/utils/hashtag';
+import type {
+  Article,
+  CreatePostInput,
+  FeedMode,
+  NotificationItem,
+  Post,
+  RankedPost,
+  SaveArticleInput,
+  TrendTopic,
+  UpdateProfileInput,
+  UserProfile,
+  VideoPost,
+} from '@/types/sns';
+
+/**
+ * Public shape of the feed context. This is the contract consumed via
+ * `useFeed()`; internal refactors must not change it.
+ */
+export interface FeedContextValue {
+  dataSourceMode: 'mock' | 'supabase';
+  isLoading: boolean;
+  isRefreshing: boolean;
+  currentUser: UserProfile | null;
+  suggestedUsers: UserProfile[];
+  trends: TrendTopic[];
+  notifications: NotificationItem[];
+  unreadNotificationsCount: number;
+  allPosts: Post[];
+  publishedArticles: Article[];
+  myArticles: Article[];
+  videos: VideoPost[];
+  feedMode: FeedMode;
+  setFeedMode: (mode: FeedMode) => void;
+  rankedFeed: RankedPost[];
+  forYouFeed: RankedPost[];
+  followingFeed: RankedPost[];
+  followingIds: ReadonlySet<string>;
+  interestWeights: Readonly<Record<string, number>>;
+  authorAffinity: Readonly<Record<string, number>>;
+  refresh: () => Promise<void>;
+  createPost: (input: CreatePostInput) => Promise<Post | null>;
+  editPost: (postId: string, content: string) => Promise<Post | null>;
+  deletePost: (postId: string) => Promise<void>;
+  togglePinPost: (postId: string) => Promise<void>;
+  saveArticle: (input: SaveArticleInput) => Promise<Article | null>;
+  deleteArticle: (articleId: string) => Promise<void>;
+  toggleLike: (postId: string) => Promise<void>;
+  toggleRepost: (postId: string) => Promise<void>;
+  toggleBookmark: (postId: string) => Promise<void>;
+  toggleArticleLike: (articleId: string) => Promise<void>;
+  toggleArticleRepost: (articleId: string) => Promise<void>;
+  toggleArticleBookmark: (articleId: string) => Promise<void>;
+  toggleVideoLike: (videoId: string) => Promise<void>;
+  toggleVideoSave: (videoId: string) => Promise<void>;
+  getVideoById: (videoId: string) => VideoPost | null;
+  pendingFollowIds: ReadonlySet<string>;
+  loadProfile: (userId: string) => Promise<{ profile: UserProfile; posts: Post[] } | null>;
+  loadConnections: (
+    userId: string
+  ) => Promise<{ profile: UserProfile; following: UserProfile[]; followers: UserProfile[] } | null>;
+  updateProfile: (input: UpdateProfileInput) => Promise<UserProfile | null>;
+  toggleFollow: (targetUserId: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  getRepliesForPost: (postId: string) => Post[];
+  getPostById: (postId: string) => Post | null;
+  getArticleById: (articleId: string) => Article | null;
+  exploreQuery: string;
+  setExploreQuery: (query: string) => void;
+  searchPosts: (query: string) => Post[];
+  searchArticles: (query: string) => Article[];
+  /** Hashtag usage aggregated from real posts/articles, ranked by momentum. */
+  hashtagStats: HashtagStat[];
+  /** Posts and published articles carrying the given hashtag (name or `#name`). */
+  getHashtagFeed: (tag: string) => { posts: Post[]; articles: Article[] };
+  /** Resolve an @handle to a known user, for mention links/completion. */
+  findUserByHandle: (handle: string) => UserProfile | null;
+  /** Current user + suggested users + authors seen in the feed. */
+  knownUsers: UserProfile[];
+}

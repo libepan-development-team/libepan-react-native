@@ -11,6 +11,7 @@ import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { RichPostText } from '@/components/sns/RichPostText';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -242,11 +243,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
-              <View style={styles.emptyWrap}>
-                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  {t('profile.noArticlesYet')}
-                </Text>
-              </View>
+              <EmptyState message={t('profile.noArticlesYet')} style={styles.emptyWrap} />
             }
           />
         ) : (
@@ -266,11 +263,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
-              <View style={styles.emptyWrap}>
-                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  {t('profile.noPostsInTab')}
-                </Text>
-              </View>
+              <EmptyState message={t('profile.noPostsInTab')} style={styles.emptyWrap} />
             }
           />
         )}
@@ -446,10 +439,5 @@ const styles = StyleSheet.create({
   },
   emptyWrap: {
     padding: 36,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 14,
-    textAlign: 'center',
   },
 });

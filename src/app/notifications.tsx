@@ -8,6 +8,7 @@ import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { openProfile } from '@/components/sns/ProfileLink';
+import { EmptyState } from '@/components/sns/EmptyState';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
@@ -163,11 +164,7 @@ export default function NotificationsScreen() {
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                {t('notifications.empty')}
-              </Text>
-            </View>
+            <EmptyState message={t('notifications.empty')} />
           }
         />
       </SafeAreaView>
@@ -264,12 +261,5 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     marginTop: 10,
-  },
-  emptyWrap: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 14,
   },
 });

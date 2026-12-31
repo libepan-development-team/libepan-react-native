@@ -134,7 +134,7 @@ export function extractHashtags(content: string): string[] {
 }
 
 /** Normalized hashtag keys in content, de-duplicated. */
-export function extractHashtagKeys(content: string): string[] {
+function extractHashtagKeys(content: string): string[] {
   const keys = new Set<string>();
   for (const token of tokenizeRichText(content)) {
     if (token.type === 'hashtag') keys.add(token.key);
@@ -164,7 +164,7 @@ export function parseHashtagQuery(query: string): { name: string; key: string } 
 }
 
 /** Normalized hashtag keys a post carries (stored list + content, so stale data still matches). */
-export function postHashtagKeys(post: Post): string[] {
+function postHashtagKeys(post: Post): string[] {
   const keys = new Set<string>();
   for (const tag of post.hashtags) keys.add(normalizeHashtagKey(tag));
   for (const key of extractHashtagKeys(post.content)) keys.add(key);

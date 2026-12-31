@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
-  View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -18,7 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { VideoCategory } from '@/types/sns';
 
-import { AppIcon } from './AppIcon';
+import { EmptyState } from './EmptyState';
 import { VideoCard } from './VideoCard';
 
 type CategoryFilter = 'すべて' | VideoCategory;
@@ -123,12 +122,7 @@ export function VideoFeed({ headerHeight, isRefreshing, onRefresh, onScroll }: V
       }
       ListHeaderComponent={chips}
       ListEmptyComponent={
-        <View style={styles.emptyWrap}>
-          <AppIcon name="video" size={32} color={theme.textSecondary} />
-          <Text style={[styles.emptyTitle, { color: theme.text }]}>
-            {t('video.categoryEmpty')}
-          </Text>
-        </View>
+        <EmptyState icon="video" title={t('video.categoryEmpty')} style={styles.emptyWrap} />
       }
     />
   );
@@ -158,12 +152,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   emptyWrap: {
-    padding: 40,
-    alignItems: 'center',
     gap: 10,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
   },
 });

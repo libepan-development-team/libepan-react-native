@@ -7,6 +7,7 @@ import { useTranslation } from '@/i18n';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
+import { NAV_DESTINATIONS, unreadBadge, type NavDestinationId } from './navDestinations';
 
 interface NavItem {
   id: string;
@@ -30,67 +31,27 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
   const pathname = usePathname();
   const { currentUser, unreadNotificationsCount } = useFeed();
 
-  const items: NavItem[] = [
-    {
-      id: 'home',
-      label: t('nav.home'),
-      icon: 'home',
-      activeIcon: 'homeFilled',
-      isActive: (p) => p === '/',
-      onPress: () => router.push('/'),
-    },
-    {
-      id: 'explore',
-      label: t('nav.search'),
-      icon: 'search',
-      isActive: (p) => p.startsWith('/explore') || p.startsWith('/hashtag'),
-      onPress: () => router.push('/explore'),
-    },
-    {
-      id: 'notifications',
-      label: t('nav.notifications'),
-      icon: 'notifications',
-      activeIcon: 'notificationsFilled',
-      badge:
-        unreadNotificationsCount > 0
-          ? unreadNotificationsCount > 9
-            ? '9+'
-            : String(unreadNotificationsCount)
-          : undefined,
-      isActive: (p) => p.startsWith('/notifications'),
-      onPress: () => router.push('/notifications'),
-    },
-    {
-      id: 'bookmarks',
-      label: t('nav.bookmarks'),
-      icon: 'bookmark',
-      activeIcon: 'bookmarkFilled',
-      isActive: () => false,
-      onPress: () => router.push({ pathname: '/profile', params: { tab: 'bookmarks' } }),
-    },
-    {
-      id: 'article',
-      label: t('nav.writeArticle'),
-      icon: 'article',
-      isActive: (p) => p.startsWith('/article/new'),
-      onPress: () => router.push('/article/new'),
-    },
-    {
-      id: 'profile',
-      label: t('nav.profile'),
-      icon: 'person',
-      activeIcon: 'personFilled',
-      isActive: (p) => p === '/profile' || p.startsWith('/profile/'),
-      onPress: () => router.push('/profile'),
-    },
-    {
-      id: 'settings',
-      label: t('nav.settings'),
-      icon: 'settings',
-      isActive: (p) => p.startsWith('/settings'),
-      onPress: () => router.push('/settings'),
-    },
+  const order: NavDestinationId[] = [
+    'home',
+    'explore',
+    'notifications',
+    'bookmarks',
+    'article',
+    'profile',
+    'settings',
   ];
+  const items: NavItem[] = order.map((id) => {
+    const dest = NAV_DESTINATIONS[id];
+    return {
+      id: dest.id,
+      label: t(dest.labelKey),
+      icon: dest.icon,
+      activeIcon: dest.activeIcon,
+      badge: id === 'notifications' ? unreadBadge(unreadNotificationsCount, true) : undefined,
+      isActive: dest.isActive,
+      onPress: dest.navigate,
+    };
+  });
 
   return (
     <View

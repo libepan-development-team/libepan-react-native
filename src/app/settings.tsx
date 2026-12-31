@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EmptyState } from '@/components/sns/EmptyState';
 import {
   SETTINGS_SECTIONS,
   SettingsHeader,
@@ -97,14 +98,11 @@ export default function SettingsScreen() {
             />
           ))}
           {results.length === 0 && (
-            <View style={styles.empty}>
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                {t('settings.noResults', { query: query.trim() })}
-              </Text>
-              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                {t('settings.noResultsHint')}
-              </Text>
-            </View>
+            <EmptyState
+              title={t('settings.noResults', { query: query.trim() })}
+              message={t('settings.noResultsHint')}
+              style={styles.empty}
+            />
           )}
         </ScrollView>
       </SafeAreaView>
@@ -130,11 +128,8 @@ const styles = StyleSheet.create({
   },
   body: { paddingTop: 8, paddingBottom: 48 },
   empty: {
-    alignItems: 'center',
     gap: 6,
     paddingHorizontal: 32,
     paddingTop: 64,
   },
-  emptyTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  emptyBody: { fontSize: 14, textAlign: 'center' },
 });

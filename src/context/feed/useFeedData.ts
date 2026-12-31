@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { DataRepositories } from '@/services/repositories';
+import type { Article, NotificationItem, Post, UserProfile, VideoPost } from '@/types/sns';
+import type { EngagementSignal } from './useEngagementSignal';
+
+interface UseFeedDataParams {
+  repos: DataRepositories;
+  seedInterestWeights: EngagementSignal['seedInterestWeights'];
+}
+
+/**
+ * Owns the loaded feed data (profile, posts, articles, videos,
+ * notifications) plus the initial load / refresh / post-mutation resync.
+ *
+ * Follow requests are tracked here because a snapshot fetched while a
+ * follow is in flight may carry stale profile counts; such snapshots must
+ * not overwrite currentUser/suggestedUsers (see profileRevision below).
+ */
+export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
+  const [myArticles, setMyArticles] = useState<Article[]>([]);
+  const [videos, setVideos] = useState<VideoPost[]>([]);
+  const [suggestedUsers, setSuggestedUsers] = useState<UserProfile[]>([]);
+  const followRequestsRef = useRef(new Set<string>());
+  // A refresh that overlaps a follow request may contain older profile counts.
+  const followRevisionRef = useRef(0);
+  const [pendingFollowIds, setPendingFollowIds] = useState<ReadonlySet<string>>(new Set());
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [rankSnapshotMs, setRankSnapshotMs] = useState(() => Date.now());
+
+  const fetchSnapshot = useCallback(async () => {
+    const profileRevision = followRequestsRef.current.size ? null : followRevisionRef.current;
+    const me = await repos.profiles.getCurrentUser();
+    const [candidates, pubArticles, mineArticles, users, notifList, videoList] =
+      await Promise.all([
+        repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
+        repos.articles.getPublishedArticles(),
+        repos.articles.getArticlesByAuthor(me.id, true),
+        repos.profiles.getSuggestedUsers(me.id),
+        repos.notifications.getNotifications(me.id),
+        repos.videos.getVideos(me.id),
+      ]);
+    return { me, candidates, pubArticles, mineArticles, users, notifList, videoList, profileRevision };
+  }, [repos]);
+
+  const applySnapshot = useCallback(
+    (snapshot: Awaited<ReturnType<typeof fetchSnapshot>>) => {
+      if (snapshot.profileRevision === followRevisionRef.current) {
+        setCurrentUser(snapshot.me);
+        setSuggestedUsers(snapshot.users);
+      }
+      setAllPosts(snapshot.candidates);
+      setPublishedArticles(snapshot.pubArticles);
+      setMyArticles(snapshot.mineArticles);
+      setNotifications(snapshot.notifList);
+      setVideos(snapshot.videoList);
+      setRankSnapshotMs(Date.now());
+
+      seedInterestWeights(snapshot.me.interests);
+    },
+    [seedInterestWeights]
+  );
+
+  const loadData = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setIsRefreshing(true);
+      }
+      try {
+        const snapshot = await fetchSnapshot();
+        applySnapshot(snapshot);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [applySnapshot, fetchSnapshot]
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetchSnapshot()
+      .then((snapshot) => {
+        if (active) applySnapshot(snapshot);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applySnapshot, fetchSnapshot]);
+
+  const refresh = useCallback(() => loadData(true), [loadData]);
+
+  /** Re-fetch feed data after a mutation. Videos are not part of the resync. */
+  const syncAfterMutation = useCallback(async () => {
+    if (!currentUser) return;
+    const profileRevision = followRequestsRef.current.size ? null : followRevisionRef.current;
+    const [candidates, pubArticles, mineArticles, users, me, notifList] = await Promise.all([
+      repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: currentUser.id }),
+      repos.articles.getPublishedArticles(),
+      repos.articles.getArticlesByAuthor(currentUser.id, true),
+      repos.profiles.getSuggestedUsers(currentUser.id),
+      repos.profiles.getCurrentUser(),
+      repos.notifications.getNotifications(currentUser.id),
+    ]);
+    setAllPosts(candidates);
+    setNotifications(notifList);
+    setPublishedArticles(pubArticles);
+    setMyArticles(mineArticles);
+    if (profileRevision === followRevisionRef.current) {
+      setSuggestedUsers(users);
+      setCurrentUser(me);
+    }
+  }, [currentUser, repos]);
+
+  /** Re-anchor ranking recency to now (after creating content / following). */
+  const bumpRankSnapshot = useCallback(() => {
+    setRankSnapshotMs(Date.now());
+  }, []);
+
+  return {
+    isLoading,
+    isRefreshing,
+    currentUser,
+    setCurrentUser,
+    allPosts,
+    setAllPosts,
+    publishedArticles,
+    setPublishedArticles,
+    myArticles,
+    setMyArticles,
+    videos,
+    setVideos,
+    suggestedUsers,
+    setSuggestedUsers,
+    notifications,
+    setNotifications,
+    pendingFollowIds,
+    setPendingFollowIds,
+    followRequestsRef,
+    followRevisionRef,
+    rankSnapshotMs,
+    bumpRankSnapshot,
+    refresh,
+    syncAfterMutation,
+  };
+}
+
+export type FeedData = ReturnType<typeof useFeedData>;

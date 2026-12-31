@@ -136,7 +136,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
 ];
 
-export function goBackFromSettings(fallback: '/' | '/settings' = '/') {
+function goBackFromSettings(fallback: '/' | '/settings' = '/') {
   if (router.canGoBack()) {
     router.back();
   } else {

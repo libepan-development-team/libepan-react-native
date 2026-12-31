@@ -1,18 +1,16 @@
-import { MenuView } from '@expo/ui/community/menu';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
-import { formatCount, formatRelativeTime } from '@/utils/format';
 
-import { AnchoredMenuButton } from './AnchoredMenu';
 import { AppIcon } from './AppIcon';
 import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
-import { PostMoreMenu } from './PostMoreMenu';
+import { PostCardActions } from './post-card/PostCardActions';
+import { PostCardHeader } from './post-card/PostCardHeader';
+import { PostCardMedia } from './post-card/PostCardMedia';
 import { ProfileLink } from './ProfileLink';
 import { QuoteCard } from './QuoteCard';
 import { RichPostText } from './RichPostText';
@@ -40,7 +38,7 @@ export function PostCard({
   onPress,
 }: PostCardProps) {
   const theme = useTheme();
-  const { locale, t } = useTranslation();
+  const { t } = useTranslation();
 
   const handleOpenPost = () => {
     if (onPress) {
@@ -69,36 +67,6 @@ export function PostCard({
   };
 
   const avatar = <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />;
-  const authorName = (
-    <>
-      <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
-        {post.author.displayName}
-      </Text>
-      {post.author.verified && (
-        <AppIcon name="verified" size={15} color={theme.accent} style={styles.verifiedIcon} />
-      )}
-      <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
-        @{post.author.handle}
-      </Text>
-    </>
-  );
-
-  const repostButtonContent = (
-    <>
-      <AppIcon
-        name="repost"
-        size={18}
-        color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
-      />
-      <Text
-        style={[
-          styles.actionCount,
-          { color: post.viewerState.reposted ? theme.repost : theme.textSecondary },
-        ]}>
-        {formatCount(post.stats.reposts, locale)}
-      </Text>
-    </>
-  );
 
   return (
     <View style={[styles.container, { borderBottomColor: theme.border }]}>
@@ -134,34 +102,15 @@ export function PostCard({
         </View>
 
         <View style={styles.contentCol}>
-          <View style={styles.header}>
-            {hideAuthorLink ? <View style={styles.author}>{authorName}</View> : (
-              <ProfileLink userId={post.authorId} name={post.author.displayName} style={styles.author}>
-                {authorName}
-              </ProfileLink>
-            )}
-            <Text style={[styles.dot, { color: theme.textSecondary }]}>·</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('post.openDetail')}
-              onPress={handleOpenPost}>
-              <Text style={[styles.time, { color: theme.textSecondary }]}>
-                {formatRelativeTime(post.createdAt, undefined, locale)}
-              </Text>
-            </Pressable>
-            {post.editedAt && (
-              <Text style={[styles.editedLabel, { color: theme.textSecondary }]}>
-                · {t('common.edited')}
-              </Text>
-            )}
-            <View style={styles.moreMenuWrap}>
-              <PostMoreMenu
-                post={post}
-                onReply={handleReply}
-                onRepost={() => onRepost(post.id)}
-                onBookmark={() => onBookmark(post.id)}
-                onShare={() => void handleShare()}
-              />
-            </View>
-          </View>
+          <PostCardHeader
+            post={post}
+            hideAuthorLink={hideAuthorLink}
+            onOpenPost={handleOpenPost}
+            onReply={handleReply}
+            onRepost={() => onRepost(post.id)}
+            onBookmark={() => onBookmark(post.id)}
+            onShare={() => void handleShare()}
+          />
 
           <RichPostText
             content={post.content}
@@ -172,161 +121,20 @@ export function PostCard({
           {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
           {post.media.length > 0 && (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('post.openDetail')}
-              onPress={handleOpenPost} style={styles.mediaList}>
-              {post.media.map((media) => (
-                <View
-                  key={media.id}
-                  style={[
-                    styles.mediaCard,
-                    {
-                      aspectRatio: media.aspectRatio,
-                      borderColor: theme.border,
-                      backgroundColor: media.accentColors[0],
-                    },
-                  ]}>
-                  {media.url ? (
-                    <Image
-                      source={{ uri: media.url }}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                      accessibilityLabel={media.altText}
-                    />
-                  ) : (
-                    <View
-                      style={[
-                        styles.mediaPlaceholder,
-                        {
-                          backgroundColor: media.accentColors[0],
-                        },
-                      ]}>
-                      <View
-                        style={[
-                          styles.mediaGlow,
-                          { backgroundColor: media.accentColors[1] },
-                        ]}
-                      />
-                      <View style={styles.mediaOverlayContent}>
-                        <View style={styles.mediaBadge}>
-                          <AppIcon name="layers" size={14} color="#FFFFFF" />
-                          <Text style={styles.mediaBadgeText}>PREVIEW</Text>
-                        </View>
-                        <Text style={styles.mediaCaption}>{media.caption}</Text>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              ))}
-            </Pressable>
+            <PostCardMedia media={post.media} onPress={handleOpenPost} />
           )}
 
           {post.quote && <QuoteCard post={post.quote} />}
 
-          <View style={styles.actionsRow}>
-            <Pressable
-              onPress={handleReply}
-              hitSlop={8}
-              accessibilityLabel={t('post.reply')}
-              style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
-              <AppIcon name="reply" size={17} color={theme.textSecondary} />
-              <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
-                {formatCount(post.stats.replies, locale)}
-              </Text>
-            </Pressable>
-
-            {Platform.OS === 'web' ? (
-              <AnchoredMenuButton
-                accessibilityLabel={t('post.repostMenu')}
-                align="left"
-                placement="above"
-                items={[
-                  {
-                    id: 'repost',
-                    title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
-                    icon: 'repost',
-                    onPress: () => onRepost(post.id),
-                  },
-                  {
-                    id: 'quote',
-                    title: t('post.quote'),
-                    icon: 'quote',
-                    onPress: handleQuote,
-                  },
-                ]}>
-                <View style={styles.actionBtn}>{repostButtonContent}</View>
-              </AnchoredMenuButton>
-            ) : (
-              <MenuView
-                actions={[
-                  {
-                    id: 'repost',
-                    title: post.viewerState.reposted ? t('post.undoRepost') : t('post.repost'),
-                    image: Platform.OS === 'ios' ? 'arrow.2.squarepath' : undefined,
-                  },
-                  {
-                    id: 'quote',
-                    title: t('post.quote'),
-                    image: Platform.OS === 'ios' ? 'quote.bubble' : undefined,
-                  },
-                ]}
-                onPressAction={({ nativeEvent }) => {
-                  if (nativeEvent.event === 'repost') onRepost(post.id);
-                  if (nativeEvent.event === 'quote') handleQuote();
-                }}>
-                <View style={styles.actionBtn} accessibilityLabel={t('post.repostMenu')}>
-                  {repostButtonContent}
-                </View>
-              </MenuView>
-            )}
-
-            <Pressable
-              onPress={() => onLike(post.id)}
-              hitSlop={8}
-              accessibilityLabel={t('post.like')}
-              style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}>
-              <AppIcon
-                name={post.viewerState.liked ? 'likeFilled' : 'like'}
-                size={17}
-                color={post.viewerState.liked ? theme.like : theme.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.actionCount,
-                  { color: post.viewerState.liked ? theme.like : theme.textSecondary },
-                ]}>
-                {formatCount(post.stats.likes, locale)}
-              </Text>
-            </Pressable>
-
-            <View style={styles.viewsGroup}>
-              <AppIcon name="views" size={15} color={theme.textSecondary} />
-              <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
-                {formatCount(post.stats.views, locale)}
-              </Text>
-            </View>
-
-            <View style={styles.trailingActions}>
-              <Pressable
-                onPress={() => onBookmark(post.id)}
-                hitSlop={8}
-                accessibilityLabel={t('post.bookmark')}
-                style={({ pressed }) => pressed && styles.actionPressed}>
-                <AppIcon
-                  name={post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark'}
-                  size={17}
-                  color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
-                />
-              </Pressable>
-
-              <Pressable
-                onPress={handleShare}
-                hitSlop={8}
-                accessibilityLabel={t('common.share')}
-                style={({ pressed }) => pressed && styles.actionPressed}>
-                <AppIcon name="share" size={16} color={theme.textSecondary} />
-              </Pressable>
-            </View>
-          </View>
+          <PostCardActions
+            post={post}
+            onReply={handleReply}
+            onQuote={handleQuote}
+            onRepost={() => onRepost(post.id)}
+            onLike={() => onLike(post.id)}
+            onBookmark={() => onBookmark(post.id)}
+            onShare={handleShare}
+          />
         </View>
       </View>
     </View>
@@ -371,124 +179,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 3,
-    flexWrap: 'nowrap',
-  },
-  author: { flexDirection: 'row', flexShrink: 1, minWidth: 0, alignItems: 'center', gap: 4 },
-  displayName: {
-    fontSize: 15,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  verifiedIcon: {
-    marginLeft: 1,
-  },
-  handle: {
-    fontSize: 14,
-    flexShrink: 2,
-  },
-  dot: {
-    fontSize: 14,
-  },
-  time: {
-    fontSize: 14,
-    flexShrink: 0,
-  },
-  moreMenuWrap: {
-    marginLeft: 'auto',
-    paddingLeft: 4,
-  },
-  editedLabel: {
-    fontSize: 13,
-    flexShrink: 0,
-  },
   bodyText: {
     marginTop: 2,
-  },
-  mediaList: {
-    marginTop: 10,
-    gap: 8,
-  },
-  mediaCard: {
-    width: '100%',
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  mediaPlaceholder: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    padding: 16,
-    overflow: 'hidden',
-  },
-  mediaGlow: {
-    position: 'absolute',
-    right: -40,
-    top: -40,
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    opacity: 0.35,
-  },
-  mediaOverlayContent: {
-    gap: 8,
-  },
-  mediaBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  mediaBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
-  mediaCaption: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    paddingRight: 2,
-  },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minWidth: 44,
-    paddingVertical: 2,
-  },
-  viewsGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minWidth: 44,
-  },
-  trailingActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  actionCount: {
-    fontSize: 12,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
-  },
-  actionPressed: {
-    opacity: 0.6,
   },
 });
