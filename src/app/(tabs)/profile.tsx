@@ -11,6 +11,7 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
+import { ProfileSwitcherSheet } from '@/components/sns/ProfileSwitcherSheet';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -47,6 +48,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     toggleBookmark,
   } = useFeed();
 
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const paramTab = typeof params.tab === 'string' && isProfileTab(params.tab) ? params.tab : null;
   const [lastParamTab, setLastParamTab] = useState<string | null>(paramTab);
   const [activeTab, setActiveTab] = useState<ProfileTab>(paramTab ?? 'posts');
@@ -115,6 +117,16 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             />
           </View>
           <View style={styles.profileActions}>
+            <Pressable
+              onPress={() => setSwitcherOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('account.switchProfile')}
+              style={({ pressed }) => [
+                styles.iconActionBtn,
+                { borderColor: theme.borderStrong, opacity: pressed ? Motion.pressedOpacity : 1 },
+              ]}>
+              <AppIcon name="switchProfile" size={IconSize.small} color={theme.text} />
+            </Pressable>
             <Pressable
               onPress={() => router.push('/notifications')}
               accessibilityRole="button"
@@ -247,6 +259,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     <ColumnShell>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         {header}
+        <ProfileSwitcherSheet visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
         {activeTab === 'articles' ? (
           <FlatList<Article>
             data={myArticles}

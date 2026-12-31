@@ -10,6 +10,7 @@ import { LOCALE_INFO, useTranslation, type TranslationKey } from '@/i18n';
 
 export type SettingsSectionId =
   | 'account'
+  | 'accountCenter'
   | 'privacy'
   | 'notifications'
   | 'display'
@@ -46,6 +47,27 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'username',
       'log out',
       'logout',
+    ],
+  },
+  {
+    id: 'accountCenter',
+    labelKey: 'account.center',
+    icon: 'users',
+    keywords: [
+      'アカウントセンター',
+      'Libepan ID',
+      'プロフィールを切り替える',
+      'プロフィールを作成',
+      'プロフィールを削除',
+      'メールアドレス',
+      'パスワード',
+      'account center',
+      'libepan id',
+      'switch profile',
+      'create profile',
+      'delete profile',
+      'email',
+      'password',
     ],
   },
   {

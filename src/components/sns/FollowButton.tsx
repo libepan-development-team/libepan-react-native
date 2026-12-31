@@ -9,10 +9,12 @@ import { useTranslation } from '@/i18n';
 export function FollowButton({ userId }: { userId: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { currentUser, followingIds, pendingFollowIds, suggestedUsers, toggleFollow } = useFeed();
+  const { currentUser, ownProfiles, followingIds, pendingFollowIds, suggestedUsers, toggleFollow } =
+    useFeed();
   const [failed, setFailed] = useState(false);
 
-  if (!currentUser || currentUser.id === userId) return null;
+  // Never follow yourself — including your other profiles.
+  if (!currentUser || ownProfiles.some((profile) => profile.id === userId)) return null;
 
   const following = followingIds.has(userId);
   const requested =

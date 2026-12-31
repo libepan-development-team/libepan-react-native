@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -43,6 +43,7 @@ import { formatCount } from '@/utils/format';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
 import { NAV_DESTINATIONS, unreadBadge, type NavDestinationId } from './navDestinations';
+import { ProfileSwitcherSheet } from './ProfileSwitcherSheet';
 
 interface MenuItemSpec {
   id: string;
@@ -68,6 +69,7 @@ export function SideDrawer() {
   const { width: windowWidth } = useWindowDimensions();
   const { isOpen, openDrawer, closeDrawer } = useDrawer();
   const { currentUser, myArticles, unreadNotificationsCount, dataSourceMode } = useFeed();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const pathname = usePathname();
 
   const drawerWidth = Math.min(310, Math.max(256, Math.round(windowWidth * 0.8)));
@@ -239,6 +241,23 @@ export function SideDrawer() {
                 />
               </Pressable>
 
+              <View style={styles.topRowActions}>
+              <Pressable
+                onPress={() => setSwitcherOpen(true)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('account.switchProfile')}
+                style={({ pressed }) => [
+                  styles.closeBtn,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    opacity: pressed ? Motion.pressedOpacity : 1,
+                    transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+                  },
+                ]}>
+                <AppIcon name="switchProfile" size={IconSize.small} color={theme.textSecondary} />
+              </Pressable>
+
               <Pressable
                 onPress={closeDrawer}
                 hitSlop={10}
@@ -253,6 +272,7 @@ export function SideDrawer() {
                 ]}>
                 <AppIcon name="close" size={IconSize.small} color={theme.textSecondary} />
               </Pressable>
+              </View>
             </View>
 
             <Pressable
@@ -380,12 +400,18 @@ export function SideDrawer() {
             </Text>
           </View>
         </Animated.View>
+      <ProfileSwitcherSheet visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
       </GestureDetector>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  topRowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
   edgeSensor: {
     position: 'absolute',
     left: 0,

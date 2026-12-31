@@ -27,8 +27,17 @@ export interface SupabaseClientLike {
 }
 
 /** Row shapes matching `src/services/supabase/schema.sql`. */
+export interface AccountRow {
+  id: string;
+  libepan_id: string;
+  email: string;
+  created_at: string;
+}
+
 export interface ProfileRow {
   id: string;
+  /** Owning account (one person = one account, up to 5 profiles). */
+  account_id?: string | null;
   handle: string;
   display_name: string;
   bio: string;
@@ -92,6 +101,7 @@ export interface NotificationRow {
 export function mapProfileRow(row: ProfileRow, isFollowing = false): UserProfile {
   return {
     id: row.id,
+    accountId: row.account_id ?? undefined,
     handle: row.handle,
     displayName: row.display_name,
     bio: row.bio,
@@ -216,6 +226,12 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
       getFollowing: async () => notConfigured('profiles.getFollowing'),
       getFollowers: async () => notConfigured('profiles.getFollowers'),
       searchUsers: async () => notConfigured('profiles.searchUsers'),
+    },
+    accounts: {
+      getAccount: async () => notConfigured('accounts.getAccount'),
+      switchProfile: async () => notConfigured('accounts.switchProfile'),
+      createProfile: async () => notConfigured('accounts.createProfile'),
+      deleteProfile: async () => notConfigured('accounts.deleteProfile'),
     },
     notifications: {
       getNotifications: async () => notConfigured('notifications.getNotifications'),

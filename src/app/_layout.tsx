@@ -118,6 +118,13 @@ function RootLayoutInner() {
                     }}
                   />
                   <Stack.Screen
+                    name="profile/new"
+                    options={{
+                      presentation: 'modal',
+                      animation: 'slide_from_bottom',
+                    }}
+                  />
+                  <Stack.Screen
                     name="compose"
                     options={{
                       presentation: 'modal',

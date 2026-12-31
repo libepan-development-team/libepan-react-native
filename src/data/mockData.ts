@@ -1,5 +1,6 @@
 import type {
   Article,
+  LibepanAccount,
   ArticleCoverTheme,
   FanClub,
   FanClubPost,
@@ -16,9 +17,60 @@ function minutesAgo(minutes: number): string {
 
 export const CURRENT_USER_ID = 'user_me';
 
+/**
+ * The signed-in person: one Libepan account (one Libepan ID) owning
+ * several profiles. `CURRENT_USER_ID` is the initially active profile;
+ * the extra profiles below live under the same account and can be
+ * switched to from the profile switcher / account center.
+ */
+export const MOCK_ACCOUNT: LibepanAccount = {
+  id: 'account_me',
+  libepanId: 'libepan-7f3k9',
+  email: 'you@example.com',
+  createdAt: '2025-04-12T00:00:00.000Z',
+};
+
+/** Additional profiles owned by MOCK_ACCOUNT (besides CURRENT_USER_ID). */
+export const MOCK_OWN_PROFILES: UserProfile[] = [
+  {
+    id: 'user_me_daily',
+    accountId: MOCK_ACCOUNT.id,
+    handle: 'libepan_life',
+    displayName: 'Libepan 日常',
+    bio: '開発の合間の日常と、散歩で見つけたもの。こちらはゆるく使います。',
+    avatarColor: '#DB2777',
+    bannerColor: '#831843',
+    verified: false,
+    followersCount: 214,
+    followingCount: 2,
+    postsCount: 0,
+    joinedAt: '2025-08-03T00:00:00.000Z',
+    isFollowing: false,
+    interests: ['coffee', 'camera', 'tokyo', 'design'],
+  },
+  {
+    id: 'user_me_photo',
+    accountId: MOCK_ACCOUNT.id,
+    handle: 'libepan_photo',
+    displayName: 'Libepan Photo',
+    bio: '写真だけを置く非公開プロフィール。承認したフォロワーだけが見られます。',
+    avatarColor: '#059669',
+    bannerColor: '#064E3B',
+    verified: false,
+    isPrivate: true,
+    followersCount: 58,
+    followingCount: 1,
+    postsCount: 0,
+    joinedAt: '2025-11-20T00:00:00.000Z',
+    isFollowing: false,
+    interests: ['camera', 'tokyo'],
+  },
+];
+
 export const MOCK_USERS: UserProfile[] = [
   {
     id: CURRENT_USER_ID,
+    accountId: MOCK_ACCOUNT.id,
     handle: 'libepan_dev',
     displayName: 'Libepan Dev',
     bio: 'Expo / React Native で次世代SNSを開発中。UI設計とタイムラインアルゴリズムを研究しています。 #ReactNative #Supabase',
@@ -148,6 +200,13 @@ export const MOCK_FOLLOWS: [string, string][] = [
   ['user_hana', 'user_aoi'],
   ['user_sora', 'user_ren'],
   ['user_sora', 'user_yui'],
+  // Extra profiles under the same account have their own follow graph.
+  ['user_me_daily', 'user_aoi'],
+  ['user_me_daily', 'user_hana'],
+  ['user_aoi', 'user_me_daily'],
+  ['user_ren', 'user_me_daily'],
+  ['user_me_photo', 'user_aoi'],
+  ['user_yui', 'user_me_photo'],
 ];
 
 function requireUser(id: string): UserProfile {
@@ -968,6 +1027,9 @@ export const MOCK_FAN_CLUB_MEMBERS: [string, string][] = [
   ['club_ren', 'user_ken'],
   ['club_sora', 'user_sora'],
   ['club_sora', 'user_yui'],
+  // Membership is per profile: the daily profile joined Aoi's club,
+  // the photo profile has joined none.
+  ['club_aoi', 'user_me_daily'],
 ];
 
 /** Members-only posts. Video/article kinds link existing mock content;

@@ -14,6 +14,8 @@ type UseProfileActionsParams = Pick<
   FeedData,
   | 'currentUser'
   | 'setCurrentUser'
+  | 'ownProfiles'
+  | 'setOwnProfiles'
   | 'suggestedUsers'
   | 'setSuggestedUsers'
   | 'setAllPosts'
@@ -31,6 +33,8 @@ export function useProfileActions({
   repos,
   currentUser,
   setCurrentUser,
+  ownProfiles,
+  setOwnProfiles,
   suggestedUsers,
   setSuggestedUsers,
   setAllPosts,
@@ -70,6 +74,9 @@ export function useProfileActions({
       if (!currentUser) return null;
       const updated = await repos.profiles.updateCurrentUser(input);
       setCurrentUser(updated);
+      setOwnProfiles((profiles) =>
+        profiles.map((profile) => (profile.id === updated.id ? updated : profile))
+      );
       setAllPosts((posts) => applyAuthorSnapshotToPosts(posts, updated));
       setPublishedArticles((articles) => applyAuthorSnapshotToArticles(articles, updated));
       setMyArticles((articles) => applyAuthorSnapshotToArticles(articles, updated));
@@ -81,6 +88,7 @@ export function useProfileActions({
       repos,
       setAllPosts,
       setCurrentUser,
+      setOwnProfiles,
       setMyArticles,
       setNotifications,
       setPublishedArticles,
@@ -89,7 +97,11 @@ export function useProfileActions({
 
   const toggleFollow = useCallback(
     async (targetUserId: string) => {
-      if (!currentUser || targetUserId === currentUser.id || followRequestsRef.current.has(targetUserId)) {
+      if (
+        !currentUser ||
+        ownProfiles.some((profile) => profile.id === targetUserId) ||
+        followRequestsRef.current.has(targetUserId)
+      ) {
         return;
       }
 
@@ -140,6 +152,7 @@ export function useProfileActions({
       applyFollowSignal,
       bumpRankSnapshot,
       currentUser,
+      ownProfiles,
       followRequestsRef,
       followRevisionRef,
       repos,

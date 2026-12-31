@@ -86,7 +86,8 @@ export type AppIconName =
   | 'camera'
   | 'poll'
   | 'fanClub'
-  | 'users';
+  | 'users'
+  | 'switchProfile';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
 const f = (d: string): IconElement => ({ type: 'path', d, filled: true });
@@ -361,6 +362,13 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
   fanClub: [
     c(12, 12, 8.8),
     f('M12 16.6c-2.9-1.9-4.4-3.5-4.4-5.4 0-1.5 1.1-2.6 2.5-2.6.8 0 1.5.4 1.9 1 .4-.6 1.1-1 1.9-1 1.4 0 2.5 1.1 2.5 2.6 0 1.9-1.5 3.5-4.4 5.4Z'),
+  ],
+  // Profile switch: two opposing arrows.
+  switchProfile: [
+    p('M4.6 8.2h12.6'),
+    p('M14.4 4.8 17.8 8.2l-3.4 3.4'),
+    p('M19.4 15.8H6.8'),
+    p('M9.6 12.4l-3.4 3.4 3.4 3.4'),
   ],
   users: [
     c(9.2, 8.6, 3.4),

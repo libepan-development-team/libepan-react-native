@@ -4,10 +4,12 @@ import type {
   CreateFanClubInput,
   CreateFanClubPostInput,
   CreatePostInput,
+  CreateProfileInput,
   FanClub,
   FanClubPost,
   FanClubPostComment,
   FeedMode,
+  LibepanAccount,
   NotificationItem,
   Post,
   RankedPost,
@@ -26,7 +28,18 @@ export interface FeedContextValue {
   dataSourceMode: 'mock' | 'supabase';
   isLoading: boolean;
   isRefreshing: boolean;
+  /** The active profile (the account may own up to 5). */
   currentUser: UserProfile | null;
+  /** The signed-in Libepan account (one person = one Libepan ID). */
+  account: LibepanAccount | null;
+  /** All profiles owned by the account, active one included. */
+  ownProfiles: UserProfile[];
+  /** Switch the active profile; the whole app re-loads as that profile. */
+  switchProfile: (profileId: string) => Promise<UserProfile | null>;
+  /** Create another profile (max 5); does not switch to it. */
+  createProfile: (input: CreateProfileInput) => Promise<UserProfile | null>;
+  /** Delete a profile (not the last one); resolves to the active profile. */
+  deleteProfile: (profileId: string) => Promise<UserProfile | null>;
   suggestedUsers: UserProfile[];
   trends: TrendTopic[];
   notifications: NotificationItem[];

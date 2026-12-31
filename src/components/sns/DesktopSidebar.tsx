@@ -1,4 +1,5 @@
 import { router, usePathname } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -19,6 +20,7 @@ import { useTranslation } from '@/i18n';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
 import { NAV_DESTINATIONS, unreadBadge, type NavDestinationId } from './navDestinations';
+import { ProfileSwitcherSheet } from './ProfileSwitcherSheet';
 
 interface NavItem {
   id: string;
@@ -41,6 +43,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const { currentUser, unreadNotificationsCount } = useFeed();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const order: NavDestinationId[] = [
     'home',
@@ -197,12 +200,36 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
             </Text>
           </View>
         )}
+        {!collapsed && (
+          <Pressable
+            onPress={(event) => {
+              event.stopPropagation();
+              setSwitcherOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('account.switchProfile')}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.switchBtn,
+              pressed && { backgroundColor: theme.backgroundSelected },
+            ]}>
+            <AppIcon name="switchProfile" size={IconSize.medium} color={theme.textSecondary} />
+          </Pressable>
+        )}
       </Pressable>
+      <ProfileSwitcherSheet visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  switchBtn: {
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     height: '100%',
     borderRightWidth: Hairline,

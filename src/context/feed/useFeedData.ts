@@ -5,6 +5,7 @@ import type {
   Article,
   FanClub,
   FanClubPost,
+  LibepanAccount,
   NotificationItem,
   Post,
   UserProfile,
@@ -29,6 +30,10 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  // The signed-in account and its profiles (max 5). `currentUser` is
+  // the active profile; switching re-runs the snapshot as that profile.
+  const [account, setAccount] = useState<LibepanAccount | null>(null);
+  const [ownProfiles, setOwnProfiles] = useState<UserProfile[]>([]);
   const [allPosts, setAllPosts] = useState<Post[]>([]);
   const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
   const [myArticles, setMyArticles] = useState<Article[]>([]);
@@ -48,6 +53,7 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
   const fetchSnapshot = useCallback(async () => {
     const profileRevision = followRequestsRef.current.size ? null : followRevisionRef.current;
     const me = await repos.profiles.getCurrentUser();
+    const accountInfo = await repos.accounts.getAccount();
     const [candidates, pubArticles, mineArticles, users, notifList, videoList, clubList] =
       await Promise.all([
         repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
@@ -66,6 +72,7 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
     );
     return {
       me,
+      accountInfo,
       candidates,
       pubArticles,
       mineArticles,
@@ -84,6 +91,8 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
         setCurrentUser(snapshot.me);
         setSuggestedUsers(snapshot.users);
       }
+      setAccount(snapshot.accountInfo.account);
+      setOwnProfiles(snapshot.accountInfo.profiles);
       setAllPosts(snapshot.candidates);
       setPublishedArticles(snapshot.pubArticles);
       setMyArticles(snapshot.mineArticles);
@@ -162,6 +171,9 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
     isRefreshing,
     currentUser,
     setCurrentUser,
+    account,
+    ownProfiles,
+    setOwnProfiles,
     allPosts,
     setAllPosts,
     publishedArticles,

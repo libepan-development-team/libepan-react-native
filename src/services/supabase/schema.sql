@@ -3,8 +3,21 @@
 
 create extension if not exists "pgcrypto";
 
-create table if not exists public.profiles (
+-- Account model: one person = one account (one Libepan ID), owning up
+-- to 5 profiles. Auth identity maps to the account, NOT to a profile;
+-- everything social (posts, follows, fan clubs, notifications) hangs
+-- off profiles, so switching profiles switches the whole viewpoint.
+create table if not exists public.accounts (
   id uuid primary key references auth.users (id) on delete cascade,
+  -- Public, stable identifier for the person (distinct from handles).
+  libepan_id text not null unique,
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.profiles (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts (id) on delete cascade,
   handle text not null unique,
   display_name text not null,
   bio text not null default '',
@@ -277,3 +290,33 @@ alter table public.fan_club_post_comments enable row level security;
 --                     SELECT/INSERT only when a fan_club_members row exists
 --                     for (club_id, auth.uid()) and author_id = auth.uid() on
 --                     INSERT; DELETE only by the comment author.
+
+-- Profile cap: at most 5 profiles per account. A plain CHECK cannot
+-- count sibling rows, so enforce with a trigger (or in the RPC that
+-- creates profiles) like:
+--   create function public.enforce_profile_cap() returns trigger as $$
+--   begin
+--     if (select count(*) from public.profiles
+--         where account_id = new.account_id) >= 5 then
+--       raise exception 'profile limit reached (max 5 per account)';
+--     end if;
+--     return new;
+--   end $$ language plpgsql;
+--   create trigger profiles_cap before insert on public.profiles
+--     for each row execute function public.enforce_profile_cap();
+-- Deleting the last profile is rejected in the same layer; deleting
+-- the account cascades to all of its profiles and their content.
+create index if not exists profiles_account_idx
+  on public.profiles (account_id);
+
+alter table public.accounts enable row level security;
+
+-- Account/profile RLS outline:
+--   accounts: SELECT/UPDATE only self (id = auth.uid()).
+--   profiles: SELECT for everyone (identity stays discoverable);
+--             INSERT/UPDATE/DELETE only where account_id = auth.uid()
+--             (the cap trigger bounds INSERT; last-profile deletion is
+--             rejected above). Content tables keep referencing
+--             profiles(id); "self" checks compare the active profile
+--             id, which the client sends and the server validates
+--             against profiles.account_id = auth.uid().

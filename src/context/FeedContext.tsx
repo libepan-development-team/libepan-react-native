@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode }
 import { getRepositories } from '@/services/repositories';
 import { useAppSettings } from './AppSettingsContext';
 import type { FeedContextValue } from './feed/types';
+import { useAccountActions } from './feed/useAccountActions';
 import { useArticleActions } from './feed/useArticleActions';
 import { useEngagementSignal } from './feed/useEngagementSignal';
 import { useFeedData } from './feed/useFeedData';
@@ -112,6 +113,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     repos,
     currentUser,
     setCurrentUser: data.setCurrentUser,
+    ownProfiles: data.ownProfiles,
+    setOwnProfiles: data.setOwnProfiles,
     suggestedUsers,
     setSuggestedUsers: data.setSuggestedUsers,
     setAllPosts: data.setAllPosts,
@@ -167,7 +170,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   // The private-account toggle persists in app settings; re-apply it to the
   // (mock) profile once after load so a reload keeps the account locked.
-  const { isPrivateAccount } = useAppSettings();
+  const { isPrivateAccount, setIsPrivateAccount } = useAppSettings();
   const privateSyncDoneRef = useRef(false);
   useEffect(() => {
     if (!currentUser || privateSyncDoneRef.current) return;
@@ -184,12 +187,25 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     }
   }, [currentUser, isPrivateAccount, updateProfile]);
 
+  const { switchProfile, createProfile, deleteProfile } = useAccountActions({
+    repos,
+    setCurrentUser: data.setCurrentUser,
+    setOwnProfiles: data.setOwnProfiles,
+    refresh,
+    syncPrivateSetting: setIsPrivateAccount,
+  });
+
   const value = useMemo<FeedContextValue>(
     () => ({
       dataSourceMode: repos.mode,
       isLoading,
       isRefreshing,
       currentUser,
+      account: data.account,
+      ownProfiles: data.ownProfiles,
+      switchProfile,
+      createProfile,
+      deleteProfile,
       suggestedUsers,
       trends,
       notifications,
@@ -257,6 +273,11 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       isLoading,
       isRefreshing,
       currentUser,
+      data.account,
+      data.ownProfiles,
+      switchProfile,
+      createProfile,
+      deleteProfile,
       suggestedUsers,
       trends,
       notifications,

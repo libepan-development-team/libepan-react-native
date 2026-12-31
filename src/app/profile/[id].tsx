@@ -70,8 +70,10 @@ function PublicProfile({ userId }: { userId: string }) {
   const theme = useTheme();
   const { locale, t } = useTranslation();
   const {
-    allPosts, suggestedUsers, publishedArticles, loadProfile, toggleLike, toggleRepost, toggleBookmark,
+    allPosts, suggestedUsers, publishedArticles, loadProfile, toggleLike, toggleRepost,
+    toggleBookmark, ownProfiles, switchProfile,
   } = useFeed();
+  const isOwnOtherProfile = ownProfiles.some((profile) => profile.id === userId);
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<ProfileData | null>();
@@ -140,7 +142,7 @@ function PublicProfile({ userId }: { userId: string }) {
 
   const profile = suggestedUsers.find((user) => user.id === userId) ?? data.profile;
   // Private account: non-followers only see identity + the lock notice.
-  const locked = Boolean(profile.isPrivate) && !profile.isFollowing;
+  const locked = Boolean(profile.isPrivate) && !profile.isFollowing && !isOwnOtherProfile;
   return (
     <FlatList<Post | Article>
       data={locked ? [] : tab === 'posts' ? posts : articles}
@@ -166,7 +168,26 @@ function PublicProfile({ userId }: { userId: string }) {
                 <Avatar name={profile.displayName} color={profile.avatarColor} uri={profile.avatarUrl} size={84}
                   borderWidth={4} borderColor={theme.background} />
               </View>
-              <FollowButton userId={userId} />
+              {isOwnOtherProfile ? (
+                <Pressable
+                  onPress={() => void switchProfile(userId)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('account.switchProfile')}
+                  style={({ pressed }) => [
+                    styles.switchButton,
+                    {
+                      backgroundColor: theme.inverseBg,
+                      opacity: pressed ? Motion.pressedOpacity : 1,
+                    },
+                  ]}>
+                  <AppIcon name="switchProfile" size={IconSize.small} color={theme.inverseText} />
+                  <Text style={[styles.switchButtonText, { color: theme.inverseText }]}>
+                    {t('account.switchProfile')}
+                  </Text>
+                </Pressable>
+              ) : (
+                <FollowButton userId={userId} />
+              )}
             </View>
             <View style={styles.nameRow}>
               <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>
@@ -246,6 +267,16 @@ function PublicProfile({ userId }: { userId: string }) {
 }
 
 const styles = StyleSheet.create({
+  switchButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  switchButtonText: { fontSize: 14, fontWeight: '700' },
   safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',

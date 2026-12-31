@@ -3,11 +3,13 @@ import type {
   CreateFanClubInput,
   CreateFanClubPostInput,
   CreatePostInput,
+  CreateProfileInput,
   FanClub,
   FanClubPost,
   FanClubPostComment,
   EngagementEvent,
   FeedMode,
+  LibepanAccount,
   NotificationItem,
   Post,
   SaveArticleInput,
@@ -76,6 +78,34 @@ export interface ProfileRepository {
   searchUsers(query: string): Promise<UserProfile[]>;
 }
 
+/**
+ * The signed-in account and its profiles. One person = one account
+ * (one Libepan ID) with up to MAX_PROFILES_PER_ACCOUNT profiles; the
+ * active profile is what `profiles.getCurrentUser()` returns.
+ */
+export interface AccountRepository {
+  getAccount(): Promise<{
+    account: LibepanAccount;
+    profiles: UserProfile[];
+    activeProfileId: string;
+  }>;
+  /** Switch the active profile; resolves to the now-active profile. */
+  switchProfile(profileId: string): Promise<UserProfile>;
+  /**
+   * Create another profile under the account. Rejects at the
+   * MAX_PROFILES_PER_ACCOUNT cap or on a duplicate handle.
+   * Does not switch to the new profile.
+   */
+  createProfile(input: CreateProfileInput): Promise<UserProfile>;
+  /**
+   * Delete one of the account's profiles (and its content). Rejects
+   * when it is the last remaining profile. If the active profile is
+   * deleted, another profile becomes active; resolves to the active
+   * profile after deletion.
+   */
+  deleteProfile(profileId: string): Promise<UserProfile>;
+}
+
 export interface NotificationRepository {
   getNotifications(userId: string): Promise<NotificationItem[]>;
   markAllRead(userId: string): Promise<void>;
@@ -128,6 +158,7 @@ export interface DataRepositories {
   feed: FeedRepository;
   articles: ArticleRepository;
   profiles: ProfileRepository;
+  accounts: AccountRepository;
   notifications: NotificationRepository;
   discovery: DiscoveryRepository;
   videos: VideoRepository;

@@ -7,15 +7,19 @@ import {
   INITIAL_FAN_CLUB_POST_COMMENTS,
   INITIAL_POSTS,
   INITIAL_VIDEOS,
+  MOCK_ACCOUNT,
   MOCK_FAN_CLUB_MEMBERS,
   MOCK_FOLLOWS,
+  MOCK_OWN_PROFILES,
   MOCK_USERS,
 } from '@/data/mockData';
+import { MAX_PROFILES_PER_ACCOUNT } from '@/types/sns';
 import type {
   Article,
   CreateFanClubInput,
   CreateFanClubPostInput,
   CreatePostInput,
+  CreateProfileInput,
   FanClub,
   FanClubPost,
   FanClubPostComment,
@@ -138,18 +142,52 @@ function cloneFanClubPostComment(
 }
 
 export function createMockRepositories(): DataRepositories {
-  const users = new Map<string, UserProfile>(MOCK_USERS.map((u) => [u.id, { ...u }]));
+  const users = new Map<string, UserProfile>(
+    [...MOCK_USERS, ...MOCK_OWN_PROFILES].map((u) => [u.id, { ...u }])
+  );
+  // One person = one account (one Libepan ID) with up to
+  // MAX_PROFILES_PER_ACCOUNT profiles. `activeProfileId` is the profile
+  // the whole app currently acts as; everything social is per profile.
+  const account = { ...MOCK_ACCOUNT };
+  let ownProfileIds: string[] = [CURRENT_USER_ID, ...MOCK_OWN_PROFILES.map((u) => u.id)];
+  let activeProfileId = CURRENT_USER_ID;
+  let profileCounter = 100;
+  const isOwnProfile = (userId: string) => ownProfileIds.includes(userId);
   let articles: Article[] = INITIAL_ARTICLES.map((a) => cloneArticle(a, users));
   const articlesMap = () => new Map(articles.map((a) => [a.id, a]));
   let posts: Post[] = INITIAL_POSTS.map((p) => clonePost(p, users, articlesMap()));
-  let notifications: NotificationItem[] = buildInitialNotifications(posts);
+  // Notifications belong to a profile, not the account: switching
+  // profiles shows that profile's inbox.
+  let notifications: { recipientId: string; item: NotificationItem }[] = [
+    ...buildInitialNotifications(posts).map((item) => ({ recipientId: CURRENT_USER_ID, item })),
+    {
+      recipientId: 'user_me_daily',
+      item: {
+        id: 'notif_daily_1',
+        type: 'follow' as const,
+        actor: { ...(users.get('user_aoi') as UserProfile) },
+        createdAt: new Date(Date.now() - 42 * 60_000).toISOString(),
+        read: false,
+      },
+    },
+    {
+      recipientId: 'user_me_daily',
+      item: {
+        id: 'notif_daily_2',
+        type: 'follow' as const,
+        actor: { ...(users.get('user_ren') as UserProfile) },
+        createdAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+        read: true,
+      },
+    },
+  ];
   let videos: VideoPost[] = INITIAL_VIDEOS.map((v) => cloneVideo(v, users));
   const engagementLog: EngagementEvent[] = [];
   const follows = new Set(MOCK_FOLLOWS.map(([a, b]) => `${a}->${b}`));
   /** Pending follow requests to private accounts, `${requesterId}->${targetId}`. */
   const followRequests = new Set<string>();
   /** Viewer-relative profile: follow state comes from the graph, not the row. */
-  const presentUser = (user: UserProfile, viewerId: string = CURRENT_USER_ID): UserProfile => ({
+  const presentUser = (user: UserProfile, viewerId: string = activeProfileId): UserProfile => ({
     ...user,
     isFollowing: follows.has(`${viewerId}->${user.id}`),
     followRequestPending: followRequests.has(`${viewerId}->${user.id}`),
@@ -215,7 +253,7 @@ export function createMockRepositories(): DataRepositories {
     },
 
     async createPost(authorId: string, input: CreatePostInput): Promise<Post> {
-      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      const author = users.get(authorId) ?? users.get(activeProfileId);
       if (!author) throw new Error(`Unknown author: ${authorId}`);
 
       const hashtags = extractHashtags(input.content);
@@ -334,7 +372,9 @@ export function createMockRepositories(): DataRepositories {
         if (author) author.postsCount = Math.max(0, author.postsCount - 1);
       }
       posts = posts.filter((p) => !deletedIds.has(p.id));
-      notifications = notifications.filter((n) => !n.post || !deletedIds.has(n.post.id));
+      notifications = notifications.filter(
+        (n) => !n.item.post || !deletedIds.has(n.item.post.id)
+      );
     },
 
     async setPinnedPost(postId: string, authorId: string, pinned: boolean): Promise<Post> {
@@ -476,7 +516,7 @@ export function createMockRepositories(): DataRepositories {
     },
 
     async saveArticle(authorId: string, input: SaveArticleInput): Promise<Article> {
-      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      const author = users.get(authorId) ?? users.get(activeProfileId);
       if (!author) throw new Error(`Unknown author: ${authorId}`);
 
       const nowIso = new Date().toISOString();
@@ -638,14 +678,14 @@ export function createMockRepositories(): DataRepositories {
 
   const profiles = {
     async getCurrentUser(): Promise<UserProfile> {
-      const me = users.get(CURRENT_USER_ID);
-      if (!me) throw new Error('Current mock user missing');
+      const me = users.get(activeProfileId);
+      if (!me) throw new Error('Active mock profile missing');
       return { ...me };
     },
 
     async updateCurrentUser(input: UpdateProfileInput): Promise<UserProfile> {
-      const me = users.get(CURRENT_USER_ID);
-      if (!me) throw new Error('Current mock user missing');
+      const me = users.get(activeProfileId);
+      if (!me) throw new Error('Active mock profile missing');
       const updated: UserProfile = {
         ...me,
         displayName: input.displayName.trim(),
@@ -659,7 +699,7 @@ export function createMockRepositories(): DataRepositories {
           input.bannerUrl === undefined ? me.bannerUrl : (input.bannerUrl ?? undefined),
         isPrivate: input.isPrivate === undefined ? me.isPrivate : input.isPrivate,
       };
-      users.set(CURRENT_USER_ID, updated);
+      users.set(activeProfileId, updated);
       return { ...updated };
     },
 
@@ -670,7 +710,7 @@ export function createMockRepositories(): DataRepositories {
 
     async getSuggestedUsers(viewerId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
-        .filter((u) => u.id !== viewerId)
+        .filter((u) => u.id !== viewerId && !isOwnProfile(u.id))
         .map((u) => presentUser(u, viewerId));
     },
 
@@ -678,6 +718,10 @@ export function createMockRepositories(): DataRepositories {
       const target = users.get(targetUserId);
       const viewer = users.get(viewerId);
       if (!target || !viewer) throw new Error('User not found');
+      // Profiles under the same account cannot follow each other.
+      if (isOwnProfile(targetUserId)) {
+        return { active: false, requested: false, count: target.followersCount };
+      }
 
       const edge = `${viewerId}->${targetUserId}`;
       if (follows.has(edge)) {
@@ -721,7 +765,8 @@ export function createMockRepositories(): DataRepositories {
       const normalized = query.trim().toLowerCase();
       return Array.from(users.values())
         .filter((u) => {
-          if (!normalized) return u.id !== CURRENT_USER_ID;
+          if (isOwnProfile(u.id)) return false;
+          if (!normalized) return true;
           return `${u.displayName} ${u.handle} ${u.bio}`.toLowerCase().includes(normalized);
         })
         .map((u) => presentUser(u));
@@ -729,17 +774,21 @@ export function createMockRepositories(): DataRepositories {
   };
 
   const notificationRepo = {
-    async getNotifications(_userId: string): Promise<NotificationItem[]> {
+    async getNotifications(userId: string): Promise<NotificationItem[]> {
       const map = articlesMap();
-      return notifications.map((n) => ({
-        ...n,
-        actor: { ...(users.get(n.actor.id) ?? n.actor) },
-        post: n.post ? clonePost(n.post, users, map, posts) : undefined,
-      }));
+      return notifications
+        .filter((n) => n.recipientId === userId)
+        .map(({ item: n }) => ({
+          ...n,
+          actor: { ...(users.get(n.actor.id) ?? n.actor) },
+          post: n.post ? clonePost(n.post, users, map, posts) : undefined,
+        }));
     },
 
-    async markAllRead(_userId: string): Promise<void> {
-      notifications = notifications.map((n) => ({ ...n, read: true }));
+    async markAllRead(userId: string): Promise<void> {
+      notifications = notifications.map((n) =>
+        n.recipientId === userId ? { ...n, item: { ...n.item, read: true } } : n
+      );
     },
   };
 
@@ -792,7 +841,7 @@ export function createMockRepositories(): DataRepositories {
     },
 
     async createFanClub(ownerId: string, input: CreateFanClubInput): Promise<FanClub> {
-      const owner = users.get(ownerId) ?? users.get(CURRENT_USER_ID);
+      const owner = users.get(ownerId) ?? users.get(activeProfileId);
       if (!owner) throw new Error(`Unknown owner: ${ownerId}`);
       // One fan club per profile.
       if (fanClubs.some((c) => c.ownerId === owner.id)) {
@@ -856,7 +905,7 @@ export function createMockRepositories(): DataRepositories {
       if (club.ownerId !== authorId) {
         throw new Error('Only the fan club owner can post');
       }
-      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      const author = users.get(authorId) ?? users.get(activeProfileId);
       if (!author) throw new Error(`Unknown author: ${authorId}`);
       fanClubPostCounter += 1;
       const post: FanClubPost = {
@@ -913,7 +962,7 @@ export function createMockRepositories(): DataRepositories {
       }
       const trimmed = content.trim();
       if (!trimmed) throw new Error('Comment is empty');
-      const author = users.get(authorId) ?? users.get(CURRENT_USER_ID);
+      const author = users.get(authorId) ?? users.get(activeProfileId);
       if (!author) throw new Error(`Unknown author: ${authorId}`);
       fanClubCommentCounter += 1;
       const comment: FanClubPostComment = {
@@ -942,11 +991,132 @@ export function createMockRepositories(): DataRepositories {
     },
   };
 
+
+  const accountRepo = {
+    async getAccount() {
+      return {
+        account: { ...account },
+        profiles: ownProfileIds
+          .map((id) => users.get(id))
+          .filter((u): u is UserProfile => Boolean(u))
+          .map((u) => ({ ...u })),
+        activeProfileId,
+      };
+    },
+
+    async switchProfile(profileId: string): Promise<UserProfile> {
+      if (!isOwnProfile(profileId)) {
+        throw new Error('Profile does not belong to this account');
+      }
+      activeProfileId = profileId;
+      const me = users.get(activeProfileId);
+      if (!me) throw new Error('Active mock profile missing');
+      return { ...me };
+    },
+
+    async createProfile(input: CreateProfileInput): Promise<UserProfile> {
+      if (ownProfileIds.length >= MAX_PROFILES_PER_ACCOUNT) {
+        throw new Error(
+          `Profile limit reached: up to ${MAX_PROFILES_PER_ACCOUNT} profiles per account`
+        );
+      }
+      const handle = input.handle.trim().replace(/^@/, '');
+      if (!handle) throw new Error('Handle is required');
+      const taken = Array.from(users.values()).some(
+        (u) => u.handle.toLowerCase() === handle.toLowerCase()
+      );
+      if (taken) throw new Error(`Handle @${handle} is already taken`);
+      profileCounter += 1;
+      const profile: UserProfile = {
+        id: `user_me_local_${profileCounter}`,
+        accountId: account.id,
+        handle,
+        displayName: input.displayName.trim(),
+        bio: input.bio.trim(),
+        avatarColor: input.avatarColor,
+        avatarUrl: input.avatarUrl,
+        bannerColor: input.bannerColor,
+        bannerUrl: input.bannerUrl,
+        verified: false,
+        isPrivate: Boolean(input.isPrivate),
+        followersCount: 0,
+        followingCount: 0,
+        postsCount: 0,
+        joinedAt: new Date().toISOString(),
+        isFollowing: false,
+        interests: [],
+      };
+      users.set(profile.id, profile);
+      ownProfileIds = [...ownProfileIds, profile.id];
+      return { ...profile };
+    },
+
+    async deleteProfile(profileId: string): Promise<UserProfile> {
+      if (!isOwnProfile(profileId)) {
+        throw new Error('Profile does not belong to this account');
+      }
+      if (ownProfileIds.length <= 1) {
+        throw new Error('Cannot delete the last profile on the account');
+      }
+      // Remove the profile and everything that belongs to it.
+      const deletedPostIds = new Set(
+        posts.filter((post) => post.authorId === profileId).map((post) => post.id)
+      );
+      posts = posts.filter(
+        (post) =>
+          post.authorId !== profileId &&
+          !(post.replyToPostId && deletedPostIds.has(post.replyToPostId))
+      );
+      articles = articles.filter((a) => a.authorId !== profileId);
+      videos = videos.filter((v) => v.authorId !== profileId);
+      const ownedClubIds = new Set(
+        fanClubs.filter((c) => c.ownerId === profileId).map((c) => c.id)
+      );
+      fanClubs = fanClubs.filter((c) => c.ownerId !== profileId);
+      fanClubPosts = fanClubPosts.filter(
+        (post) => post.authorId !== profileId && !ownedClubIds.has(post.clubId)
+      );
+      fanClubPostComments = fanClubPostComments.filter(
+        (comment) => comment.authorId !== profileId && !ownedClubIds.has(comment.clubId)
+      );
+      for (const edge of Array.from(fanClubMembers)) {
+        const [clubId, memberId] = edge.split('->');
+        if (memberId === profileId || ownedClubIds.has(clubId)) {
+          fanClubMembers.delete(edge);
+          const club = fanClubs.find((c) => c.id === clubId);
+          if (club && memberId === profileId) {
+            club.memberCount = Math.max(0, club.memberCount - 1);
+          }
+        }
+      }
+      for (const edge of Array.from(follows)) {
+        const [followerId, followingId] = edge.split('->');
+        if (followerId === profileId || followingId === profileId) follows.delete(edge);
+      }
+      for (const edge of Array.from(followRequests)) {
+        const [requesterId, targetId] = edge.split('->');
+        if (requesterId === profileId || targetId === profileId) followRequests.delete(edge);
+      }
+      notifications = notifications.filter(
+        (n) => n.recipientId !== profileId && n.item.actor.id !== profileId
+      );
+      users.delete(profileId);
+      ownProfileIds = ownProfileIds.filter((id) => id !== profileId);
+      if (activeProfileId === profileId) {
+        activeProfileId = ownProfileIds[0];
+      }
+      const me = users.get(activeProfileId);
+      if (!me) throw new Error('Active mock profile missing');
+      return { ...me };
+    },
+  };
+
   return {
     mode: 'mock',
     feed,
     articles: articleRepo,
     profiles,
+    accounts: accountRepo,
     notifications: notificationRepo,
     discovery,
     videos: videoRepo,

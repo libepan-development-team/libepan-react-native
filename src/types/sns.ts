@@ -42,8 +42,28 @@ export interface SaveArticleInput {
   shareToTimeline?: boolean;
 }
 
+/**
+ * One person = one Libepan account. The account (identified by its
+ * Libepan ID) owns up to {@link MAX_PROFILES_PER_ACCOUNT} profiles, and
+ * everything social (posts, follows, fan clubs, notifications) belongs
+ * to a profile, not to the account. This mirrors the production model
+ * (auth identity -> profiles) while still running on mock data.
+ */
+export interface LibepanAccount {
+  id: string;
+  /** Public, stable identifier for the account (not a profile handle). */
+  libepanId: string;
+  email: string;
+  createdAt: string;
+}
+
+/** Hard cap on profiles under one Libepan ID. */
+export const MAX_PROFILES_PER_ACCOUNT = 5;
+
 export interface UserProfile {
   id: string;
+  /** Owning account; set for the signed-in person's own profiles. */
+  accountId?: string;
   handle: string;
   displayName: string;
   bio: string;
@@ -185,6 +205,18 @@ export interface UpdateProfileInput {
   /** Local/remote image URI; null clears back to the color banner, undefined keeps current. */
   bannerUrl?: string | null;
   /** Private-account toggle; undefined keeps the current setting. */
+  isPrivate?: boolean;
+}
+
+/** Input for creating another profile under the signed-in account. */
+export interface CreateProfileInput {
+  displayName: string;
+  handle: string;
+  bio: string;
+  avatarColor: string;
+  bannerColor: string;
+  avatarUrl?: string;
+  bannerUrl?: string;
   isPrivate?: boolean;
 }
 

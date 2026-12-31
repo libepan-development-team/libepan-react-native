@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AccountCenter } from '@/components/sns/AccountCenter';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
@@ -49,6 +50,8 @@ function SectionBody({ section }: { section: SettingsSectionId }) {
   switch (section) {
     case 'account':
       return <AccountSection />;
+    case 'accountCenter':
+      return <AccountCenter />;
     case 'privacy':
       return <PrivacySection />;
     case 'notifications':
@@ -87,6 +90,12 @@ function AccountSection() {
         icon="edit"
         label={t('profile.editProfile')}
         onPress={() => router.push('/profile/edit')}
+      />
+      <SettingsRow
+        icon="users"
+        label={t('account.center')}
+        subtitle={t('account.switchProfile')}
+        onPress={() => router.push('/settings/accountCenter')}
       />
       <SettingsRow
         icon="logout"
