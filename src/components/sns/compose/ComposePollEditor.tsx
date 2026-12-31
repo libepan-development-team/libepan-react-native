@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Radius } from '@/constants/theme';
@@ -31,6 +32,7 @@ export function ComposePollEditor({
   const theme = useTheme();
   const { t } = useTranslation();
   const valid = isValidPollOptions(options);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   const updateOption = (index: number, value: string) => {
     onChangeOptions(options.map((option, i) => (i === index ? value : option)));
@@ -40,7 +42,7 @@ export function ComposePollEditor({
     hours < 24 ? t('poll.durationHours', { count: hours }) : t('poll.durationDays', { count: hours / 24 });
 
   return (
-    <View style={[styles.container, { borderColor: theme.borderStrong }]}>
+    <View style={[styles.container, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
       <View style={styles.headerRow}>
         <AppIcon name="poll" size={17} color={theme.accent} />
         <Text style={[styles.title, { color: theme.text }]}>{t('poll.title')}</Text>
@@ -56,19 +58,54 @@ export function ComposePollEditor({
 
       {options.map((option, index) => (
         <View key={index} style={styles.optionRow}>
-          <View style={[styles.optionInputWrap, { borderColor: theme.borderStrong }]}>
+          <View
+            style={[
+              styles.optionBadge,
+              {
+                backgroundColor: option.trim() ? theme.accent : theme.backgroundSelected,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.optionBadgeText,
+                { color: option.trim() ? '#FFFFFF' : theme.textSecondary },
+              ]}>
+              {String.fromCharCode(65 + index)}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.optionInputWrap,
+              {
+                borderColor: focusedIndex === index ? theme.accent : theme.borderStrong,
+                borderWidth: focusedIndex === index ? 1.5 : 1,
+              },
+            ]}>
             <TextInput
               value={option}
               onChangeText={(value) => updateOption(index, value)}
+              onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex(null)}
               placeholder={t('poll.optionPlaceholder', { count: index + 1 })}
               placeholderTextColor={theme.textSecondary}
               style={[styles.optionInput, { color: theme.text }]}
               maxLength={POLL_OPTION_MAX_LENGTH}
               returnKeyType="next"
             />
-            <Text style={[styles.optionCounter, { color: theme.textSecondary }]}>
-              {option.length}/{POLL_OPTION_MAX_LENGTH}
-            </Text>
+            {option.length >= POLL_OPTION_MAX_LENGTH - 5 && (
+              <Text
+                style={[
+                  styles.optionCounter,
+                  {
+                    color:
+                      option.length >= POLL_OPTION_MAX_LENGTH
+                        ? theme.like
+                        : theme.textSecondary,
+                  },
+                ]}>
+                {option.length}/{POLL_OPTION_MAX_LENGTH}
+              </Text>
+            )}
           </View>
           {options.length > 2 && (
             <Pressable
@@ -87,7 +124,7 @@ export function ComposePollEditor({
           onPress={() => onChangeOptions([...options, ''])}
           accessibilityRole="button"
           accessibilityLabel={t('poll.addOption')}
-          style={styles.addOptionButton}>
+          style={[styles.addOptionButton, { borderColor: theme.borderStrong }]}>
           <AppIcon name="add" size={16} color={theme.accent} />
           <Text style={[styles.addOptionText, { color: theme.accent }]}>
             {t('poll.addOption')}
@@ -183,9 +220,23 @@ const styles = StyleSheet.create({
   addOptionButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: Radius.medium,
+  },
+  optionBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   addOptionText: {
     fontSize: 14,

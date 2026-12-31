@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { QuoteCard } from '@/components/sns/QuoteCard';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,20 +15,27 @@ export function ComposeReplyContext({ post }: { post: Post }) {
   return (
     <View style={styles.replyContext}>
       <View style={styles.avatarCol}>
-        <Avatar name={post.author.displayName} color={post.author.avatarColor} size={38} />
+        <Avatar name={post.author.displayName} color={post.author.avatarColor} size={42} />
         <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
       </View>
       <View style={styles.parentTextCol}>
-        <Text style={[styles.parentName, { color: theme.text }]}>
-          {post.author.displayName}{' '}
-          <Text style={{ color: theme.textSecondary, fontWeight: '400' }}>
+        <View style={styles.parentNameRow}>
+          <Text style={[styles.parentName, { color: theme.text }]} numberOfLines={1}>
+            {post.author.displayName}
+          </Text>
+          {post.author.verified && (
+            <AppIcon name="verified" size={15} color={theme.accent} />
+          )}
+          <Text style={[styles.parentHandle, { color: theme.textSecondary }]} numberOfLines={1}>
             @{post.author.handle}
           </Text>
+        </View>
+        <Text style={[styles.parentContent, { color: theme.text }]} numberOfLines={4}>
+          {post.content}
         </Text>
-        <Text style={[styles.parentContent, { color: theme.textSecondary }]}>{post.content}</Text>
         <Text style={[styles.replyingTo, { color: theme.textSecondary }]}>
           {t('compose.replyingTo')}{' '}
-          <Text style={{ color: theme.accent }}>@{post.author.handle}</Text>
+          <Text style={{ color: theme.accent, fontWeight: '600' }}>@{post.author.handle}</Text>
         </Text>
       </View>
     </View>
@@ -36,8 +44,17 @@ export function ComposeReplyContext({ post }: { post: Post }) {
 
 /** Quoted post preview below the editor, indented to the text column. */
 export function ComposeQuotePreview({ post }: { post: Post }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+
   return (
     <View style={styles.quotePreview}>
+      <View style={[styles.quoteLabelChip, { backgroundColor: theme.accentSoft }]}>
+        <AppIcon name="quote" size={12} color={theme.accent} />
+        <Text style={[styles.quoteLabelText, { color: theme.accent }]}>
+          {t('compose.quoting')}
+        </Text>
+      </View>
       <QuoteCard post={post} />
     </View>
   );
@@ -55,28 +72,53 @@ const styles = StyleSheet.create({
   threadLine: {
     width: 2,
     flex: 1,
-    minHeight: 28,
+    minHeight: 32,
     marginTop: 6,
     borderRadius: 1,
   },
   parentTextCol: {
     flex: 1,
+    minWidth: 0,
+    gap: 3,
+    paddingBottom: 10,
+  },
+  parentNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 4,
-    paddingBottom: 8,
   },
   parentName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
+    flexShrink: 1,
+  },
+  parentHandle: {
+    fontSize: 14,
+    flexShrink: 1,
   },
   parentContent: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 21,
   },
   replyingTo: {
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 4,
   },
   quotePreview: {
     paddingLeft: 54,
+    gap: 8,
+  },
+  quoteLabelChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  quoteLabelText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
