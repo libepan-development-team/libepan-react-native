@@ -434,6 +434,9 @@ export const ja = {
   'fanClub.myClub': 'マイファンクラブ',
   'fanClub.goToMyClub': '自分のファンクラブを開く',
   'fanClub.createFailed': '作成できませんでした。もう一度お試しください。',
+  'fanClub.creatorOnlyTitle': 'ファンクラブを作成できるのはクリエイターだけです',
+  'fanClub.creatorOnlyBody': 'ファンクラブを作成できるのはクリエイターモードのプロフィールだけです。参加や探索は誰でもできます。',
+  'fanClub.creatorOnlyAction': 'クリエイターモードに切り替える',
   // Account center / multiple profiles under one Libepan ID
   'account.center': 'アカウントセンター',
   'account.libepanId': 'Libepan ID',

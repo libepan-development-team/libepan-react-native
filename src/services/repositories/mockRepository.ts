@@ -956,6 +956,11 @@ export function createMockRepositories(): DataRepositories {
     async createFanClub(ownerId: string, input: CreateFanClubInput): Promise<FanClub> {
       const owner = users.get(ownerId) ?? users.get(activeProfileId);
       if (!owner) throw new Error(`Unknown owner: ${ownerId}`);
+      // Only creator-mode profiles may create a fan club. Joining and
+      // discovering clubs stay open to every profile mode.
+      if (resolveProfileMode(owner) !== 'creator') {
+        throw new Error('Fan club creation is limited to creator profiles');
+      }
       // One fan club per profile.
       if (fanClubs.some((c) => c.ownerId === owner.id)) {
         throw new Error('Fan club limit reached: one club per profile');

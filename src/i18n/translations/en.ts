@@ -412,6 +412,9 @@ export const en: TranslationDict = {
   'fanClub.myClub': 'My fan club',
   'fanClub.goToMyClub': 'Open my fan club',
   'fanClub.createFailed': 'Could not create it. Please try again.',
+  'fanClub.creatorOnlyTitle': 'Only creator profiles can create a fan club',
+  'fanClub.creatorOnlyBody': 'Fan clubs can only be created by profiles in creator mode. Anyone can join and explore.',
+  'fanClub.creatorOnlyAction': 'Switch to creator mode',
   // Account center / multiple profiles under one Libepan ID
   'account.center': 'Account center',
   'account.libepanId': 'Libepan ID',

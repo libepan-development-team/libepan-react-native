@@ -288,8 +288,10 @@ alter table public.fan_club_post_comments enable row level security;
 
 -- RLS policy outline (write the actual policies when Supabase Auth lands):
 --   fan_clubs:        SELECT for everyone (discovery/search + preview);
---                     INSERT where owner_id = auth.uid() (the unique index
---                     on owner_id enforces one club per profile);
+--                     INSERT only where owner_id = auth.uid() AND the owner
+--                     profile is creator mode (profiles.profile_mode =
+--                     'creator'); joining/discovery stay open to all modes.
+--                     The unique index on owner_id enforces one per profile;
 --                     UPDATE/DELETE only by the owner.
 --   fan_club_members: SELECT for everyone (member counts / joined state);
 --                     INSERT/DELETE only for self (user_id = auth.uid()),

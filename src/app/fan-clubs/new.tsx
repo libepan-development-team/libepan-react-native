@@ -22,6 +22,7 @@ import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { FanClubCategory } from '@/types/sns';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 const COVER_THEMES: { colors: [string, string]; iconColor: string }[] = [
   { colors: ['#0F4C81', '#1D9BF0'], iconColor: '#1D9BF0' },
@@ -41,7 +42,7 @@ const MAX_DESCRIPTION = 200;
 export default function NewFanClubScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { createFanClub, fanClubs } = useFeed();
+  const { createFanClub, currentUser, fanClubs } = useFeed();
   // One fan club per profile: owners cannot create a second one.
   const ownedClub = fanClubs.find((c) => c.isOwner) ?? null;
 
@@ -80,6 +81,50 @@ export default function NewFanClubScreen() {
       setCreating(false);
     }
   };
+
+  // Creator-mode only: other modes can join and explore, not create.
+  if (!ownedClub && resolveProfileMode(currentUser) !== 'creator') {
+    return (
+      <ColumnShell>
+        <SafeAreaView style={styles.safeArea} edges={['top']}>
+          <View style={[styles.header, { borderBottomColor: theme.border }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              hitSlop={8}
+              onPress={() => router.back()}
+              style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <AppIcon name="close" size={22} color={theme.text} />
+            </Pressable>
+            <Text style={[styles.headerTitle, { color: theme.text }]}>
+              {t('fanClub.create')}
+            </Text>
+          </View>
+          <EmptyState
+            icon="insights"
+            title={t('fanClub.creatorOnlyTitle')}
+            message={t('fanClub.creatorOnlyBody')}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('fanClub.creatorOnlyAction')}
+              onPress={() => router.replace('/settings/privacy')}
+              style={({ pressed }) => [
+                styles.myClubButton,
+                { backgroundColor: theme.accent },
+                pressed && {
+                  opacity: Motion.pressedOpacity,
+                  transform: [{ scale: Motion.pressedScale }],
+                },
+              ]}>
+              <Text style={[styles.myClubText, { color: theme.inverseText }]}>
+                {t('fanClub.creatorOnlyAction')}
+              </Text>
+            </Pressable>
+          </EmptyState>
+        </SafeAreaView>
+      </ColumnShell>
+    );
+  }
 
   if (ownedClub) {
     return (

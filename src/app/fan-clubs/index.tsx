@@ -12,12 +12,13 @@ import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } 
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 /** Fan club discovery: search plus joined / recommended sections. */
 export default function FanClubsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { fanClubs, searchFanClubs } = useFeed();
+  const { currentUser, fanClubs, searchFanClubs } = useFeed();
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -27,6 +28,8 @@ export default function FanClubsScreen() {
   const recommended = useMemo(() => fanClubs.filter((c) => !c.isMember), [fanClubs]);
   // One fan club per profile: owners get a link to their club, not create.
   const ownedClub = useMemo(() => fanClubs.find((c) => c.isOwner) ?? null, [fanClubs]);
+  // Creating a fan club is creator-mode only; joining/exploring is open.
+  const canCreate = resolveProfileMode(currentUser) === 'creator';
 
   const sectionHeader = (title: string) => (
     <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
@@ -43,6 +46,7 @@ export default function FanClubsScreen() {
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
           <SidebarTrigger />
           <Text style={[styles.headerTitle, { color: theme.text }]}>{t('fanClub.title')}</Text>
+          {(ownedClub || canCreate) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={ownedClub ? t('fanClub.goToMyClub') : t('fanClub.create')}
@@ -69,6 +73,7 @@ export default function FanClubsScreen() {
               {ownedClub ? t('fanClub.myClub') : t('fanClub.createButton')}
             </Text>
           </Pressable>
+          )}
         </View>
 
         <View style={styles.searchWrap}>
@@ -119,6 +124,26 @@ export default function FanClubsScreen() {
             )
           ) : (
             <>
+              {!ownedClub && !canCreate && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('fanClub.creatorOnlyAction')}
+                  onPress={() => router.push('/settings/privacy')}
+                  style={({ pressed }) => [
+                    styles.limitNotice,
+                    {
+                      backgroundColor: theme.backgroundElement,
+                      borderColor: theme.border,
+                    },
+                    pressed && { opacity: Motion.pressedOpacity },
+                  ]}>
+                  <AppIcon name="insights" size={IconSize.small} color={theme.textSecondary} />
+                  <Text style={[styles.limitNoticeText, { color: theme.textSecondary }]}>
+                    {t('fanClub.creatorOnlyBody')}
+                  </Text>
+                  <AppIcon name="chevronRight" size={IconSize.small} color={theme.textSecondary} />
+                </Pressable>
+              )}
               {ownedClub && (
                 <Pressable
                   accessibilityRole="button"
