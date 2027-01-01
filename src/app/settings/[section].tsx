@@ -9,6 +9,7 @@ import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { ProfileModeSelector } from '@/components/sns/ProfileModeSelector';
+import { SecuritySettings } from '@/components/sns/SecuritySettings';
 import { useSafetyConfirm } from '@/components/sns/useSafetyConfirm';
 import {
   SETTINGS_SECTIONS,
@@ -20,6 +21,7 @@ import {
   type SettingsSectionId,
 } from '@/components/sns/SettingsUI';
 import { useAppSettings, type ThemePreference } from '@/context/AppSettingsContext';
+import { useAuth } from '@/context/AuthContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { LOCALE_INFO, resolveLocale, useTranslation } from '@/i18n';
@@ -56,6 +58,8 @@ function SectionBody({ section }: { section: SettingsSectionId }) {
       return <AccountSection />;
     case 'accountCenter':
       return <AccountCenter />;
+    case 'security':
+      return <SecuritySettings />;
     case 'privacy':
       return <PrivacySection />;
     case 'notifications':
@@ -73,6 +77,7 @@ function AccountSection() {
   const theme = useTheme();
   const { t } = useTranslation();
   const { currentUser } = useFeed();
+  const { mode: authMode, signOut } = useAuth();
   const [logoutNotice, setLogoutNotice] = useState(false);
 
   return (
@@ -105,7 +110,13 @@ function AccountSection() {
         icon="logout"
         label={t('settings.logout')}
         destructive
-        onPress={() => setLogoutNotice(true)}
+        onPress={() => {
+          if (authMode === 'supabase') {
+            void signOut();
+          } else {
+            setLogoutNotice(true);
+          }
+        }}
       />
       {logoutNotice && (
         <SettingsNote>{t('settings.logoutMockNote')}</SettingsNote>

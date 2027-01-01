@@ -252,6 +252,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const { profileMode, setProfileMode } = useAppSettings();
   const modeSyncDoneRef = useRef(false);
   useEffect(() => {
+    // Supabase mode: the database profile_mode is the source of truth;
+    // never overwrite it from local app settings.
+    if (repos.mode !== 'mock') return;
     if (!currentUser || modeSyncDoneRef.current) return;
     modeSyncDoneRef.current = true;
     if (resolveProfileMode(currentUser) !== profileMode) {
@@ -262,7 +265,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
         profileMode,
       });
     }
-  }, [currentUser, profileMode, updateProfile]);
+  }, [currentUser, profileMode, updateProfile, repos.mode]);
 
   const { switchProfile, createProfile, deleteProfile } = useAccountActions({
     repos,

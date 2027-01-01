@@ -11,6 +11,7 @@ import { LOCALE_INFO, useTranslation, type TranslationKey } from '@/i18n';
 export type SettingsSectionId =
   | 'account'
   | 'accountCenter'
+  | 'security'
   | 'privacy'
   | 'notifications'
   | 'display'
@@ -67,6 +68,24 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'create profile',
       'delete profile',
       'email',
+      'password',
+    ],
+  },
+  {
+    id: 'security',
+    labelKey: 'security.title',
+    icon: 'shield',
+    keywords: [
+      'セキュリティ',
+      'パスキー',
+      '二要素認証',
+      '認証アプリ',
+      'パスワード',
+      'security',
+      'passkey',
+      'two-factor',
+      '2fa',
+      'authenticator',
       'password',
     ],
   },

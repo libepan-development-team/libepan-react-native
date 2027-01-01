@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AuthScreen } from '@/components/auth/AuthScreen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { DesktopSidebar } from '@/components/sns/DesktopSidebar';
 import { KeyboardShortcuts } from '@/components/sns/KeyboardShortcuts';
@@ -22,6 +23,7 @@ import {
   TimelineMaxWidth,
 } from '@/constants/theme';
 import { AppSettingsProvider, useResolvedColorScheme } from '@/context/AppSettingsContext';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { DrawerProvider } from '@/context/DrawerContext';
 import { FeedProvider } from '@/context/FeedContext';
 import { isDesktopModalRoute } from '@/utils/desktopLayout';
@@ -35,9 +37,11 @@ function RootOverlayHost() {
 export default function RootLayout() {
   return (
     <AppSettingsProvider>
-      <ErrorBoundary>
-        <RootLayoutInner />
-      </ErrorBoundary>
+      <AuthProvider>
+        <ErrorBoundary>
+          <RootLayoutInner />
+        </ErrorBoundary>
+      </AuthProvider>
     </AppSettingsProvider>
   );
 }
@@ -62,10 +66,23 @@ function RootLayoutInner() {
   const colorScheme = useResolvedColorScheme();
   const isDark = colorScheme === 'dark';
   const palette = Colors[isDark ? 'dark' : 'light'];
+  const { mode: authMode, status: authStatus } = useAuth();
 
   useEffect(() => {
     void SplashScreen.hideAsync();
   }, []);
+
+  // Supabase mode: until signed in (and through step-up / onboarding)
+  // only the auth screen exists. The feed tree is not mounted at all,
+  // so there is no route around the gate.
+  if (authMode === 'supabase' && authStatus !== 'ready') {
+    return (
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <AuthScreen />
+      </GestureHandlerRootView>
+    );
+  }
 
   // `card` is react-navigation's chrome surface (headers / tab bars), so it
   // takes the translucent header material rather than the opaque page
@@ -102,6 +119,7 @@ function RootLayoutInner() {
                     contentStyle: { backgroundColor: palette.background },
                   }}>
                   <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="auth" />
                   <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
                   <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
                   <Stack.Screen name="messages/index" options={{ animation: 'slide_from_right' }} />

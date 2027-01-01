@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
@@ -26,6 +27,7 @@ export function AccountCenter() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [passwordNotice, setPasswordNotice] = useState(false);
   const [logoutNotice, setLogoutNotice] = useState(false);
+  const { mode: authMode, user: authUser, signOut, sendPasswordReset } = useAuth();
   const atLimit = ownProfiles.length >= MAX_PROFILES_PER_ACCOUNT;
   const isLastProfile = ownProfiles.length <= 1;
 
@@ -79,9 +81,19 @@ export function AccountCenter() {
       <SettingsRow
         icon="lock"
         label={t('account.changePassword')}
-        onPress={() => setPasswordNotice(true)}
+        onPress={() => {
+          if (authMode === 'supabase' && authUser?.email) {
+            void sendPasswordReset(authUser.email).then(() => setPasswordNotice(true));
+          } else {
+            setPasswordNotice(true);
+          }
+        }}
       />
-      {passwordNotice && <SettingsNote>{t('account.passwordMockNote')}</SettingsNote>}
+      {passwordNotice && (
+        <SettingsNote>
+          {t(authMode === 'supabase' ? 'auth.resetSent' : 'account.passwordMockNote')}
+        </SettingsNote>
+      )}
 
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
@@ -183,7 +195,13 @@ export function AccountCenter() {
         icon="logout"
         label={t('settings.logout')}
         destructive
-        onPress={() => setLogoutNotice(true)}
+        onPress={() => {
+          if (authMode === 'supabase') {
+            void signOut();
+          } else {
+            setLogoutNotice(true);
+          }
+        }}
       />
       {logoutNotice && <SettingsNote>{t('settings.logoutMockNote')}</SettingsNote>}
     </>

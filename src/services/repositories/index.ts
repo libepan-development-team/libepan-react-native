@@ -16,7 +16,7 @@ export function getRepositories(): DataRepositories {
 
   const config = getBackendConfig();
   if (config.mode === 'supabase') {
-    cachedRepositories = createSupabaseRepositories(null);
+    cachedRepositories = createSupabaseRepositories();
   } else {
     cachedRepositories = createMockRepositories();
   }
