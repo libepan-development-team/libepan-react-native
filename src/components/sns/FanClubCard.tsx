@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import type { FanClub, FanClubCategory } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 
 import { AppIcon } from './AppIcon';
+import { CoverBackground } from './CoverBackground';
 
 export const FAN_CLUB_CATEGORY_KEYS: Record<FanClubCategory, TranslationKey> = {
   music: 'fanClub.categoryMusic',
@@ -19,7 +19,7 @@ export const FAN_CLUB_CATEGORY_KEYS: Record<FanClubCategory, TranslationKey> = {
   other: 'fanClub.categoryOther',
 };
 
-/** Cover band with gradient placeholder (solid + glow, like video thumbs). */
+/** Cover band: uploaded image when set, legacy color gradient otherwise. */
 export function FanClubCover({
   club,
   height = 96,
@@ -27,20 +27,11 @@ export function FanClubCover({
   club: Pick<FanClub, 'coverColors' | 'coverImageUrl' | 'name'>;
   height?: number;
 }) {
-  if (club.coverImageUrl) {
-    return (
-      <Image
-        source={{ uri: club.coverImageUrl }}
-        style={{ height, width: '100%' }}
-        contentFit="cover"
-        accessibilityLabel={club.name}
-      />
-    );
-  }
   return (
-    <View style={[styles.cover, { height, backgroundColor: club.coverColors[0] }]}>
-      <View style={[styles.coverGlow, { backgroundColor: club.coverColors[1] }]} />
-      <View style={styles.coverGlowSmall} />
+    <View
+      style={[styles.cover, { height }]}
+      accessibilityLabel={club.name}>
+      <CoverBackground coverColors={club.coverColors} coverImageUrl={club.coverImageUrl} />
     </View>
   );
 }
@@ -133,24 +124,6 @@ const styles = StyleSheet.create({
   cover: {
     width: '100%',
     overflow: 'hidden',
-  },
-  coverGlow: {
-    position: 'absolute',
-    right: -40,
-    top: -60,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    opacity: 0.55,
-  },
-  coverGlowSmall: {
-    position: 'absolute',
-    left: -24,
-    bottom: -70,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255,255,255,0.18)',
   },
   body: {
     paddingHorizontal: Spacing.lg,

@@ -21,6 +21,13 @@ import type {
   VideoCategory,
 } from '@/types/sns';
 import { MAX_PROFILES_PER_ACCOUNT } from '@/types/sns';
+import {
+  COVER_IMAGE_MAX_BYTES,
+  COVER_IMAGE_MIME_EXTENSIONS,
+  COVER_UPLOAD_FAILED,
+  isLocalImageUri,
+  isRemoteImageUri,
+} from '@/utils/coverImage';
 import { extractHashtags, extractMentions } from '@/utils/hashtag';
 import { isModerationStatus } from '@/utils/moderation';
 import { isProfileMode, resolveProfileMode } from '@/utils/profileMode';
@@ -252,6 +259,59 @@ async function currentAuthUserId(ctx: RepoContext): Promise<string> {
   const { data, error } = await ctx.client.auth.getUser();
   if (error || !data.user) throw new Error('Not signed in');
   return data.user.id;
+}
+
+
+/**
+ * Optional cover images (articles / fan clubs) live in public Storage
+ * buckets, one per surface, so limits and policies stay independent.
+ * Writes are restricted by RLS to {auth.uid()}/... and the bucket
+ * enforces image mime types + a 5MB cap server-side. File names are
+ * random UUIDs, never derived from user input.
+ */
+const uploadedCoverUrls = new Map<string, string>();
+
+async function resolveCoverImageUrl(
+  ctx: RepoContext,
+  bucket: 'article-covers' | 'fan-club-covers',
+  coverImageUrl: string | null | undefined
+): Promise<string | null | undefined> {
+  if (coverImageUrl === undefined || coverImageUrl === null) return coverImageUrl;
+  if (isRemoteImageUri(coverImageUrl)) return coverImageUrl;
+  if (!isLocalImageUri(coverImageUrl)) throw new Error(COVER_UPLOAD_FAILED);
+
+  const cacheKey = `${bucket}:${coverImageUrl}`;
+  const cached = uploadedCoverUrls.get(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const uid = await currentAuthUserId(ctx);
+    const response = await fetch(coverImageUrl);
+    if (!response.ok) throw new Error(COVER_UPLOAD_FAILED);
+    const blob = await response.blob();
+    const extension = COVER_IMAGE_MIME_EXTENSIONS[blob.type];
+    if (!extension || blob.size === 0 || blob.size > COVER_IMAGE_MAX_BYTES) {
+      throw new Error(COVER_UPLOAD_FAILED);
+    }
+    const random =
+      typeof globalThis.crypto?.randomUUID === 'function'
+        ? globalThis.crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random()
+            .toString(36)
+            .slice(2)}`;
+    const path = `${uid}/${random}.${extension}`;
+    const { error } = await ctx.client.storage
+      .from(bucket)
+      .upload(path, blob, { contentType: blob.type, upsert: false });
+    if (error) throw error;
+    const { data } = ctx.client.storage.from(bucket).getPublicUrl(path);
+    uploadedCoverUrls.set(cacheKey, data.publicUrl);
+    return data.publicUrl;
+  } catch {
+    // Normalized so the UI can offer retry / save-without-image without
+    // leaking storage internals.
+    throw new Error(COVER_UPLOAD_FAILED);
+  }
 }
 
 async function fetchOwnProfileRows(ctx: RepoContext): Promise<ProfileRow[]> {
@@ -950,13 +1010,20 @@ export function createSupabaseRepositories(client?: SupabaseClient | null): Data
 
     async saveArticle(authorId, input) {
       const readingMinutes = Math.max(1, Math.ceil(input.body.length / 600));
-      const payload = {
+      const coverImageUrl = await resolveCoverImageUrl(
+        ctx,
+        'article-covers',
+        input.coverImageUrl
+      );
+      const payload: Record<string, unknown> = {
         author_id: authorId,
         title: input.title,
         subtitle: input.subtitle,
         body: input.body,
         cover_start: input.coverColors[0],
         cover_end: input.coverColors[1],
+        // undefined = keep existing value on update; null = clear it.
+        ...(coverImageUrl !== undefined ? { cover_image_url: coverImageUrl } : {}),
         tags: input.tags,
         reading_minutes: readingMinutes,
         status: input.status,
@@ -1704,6 +1771,11 @@ export function createSupabaseRepositories(client?: SupabaseClient | null): Data
       if (!ownerProfile || resolveProfileMode(ownerProfile) !== 'creator') {
         throw new Error('Only creator-mode profiles can create a fan club');
       }
+      const coverImageUrl = await resolveCoverImageUrl(
+        ctx,
+        'fan-club-covers',
+        input.coverImageUrl
+      );
       const { data, error } = await db
         .from('fan_clubs')
         .insert({
@@ -1712,6 +1784,7 @@ export function createSupabaseRepositories(client?: SupabaseClient | null): Data
           description: input.description,
           cover_start: input.coverColors[0],
           cover_end: input.coverColors[1],
+          cover_image_url: coverImageUrl ?? null,
           icon_color: input.iconColor,
           category: input.category,
         })

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ArticleCoverPicker } from '@/components/article/ArticleCoverPicker';
+import { CoverImagePicker } from '@/components/sns/CoverImagePicker';
 import { ArticleEditorHeader } from '@/components/article/ArticleEditorHeader';
 import { ArticleEditorToolbar } from '@/components/article/ArticleEditorToolbar';
 import { ArticlePreview } from '@/components/article/ArticlePreview';
@@ -26,6 +26,7 @@ import { useFeed } from '@/context/FeedContext';
 import { ARTICLE_COVER_THEMES } from '@/data/mockData';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { isCoverUploadError } from '@/utils/coverImage';
 import { estimateReadingMinutes } from '@/utils/format';
 
 /**
@@ -49,9 +50,15 @@ export default function ArticleEditorScreen() {
   const [title, setTitle] = useState(existing?.title ?? '');
   const [subtitle, setSubtitle] = useState(existing?.subtitle ?? '');
   const [body, setBody] = useState(existing?.body ?? initialBody ?? '');
-  const [coverColors, setCoverColors] = useState<[string, string]>(
+  // Cover colors are no longer chosen in the UI; they stay as the
+  // fallback shown when no cover image is set (existing data intact).
+  const [coverColors] = useState<[string, string]>(
     existing?.coverColors ?? ARTICLE_COVER_THEMES[0].colors
   );
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(
+    existing?.coverImageUrl ?? null
+  );
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>(existing?.tags ?? ['reactnative']);
   const [shareToTimeline, setShareToTimeline] = useState(true);
   const [publishSheetOpen, setPublishSheetOpen] = useState(false);
@@ -61,6 +68,7 @@ export default function ArticleEditorScreen() {
     hasContent,
     publishing,
     saveState,
+    saveError,
     savedAt,
     saveDraft,
     publish,
@@ -72,9 +80,10 @@ export default function ArticleEditorScreen() {
       subtitle: existing?.subtitle ?? '',
       body: existing?.body ?? '',
       coverColors: existing?.coverColors ?? ARTICLE_COVER_THEMES[0].colors,
+      coverImageUrl: existing?.coverImageUrl ?? null,
       tags: existing?.tags ?? ['reactnative'],
     },
-    fields: { title, subtitle, body, coverColors, tags: selectedTags },
+    fields: { title, subtitle, body, coverColors, coverImageUrl, tags: selectedTags },
     isPublished,
   });
 
@@ -99,10 +108,21 @@ export default function ArticleEditorScreen() {
 
   const handlePublish = async () => {
     if (!canPublish) return;
-    const saved = await publish(shareToTimeline);
-    if (saved) {
-      setPublishSheetOpen(false);
-      router.replace(`/article/${saved.id}`);
+    setPublishError(null);
+    try {
+      const saved = await publish(shareToTimeline);
+      if (saved) {
+        setPublishSheetOpen(false);
+        router.replace(`/article/${saved.id}`);
+      } else {
+        setPublishError(t('editor.saveFailed'));
+      }
+    } catch (error) {
+      // Keep the sheet open so the user can retry, or remove the cover
+      // image and publish without it.
+      setPublishError(
+        isCoverUploadError(error) ? t('cover.uploadFailed') : t('editor.saveFailed')
+      );
     }
   };
 
@@ -137,7 +157,8 @@ export default function ArticleEditorScreen() {
   const saveStatusText = (() => {
     if (isPublished) return dirty ? t('editor.unsavedChanges') : '';
     if (saveState === 'saving') return t('editor.saving');
-    if (saveState === 'error') return t('editor.saveFailed');
+    if (saveState === 'error')
+      return saveError === 'coverUpload' ? t('cover.uploadFailed') : t('editor.saveFailed');
     if (dirty) return t('editor.unsavedChanges');
     switch (saveState) {
       case 'saved':
@@ -176,7 +197,11 @@ export default function ArticleEditorScreen() {
               contentContainerStyle={styles.editorBody}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}>
-              <ArticleCoverPicker coverColors={coverColors} onChange={setCoverColors} />
+              <CoverImagePicker
+                coverColors={coverColors}
+                coverImageUrl={coverImageUrl}
+                onChange={setCoverImageUrl}
+              />
 
               <TextInput
                 value={title}
@@ -254,8 +279,19 @@ export default function ArticleEditorScreen() {
                   </Text>
                 </View>
               )}
+              {publishError && (
+                <View
+                  style={[styles.needHintBar, { backgroundColor: theme.backgroundElement }]}>
+                  <Text
+                    accessibilityRole="alert"
+                    style={[styles.needHintText, { color: theme.like }]}>
+                    {publishError}
+                  </Text>
+                </View>
+              )}
               <ArticlePreview
                 coverColors={coverColors}
+                coverImageUrl={coverImageUrl}
                 title={title}
                 subtitle={subtitle}
                 readingMinutes={readingMinutes}

@@ -16,6 +16,7 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleBody } from '@/components/sns/ArticleBody';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { CoverBackground } from '@/components/sns/CoverBackground';
 import { FollowButton } from '@/components/sns/FollowButton';
 import { ProfileLink } from '@/components/sns/ProfileLink';
 import { useFeed } from '@/context/FeedContext';
@@ -137,8 +138,12 @@ export default function ArticleReaderScreen() {
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <View style={[styles.cover, { backgroundColor: article.coverColors[0] }]}>
-            <View style={[styles.coverGlow, { backgroundColor: article.coverColors[1] }]} />
+          <View style={styles.cover}>
+            <CoverBackground
+              coverColors={article.coverColors}
+              coverImageUrl={article.coverImageUrl}
+              dimmed
+            />
             <View style={styles.coverTopRow}>
               <View style={styles.coverChip}>
                 <AppIcon name="book" size={13} color="#FFFFFF" />
@@ -364,15 +369,6 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     gap: 12,
     overflow: 'hidden',
-  },
-  coverGlow: {
-    position: 'absolute',
-    right: -60,
-    top: -60,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    opacity: 0.42,
   },
   coverTopRow: {
     flexDirection: 'row',

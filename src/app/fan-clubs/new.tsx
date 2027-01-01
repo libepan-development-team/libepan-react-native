@@ -16,12 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
-import { FAN_CLUB_CATEGORY_KEYS, FanClubCover } from '@/components/sns/FanClubCard';
+import { CoverImagePicker } from '@/components/sns/CoverImagePicker';
+import { FAN_CLUB_CATEGORY_KEYS } from '@/components/sns/FanClubCard';
 import { Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { FanClubCategory } from '@/types/sns';
+import { isCoverUploadError } from '@/utils/coverImage';
 import { resolveProfileMode } from '@/utils/profileMode';
 
 const COVER_THEMES: { colors: [string, string]; iconColor: string }[] = [
@@ -48,24 +50,26 @@ export default function NewFanClubScreen() {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [themeIndex, setThemeIndex] = useState(0);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const [category, setCategory] = useState<FanClubCategory>('creator');
   const [creating, setCreating] = useState(false);
-  const [createFailed, setCreateFailed] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const trimmedName = name.trim();
   const canCreate = trimmedName.length > 0 && !creating;
-  const selectedTheme = COVER_THEMES[themeIndex];
+  // Cover colors stay as the fallback when no image is uploaded.
+  const selectedTheme = COVER_THEMES[0];
 
   const handleCreate = async () => {
     if (!canCreate) return;
     setCreating(true);
-    setCreateFailed(false);
+    setCreateError(null);
     try {
       const club = await createFanClub({
         name: trimmedName,
         description: description.trim(),
         coverColors: selectedTheme.colors,
+        coverImageUrl,
         iconColor: selectedTheme.iconColor,
         category,
       });
@@ -74,9 +78,12 @@ export default function NewFanClubScreen() {
       } else {
         router.back();
       }
-    } catch {
-      // e.g. the one-club-per-profile limit in the repository layer.
-      setCreateFailed(true);
+    } catch (error) {
+      // e.g. the one-club-per-profile limit in the repository layer, or
+      // a cover upload failure (retry, or remove the image and create).
+      setCreateError(
+        isCoverUploadError(error) ? t('cover.uploadFailed') : t('fanClub.createFailed')
+      );
     } finally {
       setCreating(false);
     }
@@ -211,8 +218,10 @@ export default function NewFanClubScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-            <FanClubCover
-              club={{ coverColors: selectedTheme.colors, name: trimmedName }}
+            <CoverImagePicker
+              coverColors={selectedTheme.colors}
+              coverImageUrl={coverImageUrl}
+              onChange={setCoverImageUrl}
               height={120}
             />
             <View style={styles.iconOverlap}>
@@ -243,9 +252,9 @@ export default function NewFanClubScreen() {
                   {t('fanClub.nameRequired')}
                 </Text>
               ) : null}
-              {createFailed ? (
+              {createError ? (
                 <Text accessibilityRole="alert" style={[styles.error, { color: theme.like }]}>
-                  {t('fanClub.createFailed')}
+                  {createError}
                 </Text>
               ) : null}
 
@@ -265,31 +274,6 @@ export default function NewFanClubScreen() {
                   { color: theme.text, borderColor: theme.borderStrong },
                 ]}
               />
-
-              <Text style={[styles.label, { color: theme.text }]}>{t('fanClub.coverLabel')}</Text>
-              <View style={styles.swatchRow}>
-                {COVER_THEMES.map((coverTheme, index) => {
-                  const active = index === themeIndex;
-                  return (
-                    <Pressable
-                      key={coverTheme.iconColor}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      accessibilityLabel={t('fanClub.coverLabel')}
-                      onPress={() => setThemeIndex(index)}
-                      style={[
-                        styles.swatch,
-                        { backgroundColor: coverTheme.colors[0] },
-                        active && { borderColor: theme.accent, borderWidth: 3 },
-                      ]}>
-                      <View
-                        style={[styles.swatchGlow, { backgroundColor: coverTheme.colors[1] }]}
-                      />
-                      {active && <AppIcon name="check" size={18} color="#FFFFFF" />}
-                    </Pressable>
-                  );
-                })}
-              </View>
 
               <Text style={[styles.label, { color: theme.text }]}>
                 {t('fanClub.categoryLabel')}
@@ -399,29 +383,6 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 13,
-  },
-  swatchRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  swatch: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.medium,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderColor: 'transparent',
-  },
-  swatchGlow: {
-    position: 'absolute',
-    right: -14,
-    top: -18,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    opacity: 0.65,
   },
   chipRow: {
     flexDirection: 'row',

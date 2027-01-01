@@ -2132,6 +2132,11 @@ create policy mutes_delete_own on public.mutes
 -- Storage buckets
 --   avatars / banners : public read (they render on public profiles),
 --                       write only under your own account folder.
+--   article-covers /
+--   fan-club-covers   : public read (optional cover images; the color
+--                       gradient remains the fallback when unset),
+--                       write only under your own account folder,
+--                       image mime types only, 5MB cap.
 --   post-media        : PRIVATE bucket. Post media of private profiles
 --                       must not leak through a guessable/shared URL, so
 --                       the app serves it via signed URLs. Reads are
@@ -2145,6 +2150,16 @@ values ('avatars', 'avatars', true),
        ('post-media', 'post-media', false)
 on conflict (id) do nothing;
 
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('article-covers', 'article-covers', true, 5242880,
+        array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+       ('fan-club-covers', 'fan-club-covers', true, 5242880,
+        array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
 drop policy if exists avatars_public_read on storage.objects;
 create policy avatars_public_read on storage.objects
   for select to anon, authenticated
@@ -2155,6 +2170,16 @@ create policy banners_public_read on storage.objects
   for select to anon, authenticated
   using (bucket_id = 'banners');
 
+drop policy if exists article_covers_public_read on storage.objects;
+create policy article_covers_public_read on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'article-covers');
+
+drop policy if exists fan_club_covers_public_read on storage.objects;
+create policy fan_club_covers_public_read on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'fan-club-covers');
+
 drop policy if exists post_media_signed_read on storage.objects;
 create policy post_media_signed_read on storage.objects
   for select to authenticated
@@ -2164,7 +2189,7 @@ drop policy if exists storage_own_folder_insert on storage.objects;
 create policy storage_own_folder_insert on storage.objects
   for insert to authenticated
   with check (
-    bucket_id in ('avatars', 'banners', 'post-media')
+    bucket_id in ('avatars', 'banners', 'post-media', 'article-covers', 'fan-club-covers')
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
@@ -2172,11 +2197,11 @@ drop policy if exists storage_own_folder_update on storage.objects;
 create policy storage_own_folder_update on storage.objects
   for update to authenticated
   using (
-    bucket_id in ('avatars', 'banners', 'post-media')
+    bucket_id in ('avatars', 'banners', 'post-media', 'article-covers', 'fan-club-covers')
     and (storage.foldername(name))[1] = (select auth.uid())::text
   )
   with check (
-    bucket_id in ('avatars', 'banners', 'post-media')
+    bucket_id in ('avatars', 'banners', 'post-media', 'article-covers', 'fan-club-covers')
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
@@ -2184,7 +2209,7 @@ drop policy if exists storage_own_folder_delete on storage.objects;
 create policy storage_own_folder_delete on storage.objects
   for delete to authenticated
   using (
-    bucket_id in ('avatars', 'banners', 'post-media')
+    bucket_id in ('avatars', 'banners', 'post-media', 'article-covers', 'fan-club-covers')
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 

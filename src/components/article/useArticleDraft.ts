@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useFeed } from '@/context/FeedContext';
 import type { Article } from '@/types/sns';
+import { isCoverUploadError } from '@/utils/coverImage';
 
 const AUTOSAVE_DELAY_MS = 2500;
 
@@ -10,6 +11,7 @@ export interface ArticleDraftFields {
   subtitle: string;
   body: string;
   coverColors: [string, string];
+  coverImageUrl: string | null;
   tags: string[];
 }
 
@@ -36,10 +38,11 @@ export function useArticleDraft({
   isPublished,
 }: UseArticleDraftParams) {
   const { saveArticle } = useFeed();
-  const { title, subtitle, body, coverColors, tags } = fields;
+  const { title, subtitle, body, coverColors, coverImageUrl, tags } = fields;
 
   const [publishing, setPublishing] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveError, setSaveError] = useState<'coverUpload' | 'generic' | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
   const articleIdRef = useRef<string | undefined>(initialArticleId);
@@ -59,8 +62,8 @@ export function useArticleDraft({
 
   const fieldsRef = useRef(fields);
   useEffect(() => {
-    fieldsRef.current = { title, subtitle, body, coverColors, tags };
-  }, [title, subtitle, body, coverColors, tags]);
+    fieldsRef.current = { title, subtitle, body, coverColors, coverImageUrl, tags };
+  }, [title, subtitle, body, coverColors, coverImageUrl, tags]);
 
   /** Save as draft. Returns true when the current content is persisted. */
   const saveDraft = useCallback(async (): Promise<boolean> => {
@@ -73,6 +76,7 @@ export function useArticleDraft({
 
     savingRef.current = true;
     setSaveState('saving');
+    setSaveError(null);
     try {
       const saved = await saveArticle({
         id: articleIdRef.current,
@@ -80,12 +84,14 @@ export function useArticleDraft({
         subtitle: currentFields.subtitle,
         body: currentFields.body,
         coverColors: currentFields.coverColors,
+        coverImageUrl: currentFields.coverImageUrl,
         tags: currentFields.tags,
         status: 'draft',
         shareToTimeline: false,
       });
       if (!saved) {
         setSaveState('error');
+        setSaveError('generic');
         return false;
       }
       articleIdRef.current = saved.id;
@@ -95,8 +101,9 @@ export function useArticleDraft({
       const stillDirty = snapshotOf(fieldsRef.current) !== snapshot;
       setSaveState(stillDirty ? 'dirty' : 'saved');
       return !stillDirty;
-    } catch {
+    } catch (error) {
       setSaveState('error');
+      setSaveError(isCoverUploadError(error) ? 'coverUpload' : 'generic');
       return false;
     } finally {
       savingRef.current = false;
@@ -122,6 +129,7 @@ export function useArticleDraft({
         subtitle,
         body,
         coverColors,
+        coverImageUrl,
         tags,
         status: 'published',
         shareToTimeline: isPublished ? false : shareToTimeline,
@@ -144,6 +152,7 @@ export function useArticleDraft({
     hasContent,
     publishing,
     saveState,
+    saveError,
     savedAt,
     saveDraft,
     publish,

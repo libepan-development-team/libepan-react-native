@@ -36,6 +36,9 @@ export interface SaveArticleInput {
   subtitle: string;
   body: string;
   coverColors: [string, string];
+  /** Optional cover image. Local URI before upload, public URL after.
+   *  null clears it; undefined keeps the existing value on update. */
+  coverImageUrl?: string | null;
   tags: string[];
   status: ArticleStatus;
   /** When publishing, optionally share an embedded preview post to the timeline. */
@@ -400,6 +403,8 @@ export interface CreateFanClubInput {
   name: string;
   description: string;
   coverColors: [string, string];
+  /** Optional cover image (local URI before upload, public URL after). */
+  coverImageUrl?: string | null;
   iconColor: string;
   category: FanClubCategory;
 }

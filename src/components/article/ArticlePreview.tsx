@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleBody } from '@/components/sns/ArticleBody';
 import { Avatar } from '@/components/sns/Avatar';
+import { CoverBackground } from '@/components/sns/CoverBackground';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { UserProfile } from '@/types/sns';
@@ -10,6 +11,7 @@ import { formatFullDate } from '@/utils/format';
 
 interface ArticlePreviewProps {
   coverColors: [string, string];
+  coverImageUrl?: string | null;
   title: string;
   subtitle: string;
   readingMinutes: number;
@@ -20,6 +22,7 @@ interface ArticlePreviewProps {
 
 export function ArticlePreview({
   coverColors,
+  coverImageUrl,
   title,
   subtitle,
   readingMinutes,
@@ -34,8 +37,8 @@ export function ArticlePreview({
     <ScrollView
       contentContainerStyle={styles.previewBody}
       showsVerticalScrollIndicator={false}>
-      <View style={[styles.previewCover, { backgroundColor: coverColors[0] }]}>
-        <View style={[styles.coverGlow, { backgroundColor: coverColors[1] }]} />
+      <View style={styles.previewCover}>
+        <CoverBackground coverColors={coverColors} coverImageUrl={coverImageUrl} dimmed />
         <View style={styles.coverMetaPill}>
           <AppIcon name="book" size={12} color="#FFFFFF" />
           <Text style={styles.coverMetaText} numberOfLines={1}>
@@ -100,15 +103,6 @@ const styles = StyleSheet.create({
     paddingVertical: 26,
     gap: 12,
     overflow: 'hidden',
-  },
-  coverGlow: {
-    position: 'absolute',
-    right: -35,
-    top: -45,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    opacity: 0.42,
   },
   coverMetaPill: {
     flexDirection: 'row',

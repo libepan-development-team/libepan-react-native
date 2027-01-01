@@ -9,6 +9,7 @@ import { formatCount, formatRelativeTime, stripMarkdownSyntax } from '@/utils/fo
 import { openHashtag } from '@/utils/openHashtag';
 
 import { AppIcon } from './AppIcon';
+import { CoverBackground } from './CoverBackground';
 import { Avatar } from './Avatar';
 
 export interface ArticleCardProps {
@@ -54,8 +55,12 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
             backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement,
           },
         ]}>
-        <View style={[styles.embeddedCover, { backgroundColor: article.coverColors[0] }]}>
-          <View style={[styles.coverGlow, { backgroundColor: article.coverColors[1] }]} />
+        <View style={styles.embeddedCover}>
+          <CoverBackground
+            coverColors={article.coverColors}
+            coverImageUrl={article.coverImageUrl}
+            dimmed
+          />
           <View style={styles.embeddedBadgeRow}>
             <View style={styles.coverBadge}>
               <AppIcon name="article" size={12} color="#FFFFFF" />
@@ -138,9 +143,14 @@ export function ArticleCard({ article, variant = 'list', onPress }: ArticleCardP
           )}
         </View>
 
-        <View style={[styles.thumb, { backgroundColor: article.coverColors[0] }]}>
-          <View style={[styles.thumbGlow, { backgroundColor: article.coverColors[1] }]} />
-          <AppIcon name="article" size={IconSize.medium} color="#FFFFFF" />
+        <View style={styles.thumb}>
+          <CoverBackground
+            coverColors={article.coverColors}
+            coverImageUrl={article.coverImageUrl}
+          />
+          {!article.coverImageUrl && (
+            <AppIcon name="article" size={IconSize.medium} color="#FFFFFF" />
+          )}
         </View>
       </View>
 
@@ -219,15 +229,6 @@ const styles = StyleSheet.create({
     minHeight: 118,
     justifyContent: 'space-between',
     overflow: 'hidden',
-  },
-  coverGlow: {
-    position: 'absolute',
-    right: -36,
-    top: -36,
-    width: 170,
-    height: 170,
-    borderRadius: Radius.pill,
-    opacity: 0.42,
   },
   embeddedBadgeRow: {
     flexDirection: 'row',
@@ -337,15 +338,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     flexShrink: 0,
-  },
-  thumbGlow: {
-    position: 'absolute',
-    right: -18,
-    top: -18,
-    width: 68,
-    height: 68,
-    borderRadius: Radius.pill,
-    opacity: 0.45,
   },
   listFooter: {
     flexDirection: 'row',

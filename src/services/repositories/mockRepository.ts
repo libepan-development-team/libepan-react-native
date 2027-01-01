@@ -639,6 +639,10 @@ export function createMockRepositories(): DataRepositories {
           subtitle: input.subtitle.trim(),
           body: input.body.trim(),
           coverColors: [input.coverColors[0], input.coverColors[1]],
+          coverImageUrl:
+            input.coverImageUrl === undefined
+              ? prev.coverImageUrl
+              : (input.coverImageUrl ?? undefined),
           tags: normalizedTags,
           readingMinutes,
           status: input.status,
@@ -657,6 +661,7 @@ export function createMockRepositories(): DataRepositories {
           subtitle: input.subtitle.trim(),
           body: input.body.trim(),
           coverColors: [input.coverColors[0], input.coverColors[1]],
+          coverImageUrl: input.coverImageUrl ?? undefined,
           tags: normalizedTags,
           readingMinutes,
           status: input.status,
@@ -1099,6 +1104,7 @@ export function createMockRepositories(): DataRepositories {
         name: input.name.trim(),
         description: input.description.trim(),
         coverColors: [input.coverColors[0], input.coverColors[1]],
+        coverImageUrl: input.coverImageUrl ?? undefined,
         iconColor: input.iconColor,
         ownerId: owner.id,
         owner: { ...owner },
