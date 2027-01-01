@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -26,6 +26,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { HomeTab, RankedPost } from '@/types/sns';
 
+const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 50, minimumViewTime: 600 };
+
 const HOME_TABS: { id: HomeTab; labelKey: TranslationKey; icon: AppIconName }[] = [
   { id: 'for_you', labelKey: 'home.forYou', icon: 'sparkles' },
   { id: 'following', labelKey: 'home.following', icon: 'person' },
@@ -47,6 +49,7 @@ export default function HomeTimelineScreen() {
     toggleLike,
     toggleRepost,
     toggleBookmark,
+    markPostsSeen,
   } = useFeed();
 
   const [activeTab, setActiveTab] = useState<HomeTab>(feedMode);
@@ -94,6 +97,15 @@ export default function HomeTimelineScreen() {
       }
     },
   });
+
+  // Impressions feed the per-profile seen history; shown posts are
+  // demoted on the next ranking pass, not reshuffled immediately.
+  const handleViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: { item: RankedPost }[] }) => {
+      markPostsSeen(viewableItems.map((token) => token.item.post));
+    },
+    [markPostsSeen]
+  );
 
   const renderPostItem = ({ item }: { item: RankedPost }) => (
     <PostCard
@@ -263,6 +275,8 @@ export default function HomeTimelineScreen() {
               data={rankedFeed}
               keyExtractor={(item) => item.post.id}
               renderItem={renderPostItem}
+              viewabilityConfig={VIEWABILITY_CONFIG}
+              onViewableItemsChanged={handleViewableItemsChanged}
               contentContainerStyle={[styles.listContent, { paddingTop: headerHeight }]}
               onScroll={handleScroll}
               scrollEventThrottle={16}

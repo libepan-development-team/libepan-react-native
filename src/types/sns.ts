@@ -303,17 +303,6 @@ export interface RankedPost {
   score: number;
 }
 
-export interface UserSignalContext {
-  currentUserId: string;
-  followingIds: ReadonlySet<string>;
-  /** Explicit and inferred topic affinity weights (0..1+). */
-  interestWeights: Readonly<Record<string, number>>;
-  /** Author affinity accumulated from likes/reposts/replies/follows. */
-  authorAffinity: Readonly<Record<string, number>>;
-  viewedPostIds?: ReadonlySet<string>;
-  nowMs?: number;
-}
-
 
 export type VideoCategory = 'テクノロジー' | 'デザイン' | '音楽' | 'ゲーム' | '日常';
 

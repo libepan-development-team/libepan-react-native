@@ -34,7 +34,9 @@ import type {
   VideoPost,
 } from '@/types/sns';
 import { estimateReadingMinutes } from '@/utils/format';
-import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
+import { toTrendItems } from '@/services/ranking/client';
+import { computeTrends } from '@/services/ranking/engine';
+import { extractHashtags, extractMentions } from '@/utils/hashtag';
 import { isModerated } from '@/utils/moderation';
 import { isPollEnded, normalizePollOptions } from '@/utils/poll';
 import { sortProfilePosts } from '@/utils/posts';
@@ -886,10 +888,23 @@ export function createMockRepositories(): DataRepositories {
 
   const discovery = {
     async getTrends() {
-      return buildHashtagTrends(
-        posts.filter((p) => !isHiddenAuthor(p.authorId)),
-        articles.filter((a) => !isHiddenAuthor(a.authorId))
-      );
+      // Same engine the cloud ranking service runs; the personalized
+      // variant used by the UI goes through fetchTrends instead.
+      const { trends } = computeTrends({
+        items: toTrendItems(
+          posts.filter((p) => !isHiddenAuthor(p.authorId)),
+          articles.filter((a) => !isHiddenAuthor(a.authorId))
+        ),
+        nowMs: Date.now(),
+      });
+      return trends.map((trend) => ({
+        id: `trend_${trend.key}`,
+        category: trend.category,
+        topic: `#${trend.name}`,
+        tag: trend.name,
+        postCount: trend.postCount,
+        velocityScore: trend.velocityScore,
+      }));
     },
   };
 

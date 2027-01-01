@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { aggregateHashtags, buildHashtagTrends } from '@/utils/hashtag';
-import type { TrendTopic, UserProfile } from '@/types/sns';
+import { aggregateHashtags } from '@/utils/hashtag';
+import type { UserProfile } from '@/types/sns';
 import type { FeedData } from './useFeedData';
 import {
   collectKnownUsers,
@@ -78,11 +78,6 @@ export function useFeedSelectors({
     [allPosts, publishedArticles]
   );
 
-  const trends = useMemo<TrendTopic[]>(
-    () => buildHashtagTrends(allPosts, publishedArticles),
-    [allPosts, publishedArticles]
-  );
-
   const getHashtagFeed = useCallback(
     (tag: string) => hashtagFeedFrom(allPosts, publishedArticles, tag),
     [allPosts, publishedArticles]
@@ -121,7 +116,6 @@ export function useFeedSelectors({
     searchPosts,
     searchArticles,
     hashtagStats,
-    trends,
     getHashtagFeed,
     knownUsers,
     findUserByHandle,

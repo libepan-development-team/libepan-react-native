@@ -15,7 +15,7 @@ import type { EngagementSignal } from './useEngagementSignal';
 
 interface UseFeedDataParams {
   repos: DataRepositories;
-  seedInterestWeights: EngagementSignal['seedInterestWeights'];
+  ensureProfileSignals: EngagementSignal['ensureProfileSignals'];
 }
 
 /**
@@ -26,7 +26,7 @@ interface UseFeedDataParams {
  * follow is in flight may carry stale profile counts; such snapshots must
  * not overwrite currentUser/suggestedUsers (see profileRevision below).
  */
-export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
+export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -113,9 +113,9 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
       setFanClubPostsByClub(snapshot.clubPosts);
       setRankSnapshotMs(Date.now());
 
-      seedInterestWeights(snapshot.me.interests);
+      ensureProfileSignals(snapshot.me);
     },
-    [seedInterestWeights]
+    [ensureProfileSignals]
   );
 
   const loadData = useCallback(

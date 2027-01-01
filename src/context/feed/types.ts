@@ -60,6 +60,8 @@ export interface FeedContextValue {
   followingFeed: RankedPost[];
   followingIds: ReadonlySet<string>;
   authorAffinity: Readonly<Record<string, number>>;
+  /** Record feed impressions for the active profile (seen-post demotion). */
+  markPostsSeen: (posts: Post[]) => void;
   refresh: () => Promise<void>;
   createPost: (input: CreatePostInput) => Promise<Post | null>;
   editPost: (postId: string, content: string) => Promise<Post | null>;

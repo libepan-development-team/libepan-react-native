@@ -1,72 +1,135 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { updateAffinityWeights } from '@/services/algorithm';
-import type { EngagementActionType } from '@/types/sns';
-
-const INITIAL_AUTHOR_AFFINITY: Record<string, number> = {
-  user_aoi: 0.35,
-  user_ren: 0.45,
-};
+import {
+  applySignal as applySignalToState,
+  markSeen as markSeenInState,
+  seedProfileSignals,
+  toProfileSignals,
+  type ProfileSignalState,
+} from '@/services/ranking/signals';
+import type { ProfileSignals } from '@/services/ranking/types';
+import type { EngagementActionType, Post, UserProfile } from '@/types/sns';
 
 /**
- * Owns the ranking signal weights (topic interests + author affinity) and
- * the shared ways actions update them, so post/article/profile actions do
- * not each re-implement the updateAffinityWeights + setState pair.
+ * Per-profile ranking signals.
+ *
+ * Learning is scoped to the active profile: each of the (up to 5)
+ * profiles under one Libepan ID keeps its own topic weights, author
+ * affinity, and seen-post history, seeded from that profile's declared
+ * interests. Switching profile therefore changes the For You order and
+ * the personalized trends. State is session-only while the backend is
+ * mock; in production it lives server-side next to the ranking Worker.
  */
 export function useEngagementSignal() {
-  const [interestWeights, setInterestWeights] = useState<Record<string, number>>({});
-  const [authorAffinity, setAuthorAffinity] = useState<Record<string, number>>(
-    INITIAL_AUTHOR_AFFINITY
-  );
+  const [byProfile, setByProfile] = useState<Record<string, ProfileSignalState>>({});
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const byProfileRef = useRef(byProfile);
+  useEffect(() => {
+    byProfileRef.current = byProfile;
+  }, [byProfile]);
+  const activeProfileIdRef = useRef<string | null>(null);
 
-  /** Apply one engagement signal computed from the current weights. */
-  const applySignal = useCallback(
-    (authorId: string, topics: string[], action: EngagementActionType, direction: 1 | -1) => {
-      const next = updateAffinityWeights(
-        authorAffinity,
-        interestWeights,
-        authorId,
-        topics,
-        action,
-        direction
+  /** Register/seed a profile and make it the learning target. */
+  const ensureProfileSignals = useCallback((profile: UserProfile) => {
+    activeProfileIdRef.current = profile.id;
+    setActiveProfileId(profile.id);
+    setByProfile((previous) => {
+      const seeded = seedProfileSignals(
+        previous[profile.id],
+        profile.id,
+        profile.interests,
+        Date.now()
       );
-      setAuthorAffinity(next.authorAffinity);
-      setInterestWeights(next.interestWeights);
-    },
-    [authorAffinity, interestWeights]
-  );
+      if (previous[profile.id] === seeded) return previous;
+      return { ...previous, [profile.id]: seeded };
+    });
+  }, []);
 
-  /**
-   * Follow/unfollow updates each weight map functionally (independently of
-   * the other map's current value), matching the original toggleFollow.
-   */
-  const applyFollowSignal = useCallback(
-    (targetId: string, interests: string[], delta: 1 | -1) => {
-      setAuthorAffinity(
-        (previous) =>
-          updateAffinityWeights(previous, {}, targetId, interests, 'follow', delta).authorAffinity
-      );
-      setInterestWeights(
-        (previous) =>
-          updateAffinityWeights({}, previous, targetId, interests, 'follow', delta).interestWeights
-      );
+  const updateActive = useCallback(
+    (update: (state: ProfileSignalState) => ProfileSignalState) => {
+      const profileId = activeProfileIdRef.current;
+      if (!profileId) return;
+      setByProfile((previous) => {
+        const current = previous[profileId];
+        if (!current) return previous;
+        const nextState = update(current);
+        if (nextState === current) return previous;
+        return { ...previous, [profileId]: nextState };
+      });
     },
     []
   );
 
-  /** Seed interest weights from the profile's interests, once. */
-  const seedInterestWeights = useCallback((interests: string[]) => {
-    setInterestWeights((prev) => {
-      if (Object.keys(prev).length > 0) return prev;
-      const seeded: Record<string, number> = {};
-      for (const topic of interests) {
-        seeded[topic.toLowerCase()] = 0.75;
-      }
-      return seeded;
-    });
-  }, []);
+  /** Apply one engagement signal to the active profile. */
+  const applySignal = useCallback(
+    (authorId: string, topics: string[], action: EngagementActionType, direction: 1 | -1) => {
+      updateActive((state) =>
+        applySignalToState(state, { authorId, topics, action, direction }, Date.now())
+      );
+    },
+    [updateActive]
+  );
 
-  return { interestWeights, authorAffinity, applySignal, applyFollowSignal, seedInterestWeights };
+  /** Follow/unfollow is the strongest explicit affinity signal. */
+  const applyFollowSignal = useCallback(
+    (targetId: string, interests: string[], delta: 1 | -1) => {
+      applySignal(targetId, interests, 'follow', delta);
+    },
+    [applySignal]
+  );
+
+  /** Feed impressions: shown posts are demoted on the next ranking pass. */
+  const markPostsSeen = useCallback(
+    (posts: Post[]) => {
+      if (posts.length === 0) return;
+      updateActive((state) =>
+        markSeenInState(
+          state,
+          posts.map((post) => ({ id: post.id, authorId: post.authorId, topics: post.topics })),
+          Date.now()
+        )
+      );
+    },
+    [updateActive]
+  );
+
+  /**
+   * Wire summary for the ranking service, read imperatively so ranking
+   * passes snapshot the signals instead of re-running on every like.
+   */
+  const getSignalsSnapshot = useCallback(
+    (
+      profile: UserProfile,
+      followingIds: Iterable<string>,
+      language: string
+    ): ProfileSignals => {
+      const state =
+        byProfileRef.current[profile.id] ??
+        seedProfileSignals(undefined, profile.id, profile.interests, Date.now());
+      return toProfileSignals(state, followingIds, language);
+    },
+    []
+  );
+
+  const activeState = activeProfileId ? byProfile[activeProfileId] : undefined;
+  const interestWeights = useMemo(
+    () => activeState?.topicWeights ?? {},
+    [activeState?.topicWeights]
+  );
+  const authorAffinity = useMemo(
+    () => activeState?.authorAffinity ?? {},
+    [activeState?.authorAffinity]
+  );
+
+  return {
+    interestWeights,
+    authorAffinity,
+    applySignal,
+    applyFollowSignal,
+    markPostsSeen,
+    ensureProfileSignals,
+    getSignalsSnapshot,
+  };
 }
 
 export type EngagementSignal = ReturnType<typeof useEngagementSignal>;

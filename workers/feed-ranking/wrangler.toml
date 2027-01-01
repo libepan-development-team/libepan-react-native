@@ -1,0 +1,6 @@
+# Libepan feed-ranking Worker.
+# No account IDs or tokens belong in this file (public repository);
+# `wrangler deploy` uses your local Cloudflare login.
+name = "libepan-feed-ranking"
+main = "src/index.ts"
+compatibility_date = "2026-12-17"

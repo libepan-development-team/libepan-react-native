@@ -1,4 +1,4 @@
-import type { Article, Post, TrendTopic } from '@/types/sns';
+import type { Article, Post } from '@/types/sns';
 
 /**
  * Single source of truth for hashtag / mention rules.
@@ -288,27 +288,6 @@ export function aggregateHashtags(
       };
     })
     .sort((a, b) => b.score - a.score || b.count - a.count);
-}
-
-/** Build explore trends from actual hashtag usage instead of fixed mock values. */
-export function buildHashtagTrends(
-  posts: Post[],
-  articles: Article[],
-  limit = 6,
-  nowMs = Date.now()
-): TrendTopic[] {
-  return aggregateHashtags(posts, articles, nowMs)
-    .slice(0, limit)
-    .map((stat) => ({
-      id: `trend_${stat.key}`,
-      // Locale-independent category code; the UI maps it to a
-      // translated label (explore.trending / explore.trendCategory).
-      category: stat.recentCount >= 3 ? 'trending' : 'hashtagTrend',
-      topic: `#${stat.name}`,
-      tag: stat.name,
-      postCount: stat.count,
-      velocityScore: Math.max(1, Math.round(stat.score * 10)),
-    }));
 }
 
 /**

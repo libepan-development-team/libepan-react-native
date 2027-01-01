@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
+import { useTranslation } from '@/i18n';
 import { getRepositories } from '@/services/repositories';
 import { resolveProfileMode } from '@/utils/profileMode';
 import { useAppSettings } from './AppSettingsContext';
@@ -28,10 +29,17 @@ const FeedContext = createContext<FeedContextValue | null>(null);
 export function FeedProvider({ children }: { children: ReactNode }) {
   const repos = useMemo(() => getRepositories(), []);
 
-  const { interestWeights, authorAffinity, applySignal, applyFollowSignal, seedInterestWeights } =
-    useEngagementSignal();
+  const {
+    authorAffinity,
+    applySignal,
+    applyFollowSignal,
+    markPostsSeen,
+    ensureProfileSignals,
+    getSignalsSnapshot,
+  } = useEngagementSignal();
+  const { locale } = useTranslation();
 
-  const data = useFeedData({ repos, seedInterestWeights });
+  const data = useFeedData({ repos, ensureProfileSignals });
   const {
     isLoading,
     isRefreshing,
@@ -59,21 +67,22 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     searchPosts,
     searchArticles,
     hashtagStats,
-    trends,
     getHashtagFeed,
     knownUsers,
     findUserByHandle,
     unreadNotificationsCount,
   } = useFeedSelectors(data);
 
-  const { feedMode, setFeedMode, rankedFeed, forYouFeed, followingFeed } = useRankedFeed({
-    allPosts,
-    currentUser,
-    followingIds,
-    interestWeights,
-    authorAffinity,
-    rankSnapshotMs: data.rankSnapshotMs,
-  });
+  const { feedMode, setFeedMode, rankedFeed, forYouFeed, followingFeed, trends, isRanking } =
+    useRankedFeed({
+      allPosts,
+      publishedArticles,
+      currentUser,
+      followingIds,
+      getSignalsSnapshot,
+      language: locale,
+      rankSnapshotMs: data.rankSnapshotMs,
+    });
 
   const {
     createPost,
@@ -217,7 +226,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FeedContextValue>(
     () => ({
       dataSourceMode: repos.mode,
-      isLoading,
+      isLoading: isLoading || (isRanking && forYouFeed.length === 0 && allPosts.length > 0),
       isRefreshing,
       currentUser,
       account: data.account,
@@ -242,6 +251,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       followingFeed,
       followingIds,
       authorAffinity,
+      markPostsSeen,
       refresh,
       createPost,
       editPost,
@@ -299,6 +309,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     [
       repos.mode,
       isLoading,
+      isRanking,
       isRefreshing,
       currentUser,
       data.account,
@@ -323,6 +334,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       followingFeed,
       followingIds,
       authorAffinity,
+      markPostsSeen,
       refresh,
       createPost,
       editPost,

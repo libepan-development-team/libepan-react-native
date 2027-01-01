@@ -1,0 +1,1 @@
+{"devDependencies":{"typescript":"^6.0.3","wrangler":"^4.0.0"},"name":"libepan-feed-ranking","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","typecheck":"tsc --noEmit -p tsconfig.json"},"version":"0.1.0"}
