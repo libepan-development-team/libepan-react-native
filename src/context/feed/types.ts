@@ -57,7 +57,6 @@ export interface FeedContextValue {
   forYouFeed: RankedPost[];
   followingFeed: RankedPost[];
   followingIds: ReadonlySet<string>;
-  interestWeights: Readonly<Record<string, number>>;
   authorAffinity: Readonly<Record<string, number>>;
   refresh: () => Promise<void>;
   createPost: (input: CreatePostInput) => Promise<Post | null>;

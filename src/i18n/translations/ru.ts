@@ -176,7 +176,6 @@ export const ru: TranslationDict = {
   'profile.posts': 'Посты',
   'profile.likes': 'Нравится',
   'profile.saved': 'Сохранённое',
-  'profile.interestTags': 'Предполагаемые интересы (учитываются ваши реакции)',
   'profile.noArticlesYet': 'Статей пока нет.',
   'profile.noPostsInTab': 'В этой вкладке пока пусто.',
   'profile.noPostsYet': 'Постов пока нет.',

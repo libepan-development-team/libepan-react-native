@@ -176,7 +176,6 @@ export const uk: TranslationDict = {
   'profile.posts': 'Дописи',
   'profile.likes': 'Подобається',
   'profile.saved': 'Збережене',
-  'profile.interestTags': 'Ймовірні інтереси (враховуються ваші реакції)',
   'profile.noArticlesYet': 'Статей поки немає.',
   'profile.noPostsInTab': 'У цій вкладці поки порожньо.',
   'profile.noPostsYet': 'Дописів поки немає.',

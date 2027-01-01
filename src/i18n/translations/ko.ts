@@ -176,7 +176,6 @@ export const ko: TranslationDict = {
   'profile.posts': '게시물',
   'profile.likes': '좋아요',
   'profile.saved': '저장됨',
-  'profile.interestTags': '추정 관심 태그(반응을 통해 자동 학습)',
   'profile.noArticlesYet': '아직 글이 없어요.',
   'profile.noPostsInTab': '이 탭에는 아직 아무것도 없어요.',
   'profile.noPostsYet': '아직 게시물이 없어요.',

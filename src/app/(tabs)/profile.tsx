@@ -41,7 +41,6 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     allPosts,
     myArticles,
     dataSourceMode,
-    interestWeights,
     unreadNotificationsCount,
     toggleLike,
     toggleRepost,
@@ -57,14 +56,6 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     setLastParamTab(paramTab);
     setActiveTab(paramTab);
   }
-
-  const topInterests = useMemo(
-    () =>
-      Object.entries(interestWeights)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 6),
-    [interestWeights]
-  );
 
   const visiblePosts = useMemo<Post[]>(() => {
     if (!currentUser || activeTab === 'articles') return [];
@@ -219,25 +210,6 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             {t('profile.articles')}
           </Text>
         </View>
-
-        {topInterests.length > 0 && (
-          <View style={styles.interestWrap}>
-            <Text style={[styles.interestTitle, { color: theme.textSecondary }]}>
-              {t('profile.interestTags')}
-            </Text>
-            <View style={styles.interestChips}>
-              {topInterests.map(([tag, weight]) => (
-                <View
-                  key={tag}
-                  style={[styles.interestChip, { backgroundColor: theme.accentSoft }]}>
-                  <Text style={[styles.interestChipText, { color: theme.accent }]}>
-                    #{tag} {weight.toFixed(2)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
       </View>
 
       <View style={{ borderBottomWidth: Hairline, borderBottomColor: theme.border }}>
@@ -409,27 +381,6 @@ const styles = StyleSheet.create({
   },
   statNum: {
     ...Typography.subheadStrong,
-    fontVariant: ['tabular-nums'],
-  },
-  interestWrap: {
-    marginTop: Spacing.lg,
-    gap: Spacing.sm,
-  },
-  interestTitle: {
-    ...Typography.captionStrong,
-  },
-  interestChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  interestChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.pill,
-  },
-  interestChipText: {
-    ...Typography.captionStrong,
     fontVariant: ['tabular-nums'],
   },
   emptyWrap: {

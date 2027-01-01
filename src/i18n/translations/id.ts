@@ -176,7 +176,6 @@ export const id: TranslationDict = {
   'profile.posts': 'Postingan',
   'profile.likes': 'Suka',
   'profile.saved': 'Tersimpan',
-  'profile.interestTags': 'Perkiraan minat (dipelajari dari reaksi Anda)',
   'profile.noArticlesYet': 'Belum ada artikel.',
   'profile.noPostsInTab': 'Belum ada apa pun di tab ini.',
   'profile.noPostsYet': 'Belum ada postingan.',

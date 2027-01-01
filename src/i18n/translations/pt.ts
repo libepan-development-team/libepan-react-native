@@ -176,7 +176,6 @@ export const pt: TranslationDict = {
   'profile.posts': 'Publicações',
   'profile.likes': 'Curtidas',
   'profile.saved': 'Salvos',
-  'profile.interestTags': 'Interesses estimados (aprendidos com suas reações)',
   'profile.noArticlesYet': 'Ainda não há artigos.',
   'profile.noPostsInTab': 'Nada nesta aba ainda.',
   'profile.noPostsYet': 'Ainda não há publicações.',

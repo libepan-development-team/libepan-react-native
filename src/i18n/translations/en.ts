@@ -193,7 +193,6 @@ export const en: TranslationDict = {
   'profile.posts': 'Posts',
   'profile.likes': 'Likes',
   'profile.saved': 'Saved',
-  'profile.interestTags': 'Estimated interests (learned from your reactions)',
   'profile.noArticlesYet': 'No articles yet.',
   'profile.noPostsInTab': 'Nothing in this tab yet.',
   'profile.noPostsYet': 'No posts yet.',

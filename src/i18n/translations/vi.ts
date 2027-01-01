@@ -176,7 +176,6 @@ export const vi: TranslationDict = {
   'profile.posts': 'Bài đăng',
   'profile.likes': 'Lượt thích',
   'profile.saved': 'Đã lưu',
-  'profile.interestTags': 'Sở thích ước tính (học từ phản ứng của bạn)',
   'profile.noArticlesYet': 'Chưa có bài viết nào.',
   'profile.noPostsInTab': 'Chưa có gì trong tab này.',
   'profile.noPostsYet': 'Chưa có bài đăng nào.',

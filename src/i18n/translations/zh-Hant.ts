@@ -176,7 +176,6 @@ export const zh_Hant: TranslationDict = {
   'profile.posts': '貼文',
   'profile.likes': '喜歡',
   'profile.saved': '已儲存',
-  'profile.interestTags': '推估的興趣標籤（依你的反應自動學習）',
   'profile.noArticlesYet': '還沒有文章。',
   'profile.noPostsInTab': '這個分頁還沒有內容。',
   'profile.noPostsYet': '還沒有貼文。',

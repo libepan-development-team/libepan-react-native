@@ -209,7 +209,6 @@ export const ja = {
   'profile.posts': '投稿',
   'profile.likes': 'いいね',
   'profile.saved': '保存',
-  'profile.interestTags': 'アルゴリズム推定の興味タグ（反応で自動学習）',
   'profile.noArticlesYet': 'まだ記事がありません。',
   'profile.noPostsInTab': 'このタブにはまだ投稿がありません。',
   'profile.noPostsYet': 'まだ投稿がありません。',

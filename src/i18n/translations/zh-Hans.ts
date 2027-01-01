@@ -176,7 +176,6 @@ export const zh_Hans: TranslationDict = {
   'profile.posts': '帖子',
   'profile.likes': '点赞',
   'profile.saved': '已保存',
-  'profile.interestTags': '推测的兴趣标签（根据你的反应自动学习）',
   'profile.noArticlesYet': '还没有文章。',
   'profile.noPostsInTab': '这个标签页还没有内容。',
   'profile.noPostsYet': '还没有帖子。',
