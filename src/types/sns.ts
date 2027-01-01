@@ -68,6 +68,46 @@ export const MAX_PROFILES_PER_ACCOUNT = 5;
  */
 export type ProfileMode = 'private' | 'public' | 'creator';
 
+/**
+ * Operator moderation state of a profile, set from the management console:
+ * - active: normal account
+ * - suspended: temporarily suspended; content is hidden everywhere and the
+ *   profile shows a suspension notice instead of posts
+ * - banned: permanently removed; same display treatment as suspended
+ */
+export type ModerationStatus = 'active' | 'suspended' | 'banned';
+
+/** Why a post or account was reported to the operators. */
+export type ReportReason =
+  | 'spam'
+  | 'harassment'
+  | 'hate'
+  | 'violence'
+  | 'sexual'
+  | 'misinformation'
+  | 'impersonation'
+  | 'other';
+
+export type ReportTargetType = 'post' | 'user';
+
+/** Operator-side lifecycle of a report (reviewed in the management console). */
+export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
+
+/** A report filed by a profile against a post or another profile. */
+export interface Report {
+  id: string;
+  reporterId: string;
+  targetType: ReportTargetType;
+  /** Set when targetType is 'post'. */
+  targetPostId?: string;
+  /** Author of the reported post, or the reported profile itself. */
+  targetUserId: string;
+  reason: ReportReason;
+  detail?: string;
+  status: ReportStatus;
+  createdAt: string;
+}
+
 export interface UserProfile {
   id: string;
   /** Owning account; set for the signed-in person's own profiles. */
@@ -90,6 +130,8 @@ export interface UserProfile {
   isPrivate?: boolean;
   /** Visibility/role of this profile; absent on legacy rows (derive from isPrivate). */
   profileMode?: ProfileMode;
+  /** Operator moderation state; absent means 'active'. */
+  moderationStatus?: ModerationStatus;
   followersCount: number;
   followingCount: number;
   postsCount: number;

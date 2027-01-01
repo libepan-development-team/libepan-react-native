@@ -12,6 +12,8 @@ import type {
   LibepanAccount,
   NotificationItem,
   Post,
+  Report,
+  ReportReason,
   SaveArticleInput,
   TrendTopic,
   UpdateProfileInput,
@@ -153,6 +155,41 @@ export interface FanClubRepository {
   deleteFanClubPostComment(commentId: string, authorId: string): Promise<void>;
 }
 
+/** Block/mute state of one profile, with the profiles resolved for lists. */
+export interface SafetyState {
+  blockedUserIds: string[];
+  mutedUserIds: string[];
+  blockedUsers: UserProfile[];
+  mutedUsers: UserProfile[];
+}
+
+/**
+ * Safety features: reports to the operators plus per-profile block/mute.
+ * Blocking also severs the follow graph in both directions; muting only
+ * suppresses display and is never signalled to the muted profile.
+ */
+export interface SafetyRepository {
+  getSafetyState(viewerId: string): Promise<SafetyState>;
+  /** File a report against a post; duplicate open reports are not stacked. */
+  reportPost(
+    reporterId: string,
+    postId: string,
+    reason: ReportReason,
+    detail?: string
+  ): Promise<Report>;
+  /** File a report against a profile; duplicate open reports are not stacked. */
+  reportUser(
+    reporterId: string,
+    targetUserId: string,
+    reason: ReportReason,
+    detail?: string
+  ): Promise<Report>;
+  blockUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
+  unblockUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
+  muteUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
+  unmuteUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
+}
+
 export interface DataRepositories {
   mode: 'mock' | 'supabase';
   feed: FeedRepository;
@@ -163,4 +200,5 @@ export interface DataRepositories {
   discovery: DiscoveryRepository;
   videos: VideoRepository;
   fanClubs: FanClubRepository;
+  safety: SafetyRepository;
 }

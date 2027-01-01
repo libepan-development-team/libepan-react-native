@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { DataRepositories } from '@/services/repositories';
+import type { DataRepositories, SafetyState } from '@/services/repositories';
 import type {
   Article,
   FanClub,
@@ -48,13 +48,21 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
   const followRevisionRef = useRef(0);
   const [pendingFollowIds, setPendingFollowIds] = useState<ReadonlySet<string>>(new Set());
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  // Per-profile block/mute state; reloaded with every snapshot so
+  // switching profiles switches the safety viewpoint too.
+  const [safetyState, setSafetyState] = useState<SafetyState>({
+    blockedUserIds: [],
+    mutedUserIds: [],
+    blockedUsers: [],
+    mutedUsers: [],
+  });
   const [rankSnapshotMs, setRankSnapshotMs] = useState(() => Date.now());
 
   const fetchSnapshot = useCallback(async () => {
     const profileRevision = followRequestsRef.current.size ? null : followRevisionRef.current;
     const me = await repos.profiles.getCurrentUser();
     const accountInfo = await repos.accounts.getAccount();
-    const [candidates, pubArticles, mineArticles, users, notifList, videoList, clubList] =
+    const [candidates, pubArticles, mineArticles, users, notifList, videoList, clubList, safety] =
       await Promise.all([
         repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
         repos.articles.getPublishedArticles(),
@@ -63,6 +71,7 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
         repos.notifications.getNotifications(me.id),
         repos.videos.getVideos(me.id),
         repos.fanClubs.getFanClubs(me.id),
+        repos.safety.getSafetyState(me.id),
       ]);
     // Members-only feeds are loaded for joined clubs only.
     const joinedPosts = await Promise.all(
@@ -80,6 +89,7 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
       notifList,
       videoList,
       clubList,
+      safety,
       clubPosts: Object.fromEntries(joinedPosts) as Record<string, FanClubPost[]>,
       profileRevision,
     };
@@ -99,6 +109,7 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
       setNotifications(snapshot.notifList);
       setVideos(snapshot.videoList);
       setFanClubs(snapshot.clubList);
+      setSafetyState(snapshot.safety);
       setFanClubPostsByClub(snapshot.clubPosts);
       setRankSnapshotMs(Date.now());
 
@@ -190,6 +201,8 @@ export function useFeedData({ repos, seedInterestWeights }: UseFeedDataParams) {
     setSuggestedUsers,
     notifications,
     setNotifications,
+    safetyState,
+    setSafetyState,
     pendingFollowIds,
     setPendingFollowIds,
     followRequestsRef,

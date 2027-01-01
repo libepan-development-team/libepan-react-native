@@ -54,6 +54,7 @@ export default function ExploreScreen() {
     searchArticles,
     searchFanClubs,
     fanClubs,
+    mutedUserIds,
     toggleLike,
     toggleRepost,
     toggleBookmark,
@@ -375,9 +376,11 @@ export default function ExploreScreen() {
                 </Text>
               </View>
 
-              {suggestedUsers.map((user) => (
-                <UserRow key={user.id} user={user} />
-              ))}
+              {suggestedUsers
+                .filter((user) => !mutedUserIds.has(user.id))
+                .map((user) => (
+                  <UserRow key={user.id} user={user} />
+                ))}
             </>
           ) : (
             <>

@@ -13,6 +13,8 @@ import type {
   NotificationItem,
   Post,
   RankedPost,
+  Report,
+  ReportReason,
   SaveArticleInput,
   TrendTopic,
   UpdateProfileInput,
@@ -118,4 +120,22 @@ export interface FeedContextValue {
   findUserByHandle: (handle: string) => UserProfile | null;
   /** Current user + suggested users + authors seen in the feed. */
   knownUsers: UserProfile[];
+  /** Profiles the active profile has blocked (per-profile state). */
+  blockedUserIds: ReadonlySet<string>;
+  /** Profiles the active profile has muted (per-profile state). */
+  mutedUserIds: ReadonlySet<string>;
+  /** Blocked profiles resolved for the settings list. */
+  blockedUsers: UserProfile[];
+  /** Muted profiles resolved for the settings list. */
+  mutedUsers: UserProfile[];
+  /** Report a post to the operators. */
+  reportPost: (postId: string, reason: ReportReason, detail?: string) => Promise<Report | null>;
+  /** Report a profile to the operators. */
+  reportUser: (userId: string, reason: ReportReason, detail?: string) => Promise<Report | null>;
+  /** Block a profile: severs follows both ways and hides their content. */
+  blockUser: (userId: string) => Promise<void>;
+  unblockUser: (userId: string) => Promise<void>;
+  /** Mute a profile: hides their content without notifying them. */
+  muteUser: (userId: string) => Promise<void>;
+  unmuteUser: (userId: string) => Promise<void>;
 }

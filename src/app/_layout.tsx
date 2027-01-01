@@ -9,6 +9,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { DesktopSidebar } from '@/components/sns/DesktopSidebar';
 import { DesktopRightRail } from '@/components/sns/DesktopRightRail';
 import { SideDrawer } from '@/components/sns/SideDrawer';
+import { ToastHost } from '@/components/sns/Toast';
 import {
   Colors,
   DesktopColumnGap,
@@ -185,6 +186,7 @@ function RootLayoutInner() {
               </View>
             </View>
             <RootOverlayHost />
+            <ToastHost />
           </DrawerProvider>
         </FeedProvider>
       </ThemeProvider>

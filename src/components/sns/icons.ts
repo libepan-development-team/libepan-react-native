@@ -89,7 +89,8 @@ export type AppIconName =
   | 'users'
   | 'switchProfile'
   | 'insights'
-  | 'insightsFilled';
+  | 'insightsFilled'
+  | 'flag';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
 const f = (d: string): IconElement => ({ type: 'path', d, filled: true });
@@ -384,6 +385,11 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
     { type: 'rect', x: 6.9, y: 13.8, width: 3.4, height: 6.6, rx: 1, filled: true },
     { type: 'rect', x: 11.5, y: 9.4, width: 3.4, height: 11, rx: 1, filled: true },
     { type: 'rect', x: 16.1, y: 5.4, width: 3.4, height: 15, rx: 1, filled: true },
+  ],
+  // Report flag: pole with a waving pennant.
+  flag: [
+    l(5.6, 3.8, 5.6, 20.6),
+    p('M5.6 4.6h11.8l-2.6 3.6 2.6 3.6H5.6'),
   ],
   users: [
     c(9.2, 8.6, 3.4),

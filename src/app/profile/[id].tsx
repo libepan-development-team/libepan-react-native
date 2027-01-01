@@ -12,6 +12,8 @@ import { EmptyState } from '@/components/sns/EmptyState';
 import { FollowButton } from '@/components/sns/FollowButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
+import { ProfileMoreMenu } from '@/components/sns/ProfileMoreMenu';
+import { useSafetyConfirm } from '@/components/sns/useSafetyConfirm';
 import { ProfileWebsiteLink } from '@/components/sns/ProfileWebsiteLink';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -21,6 +23,7 @@ import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { sortProfilePosts } from '@/utils/posts';
+import { resolveModerationStatus } from '@/utils/moderation';
 import { resolveProfileMode } from '@/utils/profileMode';
 
 import { OwnProfile } from '../(tabs)/profile';
@@ -73,8 +76,9 @@ function PublicProfile({ userId }: { userId: string }) {
   const { locale, t } = useTranslation();
   const {
     allPosts, suggestedUsers, publishedArticles, loadProfile, toggleLike, toggleRepost,
-    toggleBookmark, ownProfiles, switchProfile,
+    toggleBookmark, ownProfiles, switchProfile, blockedUserIds, mutedUserIds,
   } = useFeed();
+  const { unblockWithToast, unmuteWithToast } = useSafetyConfirm();
   const isOwnOtherProfile = ownProfiles.some((profile) => profile.id === userId);
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [attempt, setAttempt] = useState(0);
@@ -146,9 +150,17 @@ function PublicProfile({ userId }: { userId: string }) {
   // Private account: non-followers only see identity + the lock notice.
   const locked =
     resolveProfileMode(profile) === 'private' && !profile.isFollowing && !isOwnOtherProfile;
+  // Safety states: suspended/banned (operator), blocked and muted (viewer)
+  // all hide the profile's content behind a notice.
+  const moderation = resolveModerationStatus(profile);
+  const moderated = moderation !== 'active' && !isOwnOtherProfile;
+  const isBlocked = blockedUserIds.has(userId) && !isOwnOtherProfile;
+  const isMuted = mutedUserIds.has(userId) && !isOwnOtherProfile;
+  const contentHidden = locked || moderated || isBlocked || isMuted;
+  const identityOnly = moderated || isBlocked;
   return (
     <FlatList<Post | Article>
-      data={locked ? [] : tab === 'posts' ? posts : articles}
+      data={contentHidden ? [] : tab === 'posts' ? posts : articles}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => 'content' in item ? (
         <PostCard post={item} onLike={toggleLike} onRepost={toggleRepost}
@@ -171,7 +183,7 @@ function PublicProfile({ userId }: { userId: string }) {
                 <Avatar name={profile.displayName} color={profile.avatarColor} uri={profile.avatarUrl} size={84}
                   borderWidth={4} borderColor={theme.background} />
               </View>
-              {isOwnOtherProfile ? (
+              {moderated ? null : isOwnOtherProfile ? (
                 <Pressable
                   onPress={() => void switchProfile(userId)}
                   accessibilityRole="button"
@@ -189,7 +201,28 @@ function PublicProfile({ userId }: { userId: string }) {
                   </Text>
                 </Pressable>
               ) : (
-                <FollowButton userId={userId} />
+                <View style={styles.profileActions}>
+                  {isBlocked ? (
+                    <Pressable
+                      onPress={() => void unblockWithToast(profile)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('safety.unblockUser', { handle: profile.handle })}
+                      style={({ pressed }) => [
+                        styles.unblockButton,
+                        {
+                          backgroundColor: theme.inverseBg,
+                          opacity: pressed ? Motion.pressedOpacity : 1,
+                        },
+                      ]}>
+                      <Text style={[styles.switchButtonText, { color: theme.inverseText }]}>
+                        {t('safety.unblock')}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <FollowButton userId={userId} />
+                  )}
+                  <ProfileMoreMenu user={profile} />
+                </View>
               )}
             </View>
             <View style={styles.nameRow}>
@@ -205,10 +238,13 @@ function PublicProfile({ userId }: { userId: string }) {
               )}
             </View>
             <Text style={[styles.handle, { color: theme.textSecondary }]}>@{profile.handle}</Text>
-            {profile.bio.length > 0 && <RichPostText content={profile.bio} style={styles.bio} />}
-            {!locked && profile.linkUrl ? (
+            {!identityOnly && profile.bio.length > 0 && (
+              <RichPostText content={profile.bio} style={styles.bio} />
+            )}
+            {!locked && !identityOnly && profile.linkUrl ? (
               <ProfileWebsiteLink linkUrl={profile.linkUrl} />
             ) : null}
+            {!identityOnly && (
             <View style={styles.stats}>
               <Pressable
                 accessibilityRole="button"
@@ -245,8 +281,9 @@ function PublicProfile({ userId }: { userId: string }) {
                 </Text>
               </Pressable>
             </View>
+            )}
           </View>
-          {!locked && (
+          {!contentHidden && (
             <NativeSegmentedTabs
               items={[
                 { id: 'posts', label: t('profile.posts') },
@@ -258,7 +295,44 @@ function PublicProfile({ userId }: { userId: string }) {
         </View>
       }
       ListEmptyComponent={
-        locked ? (
+        moderated ? (
+          <EmptyState
+            icon="shield"
+            title={t(moderation === 'banned' ? 'safety.bannedTitle' : 'safety.suspendedTitle')}
+            message={t(moderation === 'banned' ? 'safety.bannedBody' : 'safety.suspendedBody')}
+          />
+        ) : isBlocked ? (
+          <EmptyState
+            icon="block"
+            title={t('safety.blockedNoticeTitle', { handle: profile.handle })}
+            message={t('safety.blockedNoticeBody')}>
+            <Pressable
+              onPress={() => void unblockWithToast(profile)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.noticeButton,
+                { backgroundColor: theme.accent, opacity: pressed ? Motion.pressedOpacity : 1 },
+              ]}>
+              <Text style={[styles.switchButtonText, { color: theme.inverseText }]}>
+                {t('safety.unblock')}
+              </Text>
+            </Pressable>
+          </EmptyState>
+        ) : isMuted ? (
+          <EmptyState icon="mute" message={t('safety.mutedNoticeBody')}>
+            <Pressable
+              onPress={() => void unmuteWithToast(profile)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.noticeButton,
+                { backgroundColor: theme.accent, opacity: pressed ? Motion.pressedOpacity : 1 },
+              ]}>
+              <Text style={[styles.switchButtonText, { color: theme.inverseText }]}>
+                {t('safety.unmute')}
+              </Text>
+            </Pressable>
+          </EmptyState>
+        ) : locked ? (
           <EmptyState
             icon="lock"
             title={t('profile.privateAccountTitle')}
@@ -286,6 +360,21 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   switchButtonText: { fontSize: 14, fontWeight: '700' },
+  profileActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  unblockButton: {
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeButton: {
+    minHeight: TouchTarget,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',

@@ -27,4 +27,4 @@ export function resetRepositoriesForTesting(): void {
   cachedRepositories = null;
 }
 
-export type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
+export type { DataRepositories, FeedQueryOptions, SafetyState, ToggleResult } from './types';

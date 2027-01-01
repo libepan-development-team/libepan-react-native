@@ -26,6 +26,8 @@ import type {
   EngagementEvent,
   NotificationItem,
   Post,
+  Report,
+  ReportReason,
   SaveArticleInput,
   UpdateProfileInput,
   UserProfile,
@@ -33,11 +35,12 @@ import type {
 } from '@/types/sns';
 import { estimateReadingMinutes } from '@/utils/format';
 import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
+import { isModerated } from '@/utils/moderation';
 import { isPollEnded, normalizePollOptions } from '@/utils/poll';
 import { sortProfilePosts } from '@/utils/posts';
 import { nextProfileMode, resolveProfileMode } from '@/utils/profileMode';
 
-import type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
+import type { DataRepositories, FeedQueryOptions, SafetyState, ToggleResult } from './types';
 
 function cloneArticle(article: Article, users: Map<string, UserProfile>): Article {
   const author = users.get(article.authorId) ?? article.author;
@@ -193,6 +196,64 @@ export function createMockRepositories(): DataRepositories {
     isFollowing: follows.has(`${viewerId}->${user.id}`),
     followRequestPending: followRequests.has(`${viewerId}->${user.id}`),
   });
+  // Safety state is per profile (switching profiles switches viewpoint):
+  // blocks/mutes are `${viewerId}->${targetId}` edges, reports accumulate
+  // for the operators to review in the management console.
+  const blocks = new Set<string>();
+  const mutes = new Set<string>();
+  let reports: Report[] = [];
+  let reportCounter = 100;
+  const isBlockedBy = (viewerId: string, targetId: string) =>
+    blocks.has(`${viewerId}->${targetId}`);
+  const isMutedBy = (viewerId: string, targetId: string) =>
+    mutes.has(`${viewerId}->${targetId}`);
+  /**
+   * Content by this author must not be shown to the viewer: the viewer
+   * blocked or muted them, or the operators suspended/banned them.
+   * The account's own profiles are never hidden from each other.
+   */
+  const isHiddenAuthor = (authorId: string, viewerId: string = activeProfileId): boolean => {
+    if (authorId === viewerId || isOwnProfile(authorId)) return false;
+    if (isBlockedBy(viewerId, authorId) || isMutedBy(viewerId, authorId)) return true;
+    return isModerated(users.get(authorId));
+  };
+  /**
+   * Identity-level exclusion for user search/suggestions/connections:
+   * blocked and suspended/banned profiles disappear, while muted profiles
+   * stay findable (X behaviour) so they can be unmuted from their profile.
+   */
+  const isHiddenIdentity = (userId: string, viewerId: string = activeProfileId): boolean => {
+    if (userId === viewerId || isOwnProfile(userId)) return false;
+    if (isBlockedBy(viewerId, userId)) return true;
+    return isModerated(users.get(userId));
+  };
+  const safetyStateFor = (viewerId: string): SafetyState => {
+    const idsOf = (edges: Set<string>) =>
+      Array.from(edges)
+        .filter((edge) => edge.startsWith(`${viewerId}->`))
+        .map((edge) => edge.slice(viewerId.length + 2));
+    const blockedUserIds = idsOf(blocks);
+    const mutedUserIds = idsOf(mutes);
+    const resolve = (ids: string[]) =>
+      ids
+        .map((id) => users.get(id))
+        .filter((u): u is UserProfile => Boolean(u))
+        .map((u) => presentUser(u, viewerId));
+    return {
+      blockedUserIds,
+      mutedUserIds,
+      blockedUsers: resolve(blockedUserIds),
+      mutedUsers: resolve(mutedUserIds),
+    };
+  };
+  /** Clone a post for display, dropping an embedded quote by a hidden author. */
+  const presentPost = (post: Post, viewerId: string = activeProfileId): Post => {
+    const cloned = clonePost(post, users, articlesMap(), posts);
+    if (cloned.quote && isHiddenAuthor(cloned.quote.authorId, viewerId)) {
+      cloned.quote = undefined;
+    }
+    return cloned;
+  };
   let postCounter = 100;
   let articleCounter = 100;
   let fanClubs: FanClub[] = INITIAL_FAN_CLUBS.map((c) => ({
@@ -221,36 +282,40 @@ export function createMockRepositories(): DataRepositories {
 
   const feed = {
     async getCandidatePosts(_options: FeedQueryOptions): Promise<Post[]> {
-      const map = articlesMap();
-      return posts.map((p) => clonePost(p, users, map, posts));
+      return posts
+        .filter(
+          (p) =>
+            !isHiddenAuthor(p.authorId) &&
+            !(p.repostedBy && isHiddenAuthor(p.repostedBy.id))
+        )
+        .map((p) => presentPost(p));
     },
 
     async getPostById(postId: string): Promise<Post | null> {
       const found = posts.find((p) => p.id === postId);
-      return found ? clonePost(found, users, articlesMap(), posts) : null;
+      if (!found || isHiddenAuthor(found.authorId)) return null;
+      return presentPost(found);
     },
 
     async getReplies(postId: string): Promise<Post[]> {
-      const map = articlesMap();
       return posts
-        .filter((p) => p.replyToPostId === postId)
+        .filter((p) => p.replyToPostId === postId && !isHiddenAuthor(p.authorId))
         .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-        .map((p) => clonePost(p, users, map, posts));
+        .map((p) => presentPost(p));
     },
 
     async getPostsByAuthor(authorId: string): Promise<Post[]> {
-      const map = articlesMap();
+      if (isHiddenAuthor(authorId)) return [];
       return sortProfilePosts(
         posts.filter((p) => p.authorId === authorId && !p.replyToPostId)
-      ).map((p) => clonePost(p, users, map, posts));
+      ).map((p) => presentPost(p));
     },
 
     async getLikedPostsByUser(_userId: string): Promise<Post[]> {
-      const map = articlesMap();
       return posts
-        .filter((p) => p.viewerState.liked)
+        .filter((p) => p.viewerState.liked && !isHiddenAuthor(p.authorId))
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users, map, posts));
+        .map((p) => presentPost(p));
     },
 
     async createPost(authorId: string, input: CreatePostInput): Promise<Post> {
@@ -459,13 +524,14 @@ export function createMockRepositories(): DataRepositories {
       const normalized = query.trim().toLowerCase();
       if (!normalized) {
         return posts
-          .filter((p) => !p.replyToPostId)
+          .filter((p) => !p.replyToPostId && !isHiddenAuthor(p.authorId))
           .sort((a, b) => b.stats.likes - a.stats.likes)
-          .map((p) => clonePost(p, users, map, posts));
+          .map((p) => presentPost(p));
       }
 
       return posts
         .filter((p) => {
+          if (isHiddenAuthor(p.authorId)) return false;
           const linked = p.articleId ? map.get(p.articleId) : undefined;
           const haystack = [
             p.content,
@@ -481,7 +547,7 @@ export function createMockRepositories(): DataRepositories {
           return haystack.includes(normalized);
         })
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .map((p) => clonePost(p, users, map, posts));
+        .map((p) => presentPost(p));
     },
 
     async recordEngagement(event: Omit<EngagementEvent, 'id' | 'timestamp'>): Promise<void> {
@@ -496,7 +562,7 @@ export function createMockRepositories(): DataRepositories {
   const articleRepo = {
     async getPublishedArticles(): Promise<Article[]> {
       return articles
-        .filter((a) => a.status === 'published')
+        .filter((a) => a.status === 'published' && !isHiddenAuthor(a.authorId))
         .sort(
           (a, b) =>
             Date.parse(b.publishedAt ?? b.createdAt) - Date.parse(a.publishedAt ?? a.createdAt)
@@ -505,6 +571,7 @@ export function createMockRepositories(): DataRepositories {
     },
 
     async getArticlesByAuthor(authorId: string, includeDrafts = false): Promise<Article[]> {
+      if (isHiddenAuthor(authorId)) return [];
       return articles
         .filter((a) => a.authorId === authorId && (includeDrafts || a.status === 'published'))
         .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
@@ -513,7 +580,8 @@ export function createMockRepositories(): DataRepositories {
 
     async getArticleById(articleId: string): Promise<Article | null> {
       const found = articles.find((a) => a.id === articleId);
-      return found ? cloneArticle(found, users) : null;
+      if (!found || isHiddenAuthor(found.authorId)) return null;
+      return cloneArticle(found, users);
     },
 
     async saveArticle(authorId: string, input: SaveArticleInput): Promise<Article> {
@@ -663,7 +731,7 @@ export function createMockRepositories(): DataRepositories {
       const normalized = query.trim().toLowerCase();
       return articles
         .filter((a) => {
-          if (a.status !== 'published') return false;
+          if (a.status !== 'published' || isHiddenAuthor(a.authorId)) return false;
           if (!normalized) return true;
           return `${a.title} ${a.subtitle} ${a.body} ${a.author.displayName} ${a.tags.join(' ')}`
             .toLowerCase()
@@ -719,7 +787,9 @@ export function createMockRepositories(): DataRepositories {
 
     async getSuggestedUsers(viewerId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
-        .filter((u) => u.id !== viewerId && !isOwnProfile(u.id))
+        .filter(
+          (u) => u.id !== viewerId && !isOwnProfile(u.id) && !isHiddenIdentity(u.id, viewerId)
+        )
         .map((u) => presentUser(u, viewerId));
     },
 
@@ -729,6 +799,15 @@ export function createMockRepositories(): DataRepositories {
       if (!target || !viewer) throw new Error('User not found');
       // Profiles under the same account cannot follow each other.
       if (isOwnProfile(targetUserId)) {
+        return { active: false, requested: false, count: target.followersCount };
+      }
+      // Blocked (either direction) and suspended/banned profiles cannot
+      // gain followers; the UI hides the button, this is the backstop.
+      if (
+        isBlockedBy(viewerId, targetUserId) ||
+        isBlockedBy(targetUserId, viewerId) ||
+        isModerated(target)
+      ) {
         return { active: false, requested: false, count: target.followersCount };
       }
 
@@ -760,13 +839,13 @@ export function createMockRepositories(): DataRepositories {
 
     async getFollowing(userId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
-        .filter((u) => follows.has(`${userId}->${u.id}`))
+        .filter((u) => follows.has(`${userId}->${u.id}`) && !isHiddenIdentity(u.id))
         .map((u) => presentUser(u));
     },
 
     async getFollowers(userId: string): Promise<UserProfile[]> {
       return Array.from(users.values())
-        .filter((u) => follows.has(`${u.id}->${userId}`))
+        .filter((u) => follows.has(`${u.id}->${userId}`) && !isHiddenIdentity(u.id))
         .map((u) => presentUser(u));
     },
 
@@ -774,7 +853,7 @@ export function createMockRepositories(): DataRepositories {
       const normalized = query.trim().toLowerCase();
       return Array.from(users.values())
         .filter((u) => {
-          if (isOwnProfile(u.id)) return false;
+          if (isOwnProfile(u.id) || isHiddenIdentity(u.id)) return false;
           if (!normalized) return true;
           return `${u.displayName} ${u.handle} ${u.bio}`.toLowerCase().includes(normalized);
         })
@@ -784,13 +863,17 @@ export function createMockRepositories(): DataRepositories {
 
   const notificationRepo = {
     async getNotifications(userId: string): Promise<NotificationItem[]> {
-      const map = articlesMap();
       return notifications
-        .filter((n) => n.recipientId === userId)
+        .filter(
+          (n) =>
+            n.recipientId === userId &&
+            !isHiddenAuthor(n.item.actor.id, userId) &&
+            !(n.item.post && isHiddenAuthor(n.item.post.authorId, userId))
+        )
         .map(({ item: n }) => ({
           ...n,
           actor: { ...(users.get(n.actor.id) ?? n.actor) },
-          post: n.post ? clonePost(n.post, users, map, posts) : undefined,
+          post: n.post ? presentPost(n.post, userId) : undefined,
         }));
     },
 
@@ -803,13 +886,18 @@ export function createMockRepositories(): DataRepositories {
 
   const discovery = {
     async getTrends() {
-      return buildHashtagTrends(posts, articles);
+      return buildHashtagTrends(
+        posts.filter((p) => !isHiddenAuthor(p.authorId)),
+        articles.filter((a) => !isHiddenAuthor(a.authorId))
+      );
     },
   };
 
   const videoRepo = {
     async getVideos(_viewerId: string): Promise<VideoPost[]> {
-      return videos.map((v) => cloneVideo(v, users));
+      return videos
+        .filter((v) => !isHiddenAuthor(v.authorId))
+        .map((v) => cloneVideo(v, users));
     },
 
     async toggleLike(videoId: string, _userId: string): Promise<ToggleResult> {
@@ -834,6 +922,7 @@ export function createMockRepositories(): DataRepositories {
   const fanClubRepo = {
     async getFanClubs(viewerId: string): Promise<FanClub[]> {
       return fanClubs
+        .filter((c) => !isHiddenIdentity(c.ownerId, viewerId))
         .map((c) => presentClub(c, viewerId))
         .sort((a, b) => Number(b.isMember) - Number(a.isMember) || b.memberCount - a.memberCount);
     },
@@ -1001,6 +1090,110 @@ export function createMockRepositories(): DataRepositories {
   };
 
 
+  const safetyRepo = {
+    async getSafetyState(viewerId: string): Promise<SafetyState> {
+      return safetyStateFor(viewerId);
+    },
+
+    async reportPost(
+      reporterId: string,
+      postId: string,
+      reason: ReportReason,
+      detail?: string
+    ): Promise<Report> {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) throw new Error(`Post not found: ${postId}`);
+      return fileReport(reporterId, 'post', post.authorId, reason, detail, postId);
+    },
+
+    async reportUser(
+      reporterId: string,
+      targetUserId: string,
+      reason: ReportReason,
+      detail?: string
+    ): Promise<Report> {
+      if (!users.has(targetUserId)) throw new Error(`User not found: ${targetUserId}`);
+      return fileReport(reporterId, 'user', targetUserId, reason, detail);
+    },
+
+    async blockUser(viewerId: string, targetUserId: string): Promise<SafetyState> {
+      if (viewerId !== targetUserId && !isOwnProfile(targetUserId)) {
+        blocks.add(`${viewerId}->${targetUserId}`);
+        // Blocking severs the follow graph in both directions (X-style)
+        // and drops any pending follow requests between the two.
+        severFollow(viewerId, targetUserId);
+        severFollow(targetUserId, viewerId);
+        followRequests.delete(`${viewerId}->${targetUserId}`);
+        followRequests.delete(`${targetUserId}->${viewerId}`);
+      }
+      return safetyStateFor(viewerId);
+    },
+
+    async unblockUser(viewerId: string, targetUserId: string): Promise<SafetyState> {
+      blocks.delete(`${viewerId}->${targetUserId}`);
+      return safetyStateFor(viewerId);
+    },
+
+    async muteUser(viewerId: string, targetUserId: string): Promise<SafetyState> {
+      if (viewerId !== targetUserId && !isOwnProfile(targetUserId)) {
+        mutes.add(`${viewerId}->${targetUserId}`);
+      }
+      return safetyStateFor(viewerId);
+    },
+
+    async unmuteUser(viewerId: string, targetUserId: string): Promise<SafetyState> {
+      mutes.delete(`${viewerId}->${targetUserId}`);
+      return safetyStateFor(viewerId);
+    },
+  };
+
+  /** Store a report; an identical still-open report is returned as-is. */
+  function fileReport(
+    reporterId: string,
+    targetType: Report['targetType'],
+    targetUserId: string,
+    reason: ReportReason,
+    detail?: string,
+    targetPostId?: string
+  ): Report {
+    const existing = reports.find(
+      (r) =>
+        r.reporterId === reporterId &&
+        r.targetType === targetType &&
+        r.targetUserId === targetUserId &&
+        r.targetPostId === targetPostId &&
+        r.reason === reason &&
+        (r.status === 'open' || r.status === 'reviewing')
+    );
+    if (existing) return { ...existing };
+    reportCounter += 1;
+    const report: Report = {
+      id: `report_local_${reportCounter}`,
+      reporterId,
+      targetType,
+      targetPostId,
+      targetUserId,
+      reason,
+      detail: detail?.trim() ? detail.trim() : undefined,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    reports = [...reports, report];
+    return { ...report };
+  }
+
+  /** Remove one follow edge, keeping the denormalized counts in sync. */
+  function severFollow(followerId: string, followeeId: string) {
+    if (!follows.delete(`${followerId}->${followeeId}`)) return;
+    const follower = users.get(followerId);
+    const followee = users.get(followeeId);
+    if (follower) follower.followingCount = Math.max(0, follower.followingCount - 1);
+    if (followee) {
+      followee.followersCount = Math.max(0, followee.followersCount - 1);
+      followee.isFollowing = false;
+    }
+  }
+
   const accountRepo = {
     async getAccount() {
       return {
@@ -1112,6 +1305,15 @@ export function createMockRepositories(): DataRepositories {
       notifications = notifications.filter(
         (n) => n.recipientId !== profileId && n.item.actor.id !== profileId
       );
+      for (const edges of [blocks, mutes]) {
+        for (const edge of Array.from(edges)) {
+          const [viewerId, targetId] = edge.split('->');
+          if (viewerId === profileId || targetId === profileId) edges.delete(edge);
+        }
+      }
+      reports = reports.filter(
+        (r) => r.reporterId !== profileId && r.targetUserId !== profileId
+      );
       users.delete(profileId);
       ownProfileIds = ownProfileIds.filter((id) => id !== profileId);
       if (activeProfileId === profileId) {
@@ -1133,5 +1335,6 @@ export function createMockRepositories(): DataRepositories {
     discovery,
     videos: videoRepo,
     fanClubs: fanClubRepo,
+    safety: safetyRepo,
   };
 }

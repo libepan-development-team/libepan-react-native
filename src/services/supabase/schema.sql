@@ -36,6 +36,11 @@ create table if not exists public.profiles (
   is_private boolean not null default false,
   profile_mode text not null default 'public'
     check (profile_mode in ('private', 'public', 'creator')),
+  -- Operator moderation state, set from the management console only:
+  -- 'suspended' (temporary) and 'banned' (permanent) hide all of the
+  -- profile's content and replace its profile page with a notice.
+  moderation_status text not null default 'active'
+    check (moderation_status in ('active', 'suspended', 'banned')),
   followers_count integer not null default 0,
   following_count integer not null default 0,
   posts_count integer not null default 0,
@@ -328,3 +333,74 @@ alter table public.accounts enable row level security;
 --             profiles(id); "self" checks compare the active profile
 --             id, which the client sends and the server validates
 --             against profiles.account_id = auth.uid().
+
+-- Safety: reports, blocks and mutes. Reports are reviewed by operators in
+-- the management console (libepan-manage); blocks/mutes are per profile,
+-- so switching profiles switches the viewpoint.
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references public.profiles (id) on delete cascade,
+  target_type text not null check (target_type in ('post', 'user')),
+  target_post_id uuid references public.posts (id) on delete set null,
+  -- Author of the reported post, or the reported profile itself.
+  target_user_id uuid not null references public.profiles (id) on delete cascade,
+  reason text not null
+    check (reason in ('spam', 'harassment', 'hate', 'violence', 'sexual',
+                      'misinformation', 'impersonation', 'other')),
+  detail text,
+  status text not null default 'open'
+    check (status in ('open', 'reviewing', 'resolved', 'dismissed')),
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  -- Operator account that closed the report (management console identity,
+  -- not a profile); kept as text so console auth stays decoupled.
+  resolved_by text,
+  check (target_type = 'user' or target_post_id is not null)
+);
+
+create index if not exists reports_status_created_idx
+  on public.reports (status, created_at desc);
+create index if not exists reports_target_user_idx
+  on public.reports (target_user_id, created_at desc);
+-- One open report per reporter/target/reason; duplicates are not stacked.
+create unique index if not exists reports_one_open_per_reporter_idx
+  on public.reports (reporter_id, target_type, target_user_id,
+                     coalesce(target_post_id, '00000000-0000-0000-0000-000000000000'::uuid),
+                     reason)
+  where status in ('open', 'reviewing');
+
+create table if not exists public.blocks (
+  blocker_id uuid not null references public.profiles (id) on delete cascade,
+  blocked_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
+);
+
+create table if not exists public.mutes (
+  muter_id uuid not null references public.profiles (id) on delete cascade,
+  muted_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (muter_id, muted_id),
+  check (muter_id <> muted_id)
+);
+
+create index if not exists blocks_blocked_idx on public.blocks (blocked_id);
+create index if not exists mutes_muted_idx on public.mutes (muted_id);
+
+alter table public.reports enable row level security;
+alter table public.blocks enable row level security;
+alter table public.mutes enable row level security;
+
+-- Safety RLS outline:
+--   reports: INSERT/SELECT only own (reporter_id is the active profile);
+--            status changes and moderation actions are operator-only and
+--            run server-side from the management console. The
+--            service_role key bypasses RLS, so it must live only on the
+--            server (console backend / Edge Functions) and must NEVER be
+--            shipped in the client or as an EXPO_PUBLIC_ variable; the
+--            client only ever uses the anon key under RLS.
+--   blocks/mutes: SELECT/INSERT/DELETE only own rows; the target is
+--            never notified. Feed/search queries exclude blocked and
+--            muted authors, and all content of profiles whose
+--            moderation_status is not 'active'.

@@ -186,6 +186,40 @@ export const MOCK_USERS: UserProfile[] = [
     isFollowing: true,
     interests: ['typescript', 'supabase', 'architecture', 'react-native'],
   },
+  {
+    // Operator-moderated samples: content is hidden everywhere and the
+    // profile shows a notice. Reachable only by direct profile URL.
+    id: 'user_banned',
+    handle: 'banned_sample',
+    displayName: '利用停止サンプル',
+    bio: '運営により利用停止されたアカウントの表示確認用モックです。',
+    avatarColor: '#525252',
+    bannerColor: '#262626',
+    verified: false,
+    moderationStatus: 'banned',
+    followersCount: 12,
+    followingCount: 340,
+    postsCount: 128,
+    joinedAt: '2025-10-02T00:00:00.000Z',
+    isFollowing: false,
+    interests: ['spam'],
+  },
+  {
+    id: 'user_suspended',
+    handle: 'suspended_sample',
+    displayName: '一時停止サンプル',
+    bio: '運営により一時停止されたアカウントの表示確認用モックです。',
+    avatarColor: '#737373',
+    bannerColor: '#404040',
+    verified: false,
+    moderationStatus: 'suspended',
+    followersCount: 98,
+    followingCount: 120,
+    postsCount: 45,
+    joinedAt: '2025-06-18T00:00:00.000Z',
+    isFollowing: false,
+    interests: ['sample'],
+  },
 ];
 
 const userById = new Map(MOCK_USERS.map((u) => [u.id, u]));
@@ -771,6 +805,39 @@ INITIAL_POSTS.unshift(
   }
 );
 
+
+// Posts by moderated accounts: present in the data but filtered out of
+// every feed/search/profile list by the repository safety layer.
+INITIAL_POSTS.push(
+  {
+    id: 'post_banned_1',
+    authorId: 'user_banned',
+    author: requireUser('user_banned'),
+    content: 'この投稿は利用停止アカウントのものなので、どこにも表示されません。',
+    createdAt: minutesAgo(90),
+    media: [],
+    hashtags: [],
+    mentions: [],
+    topics: ['spam'],
+    language: 'ja',
+    stats: { replies: 0, reposts: 0, likes: 1, bookmarks: 0, views: 40 },
+    viewerState: { liked: false, reposted: false, bookmarked: false },
+  },
+  {
+    id: 'post_suspended_1',
+    authorId: 'user_suspended',
+    author: requireUser('user_suspended'),
+    content: 'この投稿は一時停止アカウントのものなので、どこにも表示されません。',
+    createdAt: minutesAgo(150),
+    media: [],
+    hashtags: [],
+    mentions: [],
+    topics: ['sample'],
+    language: 'ja',
+    stats: { replies: 2, reposts: 0, likes: 5, bookmarks: 0, views: 210 },
+    viewerState: { liked: false, reposted: false, bookmarked: false },
+  }
+);
 
 // The active profile's own posts, spread over ~2 months so Creator Hub
 // insights visibly change between the 7-day / 28-day / all-time periods.

@@ -8,6 +8,7 @@ import type {
   ProfileMode,
   UserProfile,
 } from '@/types/sns';
+import { isModerationStatus } from '@/utils/moderation';
 import { isProfileMode } from '@/utils/profileMode';
 
 import type { DataRepositories } from './types';
@@ -51,6 +52,8 @@ export interface ProfileRow {
   verified: boolean;
   is_private?: boolean;
   profile_mode?: ProfileMode | string | null;
+  /** Operator moderation: 'active' | 'suspended' | 'banned'. */
+  moderation_status?: string | null;
   followers_count: number;
   following_count: number;
   posts_count: number;
@@ -122,6 +125,9 @@ export function mapProfileRow(row: ProfileRow, isFollowing = false): UserProfile
     verified: row.verified,
     isPrivate: profileMode === 'private',
     profileMode,
+    moderationStatus: isModerationStatus(row.moderation_status)
+      ? row.moderation_status
+      : 'active',
     followersCount: row.followers_count,
     followingCount: row.following_count,
     postsCount: row.posts_count,
@@ -269,6 +275,15 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
         notConfigured('fanClubs.createFanClubPostComment'),
       deleteFanClubPostComment: async () =>
         notConfigured('fanClubs.deleteFanClubPostComment'),
+    },
+    safety: {
+      getSafetyState: async () => notConfigured('safety.getSafetyState'),
+      reportPost: async () => notConfigured('safety.reportPost'),
+      reportUser: async () => notConfigured('safety.reportUser'),
+      blockUser: async () => notConfigured('safety.blockUser'),
+      unblockUser: async () => notConfigured('safety.unblockUser'),
+      muteUser: async () => notConfigured('safety.muteUser'),
+      unmuteUser: async () => notConfigured('safety.unmuteUser'),
     },
   };
 }

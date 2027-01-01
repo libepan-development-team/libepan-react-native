@@ -1,5 +1,6 @@
 import { MenuView, type MenuAction } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { IconSize, Radius, Spacing } from '@/constants/theme';
@@ -10,6 +11,8 @@ import type { Post } from '@/types/sns';
 
 import { AnchoredMenuButton } from './AnchoredMenu';
 import { AppIcon, type AppIconName } from './AppIcon';
+import { ReportSheet } from './ReportSheet';
+import { useSafetyConfirm } from './useSafetyConfirm';
 
 export interface PostMoreMenuProps {
   post: Post;
@@ -18,7 +21,10 @@ export interface PostMoreMenuProps {
   onRepost?: () => void;
   onBookmark?: () => void;
   onShare?: () => void;
-  /** Called after the post is deleted (e.g. leave the detail screen). */
+  /**
+   * Called after the post is deleted, or its author is blocked/muted
+   * (e.g. leave the detail screen, where the post no longer exists).
+   */
   onDeleted?: () => void;
 }
 
@@ -46,7 +52,9 @@ export function PostMoreMenu({
 }: PostMoreMenuProps) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { currentUser, deletePost, togglePinPost } = useFeed();
+  const { currentUser, deletePost, togglePinPost, blockedUserIds, mutedUserIds } = useFeed();
+  const { confirmBlock, confirmMute, unblockWithToast, unmuteWithToast } = useSafetyConfirm();
+  const [reportOpen, setReportOpen] = useState(false);
 
   const isOwn = currentUser?.id === post.authorId;
 
@@ -125,6 +133,52 @@ export function PostMoreMenu({
       run: onShare,
     });
   }
+  if (!isOwn) {
+    // Safety actions for other people's posts (X-style order).
+    const author = post.author;
+    if (mutedUserIds.has(post.authorId)) {
+      items.push({
+        id: 'unmute',
+        title: t('safety.unmuteUser', { handle: author.handle }),
+        icon: 'mute',
+        sfSymbol: 'speaker.wave.2',
+        run: () => void unmuteWithToast(author),
+      });
+    } else {
+      items.push({
+        id: 'mute',
+        title: t('safety.muteUser', { handle: author.handle }),
+        icon: 'mute',
+        sfSymbol: 'speaker.slash',
+        run: () => confirmMute(author, onDeleted),
+      });
+    }
+    if (blockedUserIds.has(post.authorId)) {
+      items.push({
+        id: 'unblock',
+        title: t('safety.unblockUser', { handle: author.handle }),
+        icon: 'block',
+        sfSymbol: 'hand.raised.slash',
+        run: () => void unblockWithToast(author),
+      });
+    } else {
+      items.push({
+        id: 'block',
+        title: t('safety.blockUser', { handle: author.handle }),
+        icon: 'block',
+        sfSymbol: 'hand.raised',
+        destructive: true,
+        run: () => confirmBlock(author, onDeleted),
+      });
+    }
+    items.push({
+      id: 'report',
+      title: t('safety.report'),
+      icon: 'flag',
+      sfSymbol: 'flag',
+      run: () => setReportOpen(true),
+    });
+  }
   if (isOwn) {
     items.push({
       id: 'delete',
@@ -144,8 +198,8 @@ export function PostMoreMenu({
     </View>
   );
 
-  if (Platform.OS !== 'web') {
-    return (
+  const menu =
+    Platform.OS !== 'web' ? (
       <MenuView
         actions={items.map((item) => ({
           id: item.id,
@@ -158,23 +212,33 @@ export function PostMoreMenu({
         }}>
         {trigger}
       </MenuView>
+    ) : (
+      <AnchoredMenuButton
+        accessibilityLabel={t('post.menu')}
+        align="right"
+        placement="below"
+        items={items.map((item) => ({
+          id: item.id,
+          title: item.title,
+          icon: item.icon,
+          destructive: item.destructive,
+          onPress: item.run,
+        }))}>
+        {trigger}
+      </AnchoredMenuButton>
     );
-  }
 
   return (
-    <AnchoredMenuButton
-      accessibilityLabel={t('post.menu')}
-      align="right"
-      placement="below"
-      items={items.map((item) => ({
-        id: item.id,
-        title: item.title,
-        icon: item.icon,
-        destructive: item.destructive,
-        onPress: item.run,
-      }))}>
-      {trigger}
-    </AnchoredMenuButton>
+    <>
+      {menu}
+      <ReportSheet
+        visible={reportOpen}
+        targetType="post"
+        targetId={post.id}
+        targetHandle={post.author.handle}
+        onClose={() => setReportOpen(false)}
+      />
+    </>
   );
 }
 

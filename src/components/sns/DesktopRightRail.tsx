@@ -24,7 +24,8 @@ import { UserRow } from './UserRow';
 export function DesktopRightRail() {
   const theme = useTheme();
   const { locale, t } = useTranslation();
-  const { exploreQuery, setExploreQuery, trends, suggestedUsers, publishedArticles } = useFeed();
+  const { exploreQuery, setExploreQuery, trends, suggestedUsers, publishedArticles, mutedUserIds } =
+    useFeed();
 
   const postsCountLabel = (count: number) =>
     t('common.postsCount', { count }).replace(String(count), formatCount(count, locale));
@@ -184,9 +185,12 @@ export function DesktopRightRail() {
             </Text>
             <AppIcon name="chevronRight" size={IconSize.small} color={theme.textTertiary} />
           </Pressable>
-          {suggestedUsers.slice(0, 3).map((user) => (
-            <UserRow key={user.id} user={user} />
-          ))}
+          {suggestedUsers
+            .filter((user) => !mutedUserIds.has(user.id))
+            .slice(0, 3)
+            .map((user) => (
+              <UserRow key={user.id} user={user} />
+            ))}
         </View>
       </ScrollView>
     </View>

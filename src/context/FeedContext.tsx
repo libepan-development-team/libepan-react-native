@@ -14,6 +14,7 @@ import { useNotificationActions } from './feed/useNotificationActions';
 import { usePostActions } from './feed/usePostActions';
 import { useProfileActions } from './feed/useProfileActions';
 import { useRankedFeed } from './feed/useRankedFeed';
+import { useSafetyActions } from './feed/useSafetyActions';
 import { useVideoActions } from './feed/useVideoActions';
 
 /**
@@ -163,6 +164,25 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     [fanClubs]
   );
 
+  const {
+    blockedUserIds,
+    mutedUserIds,
+    blockedUsers,
+    mutedUsers,
+    reportPost,
+    reportUser,
+    blockUser,
+    unblockUser,
+    muteUser,
+    unmuteUser,
+  } = useSafetyActions({
+    repos,
+    currentUser,
+    safetyState: data.safetyState,
+    setSafetyState: data.setSafetyState,
+    refresh,
+  });
+
   const { markAllNotificationsRead } = useNotificationActions({
     repos,
     currentUser,
@@ -265,6 +285,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       getHashtagFeed,
       findUserByHandle,
       knownUsers,
+      blockedUserIds,
+      mutedUserIds,
+      blockedUsers,
+      mutedUsers,
+      reportPost,
+      reportUser,
+      blockUser,
+      unblockUser,
+      muteUser,
+      unmuteUser,
     }),
     [
       repos.mode,
@@ -336,6 +366,16 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       getHashtagFeed,
       findUserByHandle,
       knownUsers,
+      blockedUserIds,
+      mutedUserIds,
+      blockedUsers,
+      mutedUsers,
+      reportPost,
+      reportUser,
+      blockUser,
+      unblockUser,
+      muteUser,
+      unmuteUser,
     ]
   );
 
