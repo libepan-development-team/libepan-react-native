@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import type { DataRepositories } from '@/services/repositories';
 import type { CreatePostInput, EngagementActionType, Post } from '@/types/sns';
@@ -9,6 +9,9 @@ type UsePostActionsParams = Pick<
   FeedData,
   'currentUser' | 'allPosts' | 'syncAfterMutation' | 'bumpRankSnapshot'
 > & { repos: DataRepositories; applySignal: EngagementSignal['applySignal'] };
+
+/** How long a deleted post can still be restored before it is really deleted. */
+export const DELETE_UNDO_WINDOW_MS = 6000;
 
 type PostToggleKind = 'toggleLike' | 'toggleRepost' | 'toggleBookmark';
 type PostToggleAction = Extract<EngagementActionType, 'like' | 'repost' | 'bookmark'>;
@@ -46,7 +49,13 @@ export function usePostActions({
 
   const createPost = useCallback(
     async (input: CreatePostInput): Promise<Post | null> => {
-      if (!currentUser || (!input.content.trim() && !input.quoteOfPostId)) return null;
+      // Photo-only posts are fine (X allows them); text, a quote, or media
+      // must be present.
+      if (
+        !currentUser ||
+        (!input.content.trim() && !input.quoteOfPostId && !(input.media?.length))
+      )
+        return null;
       const created = await repos.feed.createPost(currentUser.id, input);
       if (input.replyToPostId) {
         const target = allPosts.find((p) => p.id === input.replyToPostId);
@@ -74,12 +83,43 @@ export function usePostActions({
     [allPosts, currentUser, repos, syncAfterMutation]
   );
 
+  // Deferred deletion (Gmail-style Undo): the post is hidden immediately,
+  // but the repository delete only runs once the undo window expires.
+  // FeedContext filters pendingDeleteIds out of every visible list.
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<ReadonlySet<string>>(new Set());
+  const deleteTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
   const deletePost = useCallback(
-    async (postId: string) => {
-      if (!currentUser) return;
-      if (!findOwnPost(allPosts, postId, currentUser.id)) return;
-      await repos.feed.deletePost(postId, currentUser.id);
-      await syncAfterMutation();
+    async (postId: string): Promise<(() => void) | null> => {
+      if (!currentUser) return null;
+      if (!findOwnPost(allPosts, postId, currentUser.id)) return null;
+      if (deleteTimersRef.current.has(postId)) return null;
+      const authorId = currentUser.id;
+      setPendingDeleteIds((previous) => new Set(previous).add(postId));
+      const timer = setTimeout(() => {
+        deleteTimersRef.current.delete(postId);
+        void (async () => {
+          await repos.feed.deletePost(postId, authorId);
+          await syncAfterMutation();
+          setPendingDeleteIds((previous) => {
+            const next = new Set(previous);
+            next.delete(postId);
+            return next;
+          });
+        })();
+      }, DELETE_UNDO_WINDOW_MS);
+      deleteTimersRef.current.set(postId, timer);
+      return () => {
+        const pending = deleteTimersRef.current.get(postId);
+        if (!pending) return;
+        clearTimeout(pending);
+        deleteTimersRef.current.delete(postId);
+        setPendingDeleteIds((previous) => {
+          const next = new Set(previous);
+          next.delete(postId);
+          return next;
+        });
+      };
     },
     [allPosts, currentUser, repos, syncAfterMutation]
   );
@@ -141,6 +181,7 @@ export function usePostActions({
     createPost,
     editPost,
     deletePost,
+    pendingDeleteIds,
     togglePinPost,
     toggleLike,
     toggleRepost,

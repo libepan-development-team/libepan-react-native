@@ -2,6 +2,7 @@ import {
   buildInitialNotifications,
   CURRENT_USER_ID,
   INITIAL_ARTICLES,
+  INITIAL_CONVERSATIONS,
   INITIAL_FAN_CLUBS,
   INITIAL_FAN_CLUB_POSTS,
   INITIAL_FAN_CLUB_POST_COMMENTS,
@@ -16,6 +17,7 @@ import {
 import { MAX_PROFILES_PER_ACCOUNT } from '@/types/sns';
 import type {
   Article,
+  Conversation,
   CreateFanClubInput,
   CreateFanClubPostInput,
   CreatePostInput,
@@ -23,6 +25,7 @@ import type {
   FanClub,
   FanClubPost,
   FanClubPostComment,
+  DirectMessage,
   EngagementEvent,
   NotificationItem,
   Post,
@@ -78,6 +81,7 @@ function clonePost(
     poll: post.poll
       ? { ...post.poll, options: post.poll.options.map((option) => ({ ...option })) }
       : undefined,
+    editHistory: post.editHistory?.map((version) => ({ ...version })),
     stats: { ...post.stats },
     viewerState: { ...post.viewerState },
     media: [...post.media],
@@ -187,6 +191,22 @@ export function createMockRepositories(): DataRepositories {
       },
     },
   ];
+  // Direct messages are per profile too: each profile has its own inbox.
+  interface MockConversation {
+    id: string;
+    participantIds: [string, string];
+    messages: DirectMessage[];
+    lastReadAtBy: Record<string, string>;
+    createdAt: string;
+  }
+  let conversations: MockConversation[] = INITIAL_CONVERSATIONS.map((seed) => ({
+    id: seed.id,
+    participantIds: [...seed.participantIds] as [string, string],
+    messages: seed.messages.map((message) => ({ ...message })),
+    lastReadAtBy: { ...seed.lastReadAtBy },
+    createdAt: seed.messages[0]?.createdAt ?? new Date().toISOString(),
+  }));
+  let messageCounter = 100;
   let videos: VideoPost[] = INITIAL_VIDEOS.map((v) => cloneVideo(v, users));
   const engagementLog: EngagementEvent[] = [];
   const follows = new Set(MOCK_FOLLOWS.map(([a, b]) => `${a}->${b}`));
@@ -401,6 +421,13 @@ export function createMockRepositories(): DataRepositories {
       const oldHashtagTopics = new Set(
         post.hashtags.map((h) => h.replace(/^#/, '').toLowerCase())
       );
+      // Keep the superseded text so readers can audit what changed.
+      if (trimmed !== post.content) {
+        post.editHistory = [
+          ...(post.editHistory ?? []),
+          { content: post.content, createdAt: post.editedAt ?? post.createdAt },
+        ];
+      }
       post.content = trimmed;
       post.hashtags = extractHashtags(trimmed);
       post.mentions = extractMentions(trimmed);
@@ -886,6 +913,107 @@ export function createMockRepositories(): DataRepositories {
     },
   };
 
+  const findConversation = (viewerId: string, otherUserId: string) =>
+    conversations.find(
+      (c) => c.participantIds.includes(viewerId) && c.participantIds.includes(otherUserId)
+    );
+
+  const presentConversation = (
+    conversation: MockConversation,
+    viewerId: string
+  ): Conversation => {
+    const otherId =
+      conversation.participantIds.find((id) => id !== viewerId) ?? viewerId;
+    const participant = users.get(otherId);
+    if (!participant) throw new Error(`Unknown participant: ${otherId}`);
+    const lastMessage = conversation.messages[conversation.messages.length - 1] ?? null;
+    const lastReadMs = Date.parse(conversation.lastReadAtBy[viewerId] ?? '');
+    const unreadCount = conversation.messages.filter(
+      (message) =>
+        message.senderId !== viewerId &&
+        (Number.isNaN(lastReadMs) || Date.parse(message.createdAt) > lastReadMs)
+    ).length;
+    return {
+      id: conversation.id,
+      participant: presentUser(participant, viewerId),
+      lastMessage: lastMessage ? { ...lastMessage } : null,
+      unreadCount,
+      participantLastReadAt: conversation.lastReadAtBy[otherId],
+      updatedAt: lastMessage?.createdAt ?? conversation.createdAt,
+    };
+  };
+
+  const messageRepo = {
+    async getConversations(viewerId: string): Promise<Conversation[]> {
+      return conversations
+        .filter((c) => c.participantIds.includes(viewerId) && c.messages.length > 0)
+        .map((c) => presentConversation(c, viewerId))
+        .filter((c) => !isHiddenAuthor(c.participant.id, viewerId))
+        .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    },
+
+    async getOrCreateConversation(
+      viewerId: string,
+      otherUserId: string
+    ): Promise<Conversation> {
+      if (viewerId === otherUserId) throw new Error('Cannot message yourself');
+      if (!users.has(otherUserId)) throw new Error(`Unknown user: ${otherUserId}`);
+      let conversation = findConversation(viewerId, otherUserId);
+      if (!conversation) {
+        conversation = {
+          id: `dm_${[viewerId, otherUserId].sort().join('_')}`,
+          participantIds: [viewerId, otherUserId],
+          messages: [],
+          lastReadAtBy: {},
+          createdAt: new Date().toISOString(),
+        };
+        conversations = [...conversations, conversation];
+      }
+      return presentConversation(conversation, viewerId);
+    },
+
+    async getMessages(viewerId: string, otherUserId: string): Promise<DirectMessage[]> {
+      const conversation = findConversation(viewerId, otherUserId);
+      if (!conversation) return [];
+      return conversation.messages.map((message) => ({ ...message }));
+    },
+
+    async sendMessage(
+      viewerId: string,
+      otherUserId: string,
+      content: string
+    ): Promise<DirectMessage> {
+      const trimmed = content.trim();
+      if (!trimmed) throw new Error('Message is empty');
+      if (isBlockedBy(viewerId, otherUserId) || isBlockedBy(otherUserId, viewerId)) {
+        throw new Error('Messaging is unavailable with this account');
+      }
+      if (isModerated(users.get(otherUserId))) {
+        throw new Error('Messaging is unavailable with this account');
+      }
+      await messageRepo.getOrCreateConversation(viewerId, otherUserId);
+      const conversation = findConversation(viewerId, otherUserId);
+      if (!conversation) throw new Error('Conversation not found');
+      messageCounter += 1;
+      const message: DirectMessage = {
+        id: `dm_local_${messageCounter}`,
+        conversationId: conversation.id,
+        senderId: viewerId,
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      conversation.messages = [...conversation.messages, message];
+      conversation.lastReadAtBy[viewerId] = message.createdAt;
+      return { ...message };
+    },
+
+    async markConversationRead(viewerId: string, otherUserId: string): Promise<void> {
+      const conversation = findConversation(viewerId, otherUserId);
+      if (!conversation) return;
+      conversation.lastReadAtBy[viewerId] = new Date().toISOString();
+    },
+  };
+
   const discovery = {
     async getTrends() {
       // Same engine the cloud ranking service runs; the personalized
@@ -1325,6 +1453,7 @@ export function createMockRepositories(): DataRepositories {
       notifications = notifications.filter(
         (n) => n.recipientId !== profileId && n.item.actor.id !== profileId
       );
+      conversations = conversations.filter((c) => !c.participantIds.includes(profileId));
       for (const edges of [blocks, mutes]) {
         for (const edge of Array.from(edges)) {
           const [viewerId, targetId] = edge.split('->');
@@ -1352,6 +1481,7 @@ export function createMockRepositories(): DataRepositories {
     profiles,
     accounts: accountRepo,
     notifications: notificationRepo,
+    messages: messageRepo,
     discovery,
     videos: videoRepo,
     fanClubs: fanClubRepo,

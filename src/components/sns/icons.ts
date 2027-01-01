@@ -90,7 +90,10 @@ export type AppIconName =
   | 'switchProfile'
   | 'insights'
   | 'insightsFilled'
-  | 'flag';
+  | 'flag'
+  | 'mail'
+  | 'mailFilled'
+  | 'folder';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
 const f = (d: string): IconElement => ({ type: 'path', d, filled: true });
@@ -390,6 +393,18 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
   flag: [
     l(5.6, 3.8, 5.6, 20.6),
     p('M5.6 4.6h11.8l-2.6 3.6 2.6 3.6H5.6'),
+  ],
+  // Direct messages: an envelope, flap line meeting at the center.
+  mail: [r(3.4, 5.6, 17.2, 12.8, 2.2), p('M4.2 7.2 12 13l7.8-5.8')],
+  mailFilled: [
+    fe(
+      'M5.6 5.6h12.8A2.2 2.2 0 0 1 20.6 7.8v8.4a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2V7.8A2.2 2.2 0 0 1 5.6 5.6Z ' +
+        'M12 13.4 4.6 7.4h14.8Z'
+    ),
+  ],
+  // Bookmark folder: a tabbed folder outline.
+  folder: [
+    p('M3.6 7.4A1.8 1.8 0 0 1 5.4 5.6h3.8l2 2.4h7.4a1.8 1.8 0 0 1 1.8 1.8v6.8a1.8 1.8 0 0 1-1.8 1.8H5.4a1.8 1.8 0 0 1-1.8-1.8Z'),
   ],
   users: [
     c(9.2, 8.6, 3.4),

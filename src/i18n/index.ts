@@ -3,16 +3,26 @@ import { useCallback, useMemo } from 'react';
 import { useAppSettings } from '@/context/AppSettingsContext';
 
 import { resolveLocale, type Locale } from './locales';
+import { ar } from './translations/ar';
+import { bn } from './translations/bn';
 import { de } from './translations/de';
 import { en } from './translations/en';
 import { es } from './translations/es';
+import { fil } from './translations/fil';
+import { hi } from './translations/hi';
 import { id } from './translations/id';
 import { it } from './translations/it';
 import { ja, type TranslationDict, type TranslationKey } from './translations/ja';
 import { ko } from './translations/ko';
+import { mr } from './translations/mr';
+import { ms } from './translations/ms';
 import { pt } from './translations/pt';
 import { ru } from './translations/ru';
+import { ta } from './translations/ta';
+import { te } from './translations/te';
+import { th } from './translations/th';
 import { uk } from './translations/uk';
+import { ur } from './translations/ur';
 import { vi } from './translations/vi';
 import { zh_Hans } from './translations/zh-Hans';
 import { zh_Hant } from './translations/zh-Hant';
@@ -21,6 +31,8 @@ export {
   LOCALE_INFO,
   SUPPORTED_LOCALES,
   isLanguagePreference,
+  isRtlLocale,
+  RTL_LOCALES,
   isSupportedLocale,
   matchLocale,
   resolveLocale,
@@ -44,6 +56,16 @@ const DICTIONARIES: Record<Locale, TranslationDict> = {
   ru,
   uk,
   de,
+  hi,
+  bn,
+  ta,
+  te,
+  mr,
+  ur,
+  th,
+  ms,
+  fil,
+  ar,
 };
 
 export type TranslationParams = Record<string, string | number>;

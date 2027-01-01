@@ -1,10 +1,13 @@
+import type { BookmarkFolder } from '@/utils/bookmarkFolders';
 import type { HashtagStat } from '@/utils/hashtag';
 import type {
   Article,
+  Conversation,
   CreateFanClubInput,
   CreateFanClubPostInput,
   CreatePostInput,
   CreateProfileInput,
+  DirectMessage,
   FanClub,
   FanClubPost,
   FanClubPostComment,
@@ -46,6 +49,14 @@ export interface FeedContextValue {
   trends: TrendTopic[];
   notifications: NotificationItem[];
   unreadNotificationsCount: number;
+  /** Direct-message inbox rows, newest activity first. */
+  conversations: Conversation[];
+  unreadMessagesCount: number;
+  /** Open (or start) the 1:1 thread with a profile; marks it read. */
+  loadMessageThread: (
+    otherUserId: string
+  ) => Promise<{ conversation: Conversation; messages: DirectMessage[] } | null>;
+  sendDirectMessage: (otherUserId: string, content: string) => Promise<DirectMessage | null>;
   allPosts: Post[];
   publishedArticles: Article[];
   myArticles: Article[];
@@ -65,13 +76,23 @@ export interface FeedContextValue {
   refresh: () => Promise<void>;
   createPost: (input: CreatePostInput) => Promise<Post | null>;
   editPost: (postId: string, content: string) => Promise<Post | null>;
-  deletePost: (postId: string) => Promise<void>;
+  /** Hides the post now, deletes it after the undo window; resolves to an undo function. */
+  deletePost: (postId: string) => Promise<(() => void) | null>;
   togglePinPost: (postId: string) => Promise<void>;
   saveArticle: (input: SaveArticleInput) => Promise<Article | null>;
   deleteArticle: (articleId: string) => Promise<void>;
   toggleLike: (postId: string) => Promise<void>;
   toggleRepost: (postId: string) => Promise<void>;
   toggleBookmark: (postId: string) => Promise<void>;
+  /** Bookmark folders (viewer-local organization of saved posts). */
+  bookmarkFolders: BookmarkFolder[];
+  /** postId -> folderId; absent means unfiled. */
+  bookmarkFolderAssignments: Readonly<Record<string, string>>;
+  createBookmarkFolder: (name: string) => BookmarkFolder | null;
+  renameBookmarkFolder: (folderId: string, name: string) => void;
+  /** Deletes the folder (bookmarks stay, unfiled); resolves to an undo fn. */
+  deleteBookmarkFolder: (folderId: string) => () => void;
+  setPostBookmarkFolder: (postId: string, folderId: string | null) => void;
   voteOnPoll: (postId: string, optionId: string) => Promise<void>;
   toggleArticleLike: (articleId: string) => Promise<void>;
   toggleArticleRepost: (articleId: string) => Promise<void>;

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import type { ReplyScope } from '@/types/sns';
+import type { PostMedia, ReplyScope } from '@/types/sns';
 
 /**
  * Local compose draft. Web persists to localStorage; native keeps it in
@@ -14,6 +14,8 @@ export interface ComposeDraft {
   replyToPostId?: string;
   quoteOfPostId?: string;
   replyScope?: ReplyScope;
+  /** Attached photos (local URIs). Absent in drafts saved before photos existed. */
+  media?: PostMedia[];
   savedAt: number;
 }
 
@@ -29,13 +31,25 @@ function isComposeDraft(value: unknown): value is ComposeDraft {
     (draft.pollOptions === null ||
       (Array.isArray(draft.pollOptions) &&
         draft.pollOptions.every((option) => typeof option === 'string'))) &&
-    typeof draft.pollDurationHours === 'number'
+    typeof draft.pollDurationHours === 'number' &&
+    (draft.media === undefined ||
+      (Array.isArray(draft.media) &&
+        draft.media.every(
+          (item) =>
+            typeof item === 'object' &&
+            item !== null &&
+            typeof item.id === 'string' &&
+            typeof item.url === 'string'
+        )))
   );
 }
 
 export function loadComposeDraft(): ComposeDraft | null {
+  // The in-memory copy is at least as fresh and keeps photo URIs that
+  // cannot be persisted (web blob: URLs die with the page anyway).
+  if (memoryDraft) return memoryDraft;
   if (Platform.OS !== 'web' || typeof localStorage === 'undefined') {
-    return memoryDraft;
+    return null;
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -51,7 +65,11 @@ export function saveComposeDraft(draft: ComposeDraft): void {
   memoryDraft = draft;
   if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+    const persistable: ComposeDraft = {
+      ...draft,
+      media: draft.media?.filter((item) => item.url && !item.url.startsWith('blob:')),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
   } catch {
     // Storage full/blocked: the in-memory copy still covers this session.
   }

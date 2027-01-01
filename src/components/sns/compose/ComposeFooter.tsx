@@ -15,27 +15,34 @@ interface ComposeFooterProps {
   onInsertToken: (token: '#' | '@') => void;
   /** When set, shows the poll button (top-level posts without a poll yet). */
   onAddPoll?: () => void;
+  /** When set, shows the photo button; disabled at the photo cap / with a poll. */
+  onAddPhotos?: () => void;
+  photosDisabled?: boolean;
 }
 
 interface ToolbarButtonProps {
   icon: AppIconName;
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }
 
-function ToolbarButton({ icon, label, onPress }: ToolbarButtonProps) {
+function ToolbarButton({ icon, label, onPress, disabled }: ToolbarButtonProps) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       style={({ pressed }) => [
         styles.toolbarButton,
         {
-          backgroundColor: pressed ? theme.accentSoft : 'transparent',
-          transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
+          backgroundColor: pressed && !disabled ? theme.accentSoft : 'transparent',
+          opacity: disabled ? 0.35 : 1,
+          transform: [{ scale: pressed && !disabled ? Motion.pressedScale : 1 }],
         },
       ]}>
       <AppIcon name={icon} size={IconSize.medium} color={theme.accent} />
@@ -48,13 +55,21 @@ function ToolbarButton({ icon, label, onPress }: ToolbarButtonProps) {
  * spaced action icons, a hairline divider, then the character ring.
  * Only real, working actions are shown — no disabled placeholders.
  */
-export function ComposeFooter({ length, maxLength, onInsertToken, onAddPoll }: ComposeFooterProps) {
+export function ComposeFooter({ length, maxLength, onInsertToken, onAddPoll, onAddPhotos, photosDisabled }: ComposeFooterProps) {
   const theme = useTheme();
   const { t } = useTranslation();
 
   return (
     <View style={[styles.footer, { borderTopColor: theme.border }]}>
       <View style={styles.toolbar}>
+        {onAddPhotos && (
+          <ToolbarButton
+            icon="image"
+            label={t('compose.addPhotos')}
+            onPress={onAddPhotos}
+            disabled={photosDisabled}
+          />
+        )}
         <ToolbarButton
           icon="tag"
           label={t('compose.insertHashtag')}

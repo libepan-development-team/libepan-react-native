@@ -18,6 +18,7 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { EditedLabel } from '@/components/sns/EditHistorySheet';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { PostCard } from '@/components/sns/PostCard';
 import { PostMoreMenu } from '@/components/sns/PostMoreMenu';
@@ -269,13 +270,18 @@ export default function PostDetailScreen() {
 
               {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
-              <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
-                {formatFullDate(post.createdAt, locale)} · {viewsBefore}
-                <Text style={[styles.viewsBold, { color: theme.text }]}>{viewsCompact}</Text>
-                {viewsAfter}
-                {post.editedAt ? ` · ${t('common.edited')}` : ''}
-                {post.pinned ? ` · ${t('post.pinned')}` : ''}
-              </Text>
+              <View style={styles.timestampRow}>
+                <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
+                  {formatFullDate(post.createdAt, locale)} · {viewsBefore}
+                  <Text style={[styles.viewsBold, { color: theme.text }]}>{viewsCompact}</Text>
+                  {viewsAfter}
+                  {post.pinned ? ` · ${t('post.pinned')}` : ''}
+                </Text>
+                <EditedLabel
+                  post={post}
+                  style={[styles.timestamp, { color: theme.textSecondary }]}
+                />
+              </View>
 
               {post.replyScope && post.replyScope !== 'everyone' && (
                 <View style={styles.replyScopeRow}>
@@ -613,6 +619,12 @@ const styles = StyleSheet.create({
   contentText: {
     ...Typography.headline,
     fontWeight: '400',
+  },
+  timestampRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
   },
   timestamp: {
     ...Typography.footnote,

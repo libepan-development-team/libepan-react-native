@@ -90,6 +90,7 @@ export interface PostRow {
   views_count: number;
   created_at: string;
   edited_at?: string | null;
+  edit_history?: { content: string; created_at: string }[] | null;
   pinned?: boolean;
   viewer_liked?: boolean;
   viewer_reposted?: boolean;
@@ -157,6 +158,12 @@ export function mapPostRow(row: PostRow, isFollowingAuthor = false): Post {
     content: row.content,
     createdAt: row.created_at,
     editedAt: row.edited_at ?? undefined,
+    editHistory: row.edit_history?.length
+      ? row.edit_history.map((version) => ({
+          content: version.content,
+          createdAt: version.created_at,
+        }))
+      : undefined,
     pinned: Boolean(row.pinned),
     replyToPostId: row.reply_to_post_id ?? undefined,
     repostOfPostId: row.repost_of_post_id ?? undefined,
@@ -253,6 +260,14 @@ export function createSupabaseRepositories(_client: SupabaseClientLike | null): 
     notifications: {
       getNotifications: async () => notConfigured('notifications.getNotifications'),
       markAllRead: async () => notConfigured('notifications.markAllRead'),
+    },
+    messages: {
+      getConversations: async () => notConfigured('messages.getConversations'),
+      getOrCreateConversation: async () =>
+        notConfigured('messages.getOrCreateConversation'),
+      getMessages: async () => notConfigured('messages.getMessages'),
+      sendMessage: async () => notConfigured('messages.sendMessage'),
+      markConversationRead: async () => notConfigured('messages.markConversationRead'),
     },
     discovery: {
       getTrends: async () => notConfigured('discovery.getTrends'),

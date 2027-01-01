@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
+import { UserListSkeleton } from '@/components/sns/Skeleton';
 import { UserRow } from '@/components/sns/UserRow';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -95,7 +96,7 @@ export default function ConnectionsScreen() {
             {t('profile.userNotFound')}
           </Text>
         ) : data === undefined ? (
-          <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel={t('common.loading')} />
+          <UserListSkeleton label={t('common.loading')} withAction />
         ) : (
           <FlatList
             data={users}

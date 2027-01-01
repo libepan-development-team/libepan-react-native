@@ -185,6 +185,11 @@ alter table public.posts
   add column if not exists edited_at timestamptz,
   add column if not exists pinned boolean not null default false;
 
+-- Prior versions of an edited post, oldest first:
+-- [{"content": "...", "created_at": "..."}] so readers can audit edits.
+alter table public.posts
+  add column if not exists edit_history jsonb not null default '[]'::jsonb;
+
 create unique index if not exists posts_one_pinned_per_author_idx
   on public.posts (author_id) where pinned;
 

@@ -1,17 +1,20 @@
 import { MenuView, type MenuAction } from '@expo/ui/community/menu';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { IconSize, Radius, Spacing } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
+import { DELETE_UNDO_WINDOW_MS } from '@/context/feed/usePostActions';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { Post } from '@/types/sns';
 
 import { AnchoredMenuButton } from './AnchoredMenu';
 import { AppIcon, type AppIconName } from './AppIcon';
+import { BookmarkFolderSheet } from './BookmarkFolderSheet';
 import { ReportSheet } from './ReportSheet';
+import { showToast } from './Toast';
 import { useSafetyConfirm } from './useSafetyConfirm';
 
 export interface PostMoreMenuProps {
@@ -55,27 +58,23 @@ export function PostMoreMenu({
   const { currentUser, deletePost, togglePinPost, blockedUserIds, mutedUserIds } = useFeed();
   const { confirmBlock, confirmMute, unblockWithToast, unmuteWithToast } = useSafetyConfirm();
   const [reportOpen, setReportOpen] = useState(false);
+  const [folderSheetOpen, setFolderSheetOpen] = useState(false);
 
   const isOwn = currentUser?.id === post.authorId;
 
+  // No confirmation dialog: the post disappears at once and a toast offers
+  // Undo for a few seconds before the deletion is committed (Gmail-style).
   const confirmDelete = () => {
-    const message = post.replyToPostId
-      ? t('post.deleteReplyConfirm')
-      : t('post.deletePostConfirm');
-    const execute = async () => {
-      await deletePost(post.id);
+    void (async () => {
+      const undo = await deletePost(post.id);
+      if (!undo) return;
       onDeleted?.();
-    };
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.confirm(message)) {
-        void execute();
-      }
-      return;
-    }
-    Alert.alert(t('post.deletePost'), message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => void execute() },
-    ]);
+      showToast(t(post.replyToPostId ? 'post.replyDeleted' : 'post.deleted'), {
+        label: t('common.undo'),
+        durationMs: DELETE_UNDO_WINDOW_MS,
+        onPress: undo,
+      });
+    })();
   };
 
   const items: MenuItem[] = [];
@@ -122,6 +121,13 @@ export function PostMoreMenu({
       icon: post.viewerState.bookmarked ? 'bookmarkFilled' : 'bookmark',
       sfSymbol: post.viewerState.bookmarked ? 'bookmark.fill' : 'bookmark',
       run: onBookmark,
+    });
+    items.push({
+      id: 'bookmark-folder',
+      title: t('bookmarks.addToFolder'),
+      icon: 'folder',
+      sfSymbol: 'folder',
+      run: () => setFolderSheetOpen(true),
     });
   }
   if (onShare) {
@@ -231,6 +237,12 @@ export function PostMoreMenu({
   return (
     <>
       {menu}
+      <BookmarkFolderSheet
+        visible={folderSheetOpen}
+        post={post}
+        onBookmark={onBookmark}
+        onClose={() => setFolderSheetOpen(false)}
+      />
       <ReportSheet
         visible={reportOpen}
         targetType="post"

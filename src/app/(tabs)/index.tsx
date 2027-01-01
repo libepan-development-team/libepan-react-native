@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
+  FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -17,7 +18,12 @@ import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
+import {
+  FEED_SHORTCUT_EVENT,
+  type FeedShortcutAction,
+} from '@/components/sns/KeyboardShortcuts';
 import { PostCard } from '@/components/sns/PostCard';
+import { FeedSkeleton } from '@/components/sns/Skeleton';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { VideoFeed } from '@/components/sns/VideoFeed';
 import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -107,9 +113,48 @@ export default function HomeTimelineScreen() {
     [markPostsSeen]
   );
 
-  const renderPostItem = ({ item }: { item: RankedPost }) => (
+  // Web keyboard navigation (j/k + l/r/t/b, see KeyboardShortcuts):
+  // selection is an index into the post feed, cleared when leaving the
+  // post tabs so a stale highlight never acts on an unseen post.
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const postListRef = useRef<FlatList<RankedPost>>(null);
+  const isPostTab = activeTab === 'for_you' || activeTab === 'following';
+
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onShortcut = (event: Event) => {
+      if (!isPostTab || rankedFeed.length === 0) return;
+      const action = (event as CustomEvent<FeedShortcutAction>).detail;
+      if (action === 'next' || action === 'prev') {
+        const next =
+          selectedIndex < 0
+            ? 0
+            : Math.min(
+                rankedFeed.length - 1,
+                Math.max(0, selectedIndex + (action === 'next' ? 1 : -1))
+              );
+        setSelectedIndex(next);
+        postListRef.current?.scrollToIndex({ index: next, animated: true, viewPosition: 0.2 });
+        return;
+      }
+      const selected = rankedFeed[selectedIndex]?.post;
+      if (!selected) return;
+      if (action === 'open') router.push(`/post/${selected.id}`);
+      else if (action === 'like') toggleLike(selected.id);
+      else if (action === 'repost') toggleRepost(selected.id);
+      else if (action === 'bookmark') toggleBookmark(selected.id);
+      else if (action === 'reply')
+        router.push({ pathname: '/compose', params: { replyTo: selected.id } });
+    };
+    window.addEventListener(FEED_SHORTCUT_EVENT, onShortcut);
+    return () => window.removeEventListener(FEED_SHORTCUT_EVENT, onShortcut);
+  }, [isPostTab, rankedFeed, selectedIndex, toggleLike, toggleRepost, toggleBookmark]);
+
+  const renderPostItem = ({ item, index }: { item: RankedPost; index: number }) => (
     <PostCard
       post={item.post}
+      keyboardFocused={isPostTab && index === selectedIndex}
       onLike={toggleLike}
       onRepost={toggleRepost}
       onBookmark={toggleBookmark}
@@ -235,12 +280,16 @@ export default function HomeTimelineScreen() {
           </Animated.View>
           {isLoading ? (
             <View style={[styles.loadingWrap, { marginTop: headerHeight }]}>
-              <ActivityIndicator size="small" color={theme.accent} />
-              {activeTab !== 'articles' && activeTab !== 'videos' && (
-                <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-                  {t('home.calculating')}
-                </Text>
-              )}
+              <FeedSkeleton
+                variant={
+                  activeTab === 'articles'
+                    ? 'articles'
+                    : activeTab === 'videos'
+                      ? 'videos'
+                      : 'posts'
+                }
+                label={t('common.loading')}
+              />
             </View>
           ) : activeTab === 'videos' ? (
             <VideoFeed
@@ -271,8 +320,15 @@ export default function HomeTimelineScreen() {
             />
           ) : (
             <Animated.FlatList
+              ref={postListRef}
               key={activeTab}
               data={rankedFeed}
+              onScrollToIndexFailed={(info) =>
+                postListRef.current?.scrollToOffset({
+                  offset: info.averageItemLength * info.index,
+                  animated: true,
+                })
+              }
               keyExtractor={(item) => item.post.id}
               renderItem={renderPostItem}
               viewabilityConfig={VIEWABILITY_CONFIG}
@@ -431,12 +487,6 @@ const styles = StyleSheet.create({
   },
   loadingWrap: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-  },
-  loadingText: {
-    ...Typography.footnote,
   },
   listContent: {
     paddingBottom: 140,

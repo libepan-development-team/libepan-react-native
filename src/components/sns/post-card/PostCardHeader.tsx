@@ -7,6 +7,7 @@ import type { Post } from '@/types/sns';
 import { formatRelativeTime } from '@/utils/format';
 
 import { AppIcon } from '../AppIcon';
+import { EditedLabel } from '../EditHistorySheet';
 import { PostMoreMenu } from '../PostMoreMenu';
 import { ProfileLink } from '../ProfileLink';
 
@@ -67,11 +68,7 @@ export function PostCardHeader({
           {formatRelativeTime(post.createdAt, undefined, locale)}
         </Text>
       </Pressable>
-      {post.editedAt && (
-        <Text style={[styles.editedLabel, { color: theme.textSecondary }]}>
-          · {t('common.edited')}
-        </Text>
-      )}
+      <EditedLabel post={post} style={[styles.editedLabel, { color: theme.textSecondary }]} />
       <View style={styles.moreMenuWrap}>
         <PostMoreMenu
           post={post}

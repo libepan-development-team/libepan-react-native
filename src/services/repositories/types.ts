@@ -1,9 +1,11 @@
 import type {
   Article,
+  Conversation,
   CreateFanClubInput,
   CreateFanClubPostInput,
   CreatePostInput,
   CreateProfileInput,
+  DirectMessage,
   FanClub,
   FanClubPost,
   FanClubPostComment,
@@ -42,7 +44,7 @@ export interface FeedRepository {
   getPostsByAuthor(authorId: string): Promise<Post[]>;
   getLikedPostsByUser(userId: string): Promise<Post[]>;
   createPost(authorId: string, input: CreatePostInput): Promise<Post>;
-  /** Edit own post content; re-derives hashtags/mentions and stamps editedAt. */
+  /** Edit own post content; re-derives hashtags/mentions, stamps editedAt, keeps prior version in editHistory. */
   updatePost(postId: string, authorId: string, content: string): Promise<Post>;
   /** Delete own post (and its reply subtree in the mock adapter). */
   deletePost(postId: string, authorId: string): Promise<void>;
@@ -111,6 +113,22 @@ export interface AccountRepository {
 export interface NotificationRepository {
   getNotifications(userId: string): Promise<NotificationItem[]>;
   markAllRead(userId: string): Promise<void>;
+}
+
+/**
+ * 1:1 direct messages. Conversations are addressed by the other
+ * participant's profile id; an empty conversation (created by opening a
+ * thread) stays out of the inbox list until the first message is sent.
+ */
+export interface MessageRepository {
+  /** Inbox rows, newest activity first; empty conversations omitted. */
+  getConversations(viewerId: string): Promise<Conversation[]>;
+  /** The conversation with `otherUserId`, creating an empty one if needed. */
+  getOrCreateConversation(viewerId: string, otherUserId: string): Promise<Conversation>;
+  /** Thread history, oldest first. */
+  getMessages(viewerId: string, otherUserId: string): Promise<DirectMessage[]>;
+  sendMessage(viewerId: string, otherUserId: string, content: string): Promise<DirectMessage>;
+  markConversationRead(viewerId: string, otherUserId: string): Promise<void>;
 }
 
 export interface DiscoveryRepository {
@@ -197,6 +215,7 @@ export interface DataRepositories {
   profiles: ProfileRepository;
   accounts: AccountRepository;
   notifications: NotificationRepository;
+  messages: MessageRepository;
   discovery: DiscoveryRepository;
   videos: VideoRepository;
   fanClubs: FanClubRepository;

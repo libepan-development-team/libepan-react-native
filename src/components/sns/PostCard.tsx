@@ -27,6 +27,8 @@ export interface PostCardProps {
   onRepost: (postId: string) => void;
   onBookmark: (postId: string) => void;
   onPress?: (postId: string) => void;
+  /** Web keyboard navigation (j/k) selection highlight. */
+  keyboardFocused?: boolean;
 }
 
 export function PostCard({
@@ -38,6 +40,7 @@ export function PostCard({
   onRepost,
   onBookmark,
   onPress,
+  keyboardFocused = false,
 }: PostCardProps) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -78,7 +81,12 @@ export function PostCard({
   );
 
   return (
-    <View style={[styles.container, { borderBottomColor: theme.border }]}>
+    <View
+      style={[
+        styles.container,
+        { borderBottomColor: theme.border },
+        keyboardFocused && { backgroundColor: theme.accentSoft },
+      ]}>
       {showPinnedBadge && post.pinned && (
         <View style={styles.repostBanner}>
           <View style={styles.repostIconCol}>
@@ -131,7 +139,16 @@ export function PostCard({
 
           {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
-          {post.media.length > 0 && <PostCardMedia media={post.media} onPress={handleOpenPost} />}
+          {post.media.length > 0 && (
+            <PostCardMedia
+              media={post.media}
+              onPress={handleOpenPost}
+              onDoubleTapLike={() => {
+                // Double-tap only ever likes; unliking stays on the button.
+                if (!post.viewerState.liked) onLike(post.id);
+              }}
+            />
+          )}
 
           {post.quote && <QuoteCard post={post.quote} />}
 

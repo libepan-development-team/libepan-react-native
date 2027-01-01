@@ -2,6 +2,7 @@ import type {
   Article,
   LibepanAccount,
   ArticleCoverTheme,
+  DirectMessage,
   FanClub,
   FanClubPost,
   FanClubPostComment,
@@ -283,6 +284,14 @@ export const INITIAL_POSTS: Post[] = [
     content:
       'X系のフィードUIを作るときに一番効くのは「1pxのヘアライン区切り」と「余白のリズム」。カードを箱で囲うのをやめるだけで一気にタイムラインの読みやすさが出る。ライト/ダーク両方きれいに決まる。\n\n#design #UI',
     createdAt: minutesAgo(48),
+    editedAt: minutesAgo(31),
+    editHistory: [
+      {
+        content:
+          'X系のフィードUIを作るときに一番効くのは「1pxのヘアライン区切り」と「余白のリズム」。カードを箱で囲うのをやめるだけで一気にタイムラインの読みやすさが出る。\n\n#design #UI',
+        createdAt: minutesAgo(48),
+      },
+    ],
     media: [
       {
         id: 'media_1',
@@ -493,46 +502,36 @@ export const INITIAL_POSTS: Post[] = [
 
 export function buildInitialNotifications(posts: Post[]): NotificationItem[] {
   const byId = new Map(posts.map((p) => [p.id, p]));
+  const make = (
+    id: string,
+    type: NotificationItem['type'],
+    actorId: string,
+    minutes: number,
+    read: boolean,
+    postId?: string
+  ): NotificationItem => ({
+    id,
+    type,
+    actor: requireUser(actorId),
+    post: postId ? byId.get(postId) : undefined,
+    createdAt: minutesAgo(minutes),
+    read,
+  });
+  // Enough repeated reactions to one post (and a burst of follows) for
+  // notification grouping to be visible: 4 likes and 2 reposts on post_10,
+  // 3 follows within a day, plus a mention and a reply that stay single.
   return [
-    {
-      id: 'notif_1',
-      type: 'like',
-      actor: requireUser('user_aoi'),
-      post: byId.get('post_10'),
-      createdAt: minutesAgo(9),
-      read: false,
-    },
-    {
-      id: 'notif_2',
-      type: 'repost',
-      actor: requireUser('user_ren'),
-      post: byId.get('post_10'),
-      createdAt: minutesAgo(32),
-      read: false,
-    },
-    {
-      id: 'notif_3',
-      type: 'follow',
-      actor: requireUser('user_yui'),
-      createdAt: minutesAgo(75),
-      read: false,
-    },
-    {
-      id: 'notif_4',
-      type: 'mention',
-      actor: requireUser('user_sora'),
-      post: byId.get('post_5'),
-      createdAt: minutesAgo(195),
-      read: true,
-    },
-    {
-      id: 'notif_5',
-      type: 'reply',
-      actor: requireUser('user_ken'),
-      post: byId.get('post_3'),
-      createdAt: minutesAgo(320),
-      read: true,
-    },
+    make('notif_1', 'like', 'user_aoi', 9, false, 'post_10'),
+    make('notif_6', 'like', 'user_hana', 26, false, 'post_10'),
+    make('notif_2', 'repost', 'user_ren', 32, false, 'post_10'),
+    make('notif_7', 'like', 'user_sora', 48, true, 'post_10'),
+    make('notif_3', 'follow', 'user_yui', 75, false),
+    make('notif_8', 'repost', 'user_yui', 95, true, 'post_10'),
+    make('notif_9', 'like', 'user_ken', 130, true, 'post_10'),
+    make('notif_10', 'follow', 'user_hana', 170, true),
+    make('notif_4', 'mention', 'user_sora', 195, true, 'post_5'),
+    make('notif_11', 'follow', 'user_aoi', 260, true),
+    make('notif_5', 'reply', 'user_ken', 320, true, 'post_3'),
   ];
 }
 
@@ -1605,5 +1604,77 @@ export const INITIAL_FAN_CLUB_POST_COMMENTS: FanClubPostComment[] = [
     author: requireUser(CURRENT_USER_ID),
     content: 'オフ会、2つ目のお店に一票です！',
     createdAt: minutesAgo(3300),
+  },
+];
+
+/** Raw 1:1 conversation seed; the mock repository presents it per viewer. */
+export interface MockConversationSeed {
+  id: string;
+  participantIds: [string, string];
+  messages: DirectMessage[];
+  /** Last-read instant per participant id; drives unread counts/receipts. */
+  lastReadAtBy: Record<string, string>;
+}
+
+function dm(
+  id: string,
+  conversationId: string,
+  senderId: string,
+  content: string,
+  minutes: number
+): DirectMessage {
+  return { id, conversationId, senderId, content, createdAt: minutesAgo(minutes) };
+}
+
+export const INITIAL_CONVERSATIONS: MockConversationSeed[] = [
+  {
+    id: 'dm_me_aoi',
+    participantIds: [CURRENT_USER_ID, 'user_aoi'],
+    messages: [
+      dm('dm_aoi_1', 'dm_me_aoi', 'user_aoi', '新しいタブバーの余白、すごく良くなったね。', 60 * 26),
+      dm('dm_aoi_2', 'dm_me_aoi', CURRENT_USER_ID, 'ありがとう！アイコンの線の太さも揃えたんだ。', 60 * 25),
+      dm('dm_aoi_3', 'dm_me_aoi', 'user_aoi', 'あと、投稿ボタンの押し心地が気持ちいい。バネの強さ変えた？', 95),
+      dm('dm_aoi_4', 'dm_me_aoi', 'user_aoi', '週末にモーションのレビュー会しない？', 92),
+    ],
+    lastReadAtBy: { [CURRENT_USER_ID]: minutesAgo(60 * 24), user_aoi: minutesAgo(60 * 24) },
+  },
+  {
+    id: 'dm_me_yui',
+    participantIds: [CURRENT_USER_ID, 'user_yui'],
+    messages: [
+      dm('dm_yui_1', 'dm_me_yui', CURRENT_USER_ID, 'Expo SDK 58 のアップグレード、手元では問題なかったよ。', 60 * 8),
+      dm('dm_yui_2', 'dm_me_yui', 'user_yui', 'よかった！Android 側のキーボード挙動だけ後で見てほしいかも。', 38),
+    ],
+    lastReadAtBy: { [CURRENT_USER_ID]: minutesAgo(60 * 7), user_yui: minutesAgo(60 * 7) },
+  },
+  {
+    id: 'dm_me_ren',
+    participantIds: [CURRENT_USER_ID, 'user_ren'],
+    messages: [
+      dm('dm_ren_1', 'dm_me_ren', 'user_ren', 'ランキングの velocity 計算、減衰の半減期はどれくらいに置いてる？', 60 * 30),
+      dm('dm_ren_2', 'dm_me_ren', CURRENT_USER_ID, '今は6時間。トレンドの鮮度と安定性のバランスを見てる。', 60 * 29),
+      dm('dm_ren_3', 'dm_me_ren', 'user_ren', 'なるほど、Bluesky のフィードより少し長めだね。', 60 * 28),
+      dm('dm_ren_4', 'dm_me_ren', CURRENT_USER_ID, 'そう、その分だけ話題が長持ちする想定。', 60 * 27),
+    ],
+    // Ren has read the viewer's last message: the thread shows a receipt.
+    lastReadAtBy: { [CURRENT_USER_ID]: minutesAgo(60 * 27), user_ren: minutesAgo(60 * 26) },
+  },
+  {
+    id: 'dm_me_sora',
+    participantIds: [CURRENT_USER_ID, 'user_sora'],
+    messages: [
+      dm('dm_sora_1', 'dm_me_sora', 'user_sora', 'リポジトリ層の型、ジェネリクスでまとめると楽になるよ。', 60 * 50),
+      dm('dm_sora_2', 'dm_me_sora', CURRENT_USER_ID, 'Supabase 接続のときに試してみる。ありがとう！', 60 * 49),
+    ],
+    lastReadAtBy: { [CURRENT_USER_ID]: minutesAgo(60 * 48), user_sora: minutesAgo(60 * 48) },
+  },
+  {
+    // The daily-life profile has its own inbox, separate from the main one.
+    id: 'dm_daily_hana',
+    participantIds: ['user_me_daily', 'user_hana'],
+    messages: [
+      dm('dm_hana_1', 'dm_daily_hana', 'user_hana', '今日の浅煎り、柑橘みたいな香りで最高だったよ。', 180),
+    ],
+    lastReadAtBy: { user_me_daily: minutesAgo(60 * 12), user_hana: minutesAgo(180) },
   },
 ];

@@ -12,6 +12,16 @@ export const SUPPORTED_LOCALES = [
   'ru',
   'uk',
   'de',
+  'hi',
+  'bn',
+  'ta',
+  'te',
+  'mr',
+  'ur',
+  'th',
+  'ms',
+  'fil',
+  'ar',
 ] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
@@ -41,7 +51,24 @@ export const LOCALE_INFO: LocaleInfo[] = [
   { locale: 'ru', nativeName: 'Русский', englishName: 'Russian' },
   { locale: 'uk', nativeName: 'Українська', englishName: 'Ukrainian' },
   { locale: 'de', nativeName: 'Deutsch', englishName: 'German' },
+  { locale: 'hi', nativeName: 'हिन्दी', englishName: 'Hindi' },
+  { locale: 'bn', nativeName: 'বাংলা', englishName: 'Bengali' },
+  { locale: 'ta', nativeName: 'தமிழ்', englishName: 'Tamil' },
+  { locale: 'te', nativeName: 'తెలుగు', englishName: 'Telugu' },
+  { locale: 'mr', nativeName: 'मराठी', englishName: 'Marathi' },
+  { locale: 'ur', nativeName: 'اردو', englishName: 'Urdu' },
+  { locale: 'th', nativeName: 'ไทย', englishName: 'Thai' },
+  { locale: 'ms', nativeName: 'Bahasa Melayu', englishName: 'Malay' },
+  { locale: 'fil', nativeName: 'Filipino', englishName: 'Filipino' },
+  { locale: 'ar', nativeName: 'العربية', englishName: 'Arabic' },
 ];
+
+/** Locales written right-to-left. Layout is not force-flipped (see below). */
+export const RTL_LOCALES: readonly Locale[] = ['ur', 'ar'];
+
+export function isRtlLocale(locale: Locale): boolean {
+  return RTL_LOCALES.includes(locale);
+}
 
 export function isSupportedLocale(value: unknown): value is Locale {
   return (
@@ -73,6 +100,8 @@ export function matchLocale(tag: string | null | undefined): Locale | null {
     }
     return 'zh-Hans';
   }
+  // Tagalog devices report "tl"; Filipino is the supported locale for it.
+  if (language === 'tl') return 'fil';
   return isSupportedLocale(language) ? language : null;
 }
 

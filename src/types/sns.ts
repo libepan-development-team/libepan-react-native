@@ -191,6 +191,13 @@ export interface PostViewerState {
 /** Who may reply to a post (chosen in the composer, X-style). */
 export type ReplyScope = 'everyone' | 'following' | 'verified';
 
+/** One superseded version of a post, kept so readers can see what changed. */
+export interface PostEditVersion {
+  content: string;
+  /** When this version became the visible one (post time, or the edit that created it). */
+  createdAt: string;
+}
+
 export interface Post {
   id: string;
   authorId: string;
@@ -199,6 +206,8 @@ export interface Post {
   createdAt: string;
   /** Set when the author edits the post after publishing. */
   editedAt?: string;
+  /** Prior versions, oldest first. Absent when never edited (or history unavailable). */
+  editHistory?: PostEditVersion[];
   /** Pinned to the top of the author's profile (one per author). */
   pinned?: boolean;
   replyToPostId?: string;
@@ -229,6 +238,30 @@ export interface NotificationItem {
   post?: Post;
   createdAt: string;
   read: boolean;
+}
+
+/** One direct message inside a 1:1 conversation. */
+export interface DirectMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  content: string;
+  createdAt: string;
+}
+
+/**
+ * A 1:1 direct-message conversation, presented from the viewer's side:
+ * `participant` is the other person, `unreadCount` counts their messages
+ * the viewer has not read yet, and `participantLastReadAt` (when set)
+ * drives the read receipt under the viewer's latest message.
+ */
+export interface Conversation {
+  id: string;
+  participant: UserProfile;
+  lastMessage: DirectMessage | null;
+  unreadCount: number;
+  participantLastReadAt?: string;
+  updatedAt: string;
 }
 
 export interface TrendTopic {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DataRepositories, SafetyState } from '@/services/repositories';
 import type {
   Article,
+  Conversation,
   FanClub,
   FanClubPost,
   LibepanAccount,
@@ -48,6 +49,7 @@ export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) 
   const followRevisionRef = useRef(0);
   const [pendingFollowIds, setPendingFollowIds] = useState<ReadonlySet<string>>(new Set());
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   // Per-profile block/mute state; reloaded with every snapshot so
   // switching profiles switches the safety viewpoint too.
   const [safetyState, setSafetyState] = useState<SafetyState>({
@@ -62,13 +64,14 @@ export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) 
     const profileRevision = followRequestsRef.current.size ? null : followRevisionRef.current;
     const me = await repos.profiles.getCurrentUser();
     const accountInfo = await repos.accounts.getAccount();
-    const [candidates, pubArticles, mineArticles, users, notifList, videoList, clubList, safety] =
+    const [candidates, pubArticles, mineArticles, users, notifList, conversationList, videoList, clubList, safety] =
       await Promise.all([
         repos.feed.getCandidatePosts({ mode: 'for_you', viewerId: me.id }),
         repos.articles.getPublishedArticles(),
         repos.articles.getArticlesByAuthor(me.id, true),
         repos.profiles.getSuggestedUsers(me.id),
         repos.notifications.getNotifications(me.id),
+        repos.messages.getConversations(me.id),
         repos.videos.getVideos(me.id),
         repos.fanClubs.getFanClubs(me.id),
         repos.safety.getSafetyState(me.id),
@@ -87,6 +90,7 @@ export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) 
       mineArticles,
       users,
       notifList,
+      conversationList,
       videoList,
       clubList,
       safety,
@@ -107,6 +111,7 @@ export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) 
       setPublishedArticles(snapshot.pubArticles);
       setMyArticles(snapshot.mineArticles);
       setNotifications(snapshot.notifList);
+      setConversations(snapshot.conversationList);
       setVideos(snapshot.videoList);
       setFanClubs(snapshot.clubList);
       setSafetyState(snapshot.safety);
@@ -201,6 +206,8 @@ export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) 
     setSuggestedUsers,
     notifications,
     setNotifications,
+    conversations,
+    setConversations,
     safetyState,
     setSafetyState,
     pendingFollowIds,

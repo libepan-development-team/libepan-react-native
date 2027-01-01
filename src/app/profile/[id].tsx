@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
@@ -12,10 +12,16 @@ import { EmptyState } from '@/components/sns/EmptyState';
 import { FollowButton } from '@/components/sns/FollowButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
+import {
+  flattenProfileMedia,
+  ProfileMediaCell,
+  type ProfileMediaItem,
+} from '@/components/sns/ProfileMediaGrid';
 import { ProfileMoreMenu } from '@/components/sns/ProfileMoreMenu';
 import { useSafetyConfirm } from '@/components/sns/useSafetyConfirm';
 import { ProfileWebsiteLink } from '@/components/sns/ProfileWebsiteLink';
 import { RichPostText } from '@/components/sns/RichPostText';
+import { ProfileSkeleton } from '@/components/sns/Skeleton';
 import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -29,7 +35,7 @@ import { resolveProfileMode } from '@/utils/profileMode';
 import { OwnProfile } from '../(tabs)/profile';
 
 type ProfileData = NonNullable<Awaited<ReturnType<ReturnType<typeof useFeed>['loadProfile']>>>;
-type ProfileTab = 'posts' | 'articles';
+type ProfileTab = 'posts' | 'media' | 'articles';
 
 export default function ProfileByIdScreen() {
   const theme = useTheme();
@@ -62,7 +68,7 @@ export default function ProfileByIdScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         {header}
         {isLoading ? (
-          <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel={t('common.loading')} />
+          <ProfileSkeleton label={t('common.loading')} />
         ) : (
           <PublicProfile key={id} userId={typeof id === 'string' ? id : ''} />
         )}
@@ -101,6 +107,15 @@ function PublicProfile({ userId }: { userId: string }) {
     }
     return sortProfilePosts([...byId.values()]);
   }, [allPosts, data, userId]);
+  const mediaItems = useMemo<ProfileMediaItem[]>(() => {
+    const byId = new Map(data?.posts.map((post) => [post.id, post]));
+    for (const post of allPosts) {
+      if (post.authorId === userId) byId.set(post.id, post);
+    }
+    return flattenProfileMedia(
+      [...byId.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    );
+  }, [allPosts, data, userId]);
   const articles = useMemo(
     () => publishedArticles.filter((article) => article.authorId === userId),
     [publishedArticles, userId]
@@ -135,7 +150,7 @@ function PublicProfile({ userId }: { userId: string }) {
   }
 
   if (data === undefined) {
-    return <ActivityIndicator style={styles.status} color={theme.accent} accessibilityLabel={t('common.loading')} />;
+    return <ProfileSkeleton label={t('common.loading')} />;
   }
 
   if (data === null) {
@@ -158,15 +173,7 @@ function PublicProfile({ userId }: { userId: string }) {
   const isMuted = mutedUserIds.has(userId) && !isOwnOtherProfile;
   const contentHidden = locked || moderated || isBlocked || isMuted;
   const identityOnly = moderated || isBlocked;
-  return (
-    <FlatList<Post | Article>
-      data={contentHidden ? [] : tab === 'posts' ? posts : articles}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => 'content' in item ? (
-        <PostCard post={item} onLike={toggleLike} onRepost={toggleRepost}
-          onBookmark={toggleBookmark} hideAuthorLink showPinnedBadge />
-      ) : <ArticleCard article={item} variant="list" />}
-      ListHeaderComponent={
+  const headerComponent = (
         <View style={{ borderBottomWidth: Hairline, borderBottomColor: theme.border }}>
           <View style={[styles.banner, { backgroundColor: profile.bannerColor }]}>
             {profile.bannerUrl ? (
@@ -202,6 +209,21 @@ function PublicProfile({ userId }: { userId: string }) {
                 </Pressable>
               ) : (
                 <View style={styles.profileActions}>
+                  {!isBlocked && (
+                    <Pressable
+                      onPress={() => router.push(`/messages/${userId}`)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('messages.messageUser', {
+                        name: profile.displayName,
+                      })}
+                      style={({ pressed }) => [
+                        styles.messageButton,
+                        { borderColor: theme.borderStrong },
+                        pressed && { opacity: Motion.pressedOpacity },
+                      ]}>
+                      <AppIcon name="mail" size={IconSize.small} color={theme.text} />
+                    </Pressable>
+                  )}
                   {isBlocked ? (
                     <Pressable
                       onPress={() => void unblockWithToast(profile)}
@@ -287,13 +309,39 @@ function PublicProfile({ userId }: { userId: string }) {
             <NativeSegmentedTabs
               items={[
                 { id: 'posts', label: t('profile.posts') },
+                { id: 'media', label: t('explore.media') },
                 { id: 'articles', label: t('profile.articles') },
               ]}
               selectedId={tab} onSelect={setTab}
             />
           )}
         </View>
-      }
+  );
+  if (!contentHidden && tab === 'media') {
+    return (
+      <FlatList<ProfileMediaItem>
+        key="media-grid"
+        data={mediaItems}
+        numColumns={3}
+        columnWrapperStyle={styles.mediaRow}
+        keyExtractor={(item) => item.key}
+        renderItem={({ item, index }) => <ProfileMediaCell item={item} index={index} />}
+        ListHeaderComponent={headerComponent}
+        ListEmptyComponent={
+          <EmptyState icon="image" message={t('explore.noMediaResults')} />
+        }
+      />
+    );
+  }
+  return (
+    <FlatList<Post | Article>
+      data={contentHidden ? [] : tab === 'posts' ? posts : articles}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => 'content' in item ? (
+        <PostCard post={item} onLike={toggleLike} onRepost={toggleRepost}
+          onBookmark={toggleBookmark} hideAuthorLink showPinnedBadge />
+      ) : <ArticleCard article={item} variant="list" />}
+      ListHeaderComponent={headerComponent}
       ListEmptyComponent={
         moderated ? (
           <EmptyState
@@ -361,6 +409,14 @@ const styles = StyleSheet.create({
   },
   switchButtonText: { fontSize: 14, fontWeight: '700' },
   profileActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  messageButton: {
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
+    borderWidth: Hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   unblockButton: {
     minHeight: TouchTarget,
     paddingHorizontal: Spacing.lg,
@@ -409,4 +465,5 @@ const styles = StyleSheet.create({
   bio: { marginTop: Spacing.md, ...Typography.callout },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.lg, marginTop: Spacing.md },
   statText: { ...Typography.subhead },
+  mediaRow: { gap: 2, marginBottom: 2 },
 });

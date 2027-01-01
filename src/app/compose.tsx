@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import {
@@ -25,6 +26,10 @@ import {
 } from '@/components/sns/compose/composeDraft';
 import { ComposeDraftSheet } from '@/components/sns/compose/ComposeDraftSheet';
 import { ComposeFooter } from '@/components/sns/compose/ComposeFooter';
+import {
+  COMPOSE_MAX_PHOTOS,
+  ComposeMediaPreview,
+} from '@/components/sns/compose/ComposeMediaPreview';
 import { ComposeReplyScope } from '@/components/sns/compose/ComposeReplyScope';
 import { ComposePollEditor } from '@/components/sns/compose/ComposePollEditor';
 import { ComposeHeader } from '@/components/sns/compose/ComposeHeader';
@@ -39,7 +44,7 @@ import {
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
-import type { ReplyScope } from '@/types/sns';
+import type { PostMedia, ReplyScope } from '@/types/sns';
 import { isValidPollOptions, normalizePollOptions } from '@/utils/poll';
 
 const MAX_LENGTH = 280;
@@ -86,6 +91,8 @@ export default function ComposeScreen() {
   const [replyScope, setReplyScope] = useState<ReplyScope>(
     restoredDraft?.replyScope ?? 'everyone'
   );
+  const [media, setMedia] = useState<PostMedia[]>(restoredDraft?.media ?? []);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [closeSheetVisible, setCloseSheetVisible] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -126,12 +133,17 @@ export default function ComposeScreen() {
     canEdit &&
     pollValid &&
     !isUnchanged &&
-    (content.trim().length > 0 || Boolean(quotedPost) || Boolean(editingPost?.articleId)) &&
+    (content.trim().length > 0 ||
+      media.length > 0 ||
+      Boolean(quotedPost) ||
+      Boolean(editingPost?.articleId)) &&
     remaining >= 0 &&
     !submitting;
   const isDirty =
     !isUnchanged &&
-    (content.trim().length > 0 || (pollOptions?.some((option) => option.trim()) ?? false));
+    (content.trim().length > 0 ||
+      media.length > 0 ||
+      (pollOptions?.some((option) => option.trim()) ?? false));
 
   const leave = useCallback(() => {
     allowLeaveRef.current = true;
@@ -172,6 +184,7 @@ export default function ComposeScreen() {
       replyToPostId: replyTo,
       quoteOfPostId: quoteOf,
       replyScope,
+      media,
       savedAt: Date.now(),
     });
     setCloseSheetVisible(false);
@@ -191,6 +204,7 @@ export default function ComposeScreen() {
     setPollOptions(savedDraft.pollOptions);
     setPollDurationHours(savedDraft.pollDurationHours);
     setReplyScope(savedDraft.replyScope ?? 'everyone');
+    setMedia(savedDraft.media ?? []);
     setSelection({ start: savedDraft.content.length, end: savedDraft.content.length });
     setDraftRestored(true);
     setDraftSheetVisible(false);
@@ -204,12 +218,52 @@ export default function ComposeScreen() {
     if (draftRestored) {
       setContent('');
       setPollOptions(null);
+      setMedia([]);
       setReplyScope('everyone');
       setSelection({ start: 0, end: 0 });
       setDraftRestored(false);
     }
     inputRef.current?.focus();
   };
+
+  const handleAddPhotos = useCallback(async () => {
+    setPhotoError(null);
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoError(t('profileEdit.photoPermissionDenied'));
+          return;
+        }
+      }
+      const remainingSlots = COMPOSE_MAX_PHOTOS - media.length;
+      if (remainingSlots <= 0) return;
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        // Native caps the picker; web ignores this, so slice below too.
+        selectionLimit: remainingSlots,
+        orderedSelection: true,
+        quality: 0.85,
+      });
+      if (result.canceled || result.assets.length === 0) return;
+      const picked: PostMedia[] = result.assets.slice(0, remainingSlots).map((asset, index) => ({
+        id: `media_local_${Date.now()}_${index}`,
+        type: 'image',
+        url: asset.uri,
+        // Monochrome placeholder colors (only used if the image fails).
+        accentColors: ['#2A2A2A', '#111111'],
+        caption: '',
+        aspectRatio:
+          asset.width > 0 && asset.height > 0 ? asset.width / asset.height : 16 / 10,
+        altText: '',
+      }));
+      setMedia((previous) => [...previous, ...picked].slice(0, COMPOSE_MAX_PHOTOS));
+      inputRef.current?.focus();
+    } catch {
+      setPhotoError(t('profileEdit.photoPickFailed'));
+    }
+  }, [media.length, t]);
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit) return;
@@ -226,6 +280,7 @@ export default function ComposeScreen() {
             pollOptions !== null
               ? { options: normalizePollOptions(pollOptions), durationHours: pollDurationHours }
               : undefined,
+          media: media.length > 0 ? media : undefined,
           // Reply scope applies to top-level posts (and quotes), not replies.
           replyScope: parentPost ? undefined : replyScope,
         });
@@ -244,6 +299,7 @@ export default function ComposeScreen() {
     editPost,
     editingPost,
     isEditing,
+    media,
     parentPost,
     pollDurationHours,
     pollOptions,
@@ -407,6 +463,7 @@ export default function ComposeScreen() {
                     setSavedDraft(null);
                     setContent('');
                     setPollOptions(null);
+                    setMedia([]);
                     setReplyScope('everyone');
                     setSelection({ start: 0, end: 0 });
                     setDraftRestored(false);
@@ -440,7 +497,7 @@ export default function ComposeScreen() {
                   color={currentUser?.avatarColor ?? theme.accent} uri={currentUser?.avatarUrl}
                   size={40}
                 />
-                {(pollOptions !== null || quotedPost) && (
+                {(pollOptions !== null || quotedPost || media.length > 0) && (
                   <View style={[styles.threadLine, { backgroundColor: theme.borderStrong }]} />
                 )}
               </View>
@@ -466,7 +523,7 @@ export default function ComposeScreen() {
                     styles.input,
                     {
                       color: theme.text,
-                      minHeight: pollOptions !== null || quotedPost ? 72 : 132,
+                      minHeight: pollOptions !== null || quotedPost || media.length > 0 ? 72 : 132,
                     },
                   ]}
                   multiline
@@ -481,6 +538,12 @@ export default function ComposeScreen() {
                 )}
               </View>
             </View>
+
+            {photoError && (
+              <Text style={[styles.photoError, { color: theme.like }]}>{photoError}</Text>
+            )}
+
+            <ComposeMediaPreview media={media} onChangeMedia={setMedia} />
 
             {pollOptions !== null && (
               <ComposePollEditor
@@ -514,8 +577,15 @@ export default function ComposeScreen() {
             length={content.length}
             maxLength={MAX_LENGTH}
             onInsertToken={insertAtCursor}
+            onAddPhotos={!isEditing ? () => void handleAddPhotos() : undefined}
+            // X forbids poll + photos together; cap is four photos.
+            photosDisabled={pollOptions !== null || media.length >= COMPOSE_MAX_PHOTOS}
             onAddPoll={
-              !isEditing && !parentPost && !quotedPost && pollOptions === null
+              !isEditing &&
+              !parentPost &&
+              !quotedPost &&
+              pollOptions === null &&
+              media.length === 0
                 ? () => setPollOptions(['', ''])
                 : undefined
             }
@@ -535,7 +605,12 @@ export default function ComposeScreen() {
 
         <ComposeDraftSheet
           visible={draftSheetVisible}
-          preview={savedDraft?.content.trim() ?? ''}
+          preview={
+            savedDraft?.content.trim() ||
+            (savedDraft?.media?.length
+              ? t('compose.draftPhotos', { count: savedDraft.media.length })
+              : '')
+          }
           onRestore={handleRestoreDraft}
           onDiscard={handleDiscardSavedDraft}
           onCancel={() => {
@@ -611,6 +686,11 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     paddingTop: 7,
     paddingBottom: 8,
+  },
+  photoError: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingLeft: 52,
   },
   overLimit: {
     fontSize: 13,

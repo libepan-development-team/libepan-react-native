@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { useTranslation } from '@/i18n';
 import { getRepositories } from '@/services/repositories';
@@ -7,10 +7,12 @@ import { useAppSettings } from './AppSettingsContext';
 import type { FeedContextValue } from './feed/types';
 import { useAccountActions } from './feed/useAccountActions';
 import { useArticleActions } from './feed/useArticleActions';
+import { useBookmarkFolders } from './feed/useBookmarkFolders';
 import { useEngagementSignal } from './feed/useEngagementSignal';
 import { useFeedData } from './feed/useFeedData';
 import { useFanClubActions } from './feed/useFanClubActions';
 import { useFeedSelectors } from './feed/useFeedSelectors';
+import { useMessageActions } from './feed/useMessageActions';
 import { useNotificationActions } from './feed/useNotificationActions';
 import { usePostActions } from './feed/usePostActions';
 import { useProfileActions } from './feed/useProfileActions';
@@ -57,6 +59,45 @@ export function FeedProvider({ children }: { children: ReactNode }) {
   } = data;
 
   const {
+    createPost,
+    editPost,
+    deletePost,
+    pendingDeleteIds,
+    togglePinPost,
+    toggleLike,
+    toggleRepost,
+    toggleBookmark: toggleBookmarkRaw,
+    voteOnPoll,
+  } =
+    usePostActions({
+      repos,
+      currentUser,
+      allPosts,
+      syncAfterMutation: data.syncAfterMutation,
+      bumpRankSnapshot: data.bumpRankSnapshot,
+      applySignal,
+    });
+
+
+  // Posts inside the delete-undo window (and their replies) vanish from
+  // every list at once; undoing simply stops filtering them out.
+  const visiblePosts = useMemo(() => {
+    if (pendingDeleteIds.size === 0) return allPosts;
+    const hidden = new Set(pendingDeleteIds);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const post of allPosts) {
+        if (post.replyToPostId && hidden.has(post.replyToPostId) && !hidden.has(post.id)) {
+          hidden.add(post.id);
+          grew = true;
+        }
+      }
+    }
+    return allPosts.filter((post) => !hidden.has(post.id));
+  }, [allPosts, pendingDeleteIds]);
+
+  const {
     exploreQuery,
     setExploreQuery,
     followingIds,
@@ -71,36 +112,17 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     knownUsers,
     findUserByHandle,
     unreadNotificationsCount,
-  } = useFeedSelectors(data);
+  } = useFeedSelectors({ ...data, allPosts: visiblePosts });
 
   const { feedMode, setFeedMode, rankedFeed, forYouFeed, followingFeed, trends, isRanking } =
     useRankedFeed({
-      allPosts,
+      allPosts: visiblePosts,
       publishedArticles,
       currentUser,
       followingIds,
       getSignalsSnapshot,
       language: locale,
       rankSnapshotMs: data.rankSnapshotMs,
-    });
-
-  const {
-    createPost,
-    editPost,
-    deletePost,
-    togglePinPost,
-    toggleLike,
-    toggleRepost,
-    toggleBookmark,
-    voteOnPoll,
-  } =
-    usePostActions({
-      repos,
-      currentUser,
-      allPosts,
-      syncAfterMutation: data.syncAfterMutation,
-      bumpRankSnapshot: data.bumpRankSnapshot,
-      applySignal,
     });
 
   const { saveArticle, deleteArticle, toggleArticleLike, toggleArticleRepost, toggleArticleBookmark } =
@@ -192,6 +214,33 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     refresh,
   });
 
+  const { unreadMessagesCount, loadMessageThread, sendDirectMessage } = useMessageActions({
+    repos,
+    currentUser,
+    conversations: data.conversations,
+    setConversations: data.setConversations,
+  });
+
+  const {
+    bookmarkFolders,
+    bookmarkFolderAssignments,
+    createBookmarkFolder,
+    renameBookmarkFolder,
+    deleteBookmarkFolder,
+    setPostBookmarkFolder,
+  } = useBookmarkFolders();
+
+  // Un-bookmarking a post also takes it out of its folder (X-style), so a
+  // later re-bookmark starts unfiled instead of resurrecting the filing.
+  const toggleBookmark = useCallback(
+    async (postId: string) => {
+      const post = visiblePosts.find((candidate) => candidate.id === postId);
+      if (post?.viewerState.bookmarked) setPostBookmarkFolder(postId, null);
+      await toggleBookmarkRaw(postId);
+    },
+    [visiblePosts, setPostBookmarkFolder, toggleBookmarkRaw]
+  );
+
   const { markAllNotificationsRead } = useNotificationActions({
     repos,
     currentUser,
@@ -238,7 +287,11 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       trends,
       notifications,
       unreadNotificationsCount,
-      allPosts,
+      conversations: data.conversations,
+      unreadMessagesCount,
+      loadMessageThread,
+      sendDirectMessage,
+      allPosts: visiblePosts,
       publishedArticles,
       myArticles,
       videos,
@@ -262,6 +315,12 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleLike,
       toggleRepost,
       toggleBookmark,
+      bookmarkFolders,
+      bookmarkFolderAssignments,
+      createBookmarkFolder,
+      renameBookmarkFolder,
+      deleteBookmarkFolder,
+      setPostBookmarkFolder,
       voteOnPoll,
       toggleArticleLike,
       toggleArticleRepost,
@@ -321,7 +380,11 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       trends,
       notifications,
       unreadNotificationsCount,
-      allPosts,
+      data.conversations,
+      unreadMessagesCount,
+      loadMessageThread,
+      sendDirectMessage,
+      visiblePosts,
       publishedArticles,
       myArticles,
       videos,
@@ -345,6 +408,12 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       toggleLike,
       toggleRepost,
       toggleBookmark,
+      bookmarkFolders,
+      bookmarkFolderAssignments,
+      createBookmarkFolder,
+      renameBookmarkFolder,
+      deleteBookmarkFolder,
+      setPostBookmarkFolder,
       voteOnPoll,
       toggleArticleLike,
       toggleArticleRepost,

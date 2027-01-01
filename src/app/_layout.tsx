@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { DesktopSidebar } from '@/components/sns/DesktopSidebar';
+import { KeyboardShortcuts } from '@/components/sns/KeyboardShortcuts';
 import { DesktopRightRail } from '@/components/sns/DesktopRightRail';
 import { SideDrawer } from '@/components/sns/SideDrawer';
 import { ToastHost } from '@/components/sns/Toast';
@@ -103,6 +104,11 @@ function RootLayoutInner() {
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
                   <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen name="messages/index" options={{ animation: 'slide_from_right' }} />
+                  <Stack.Screen
+                    name="messages/[userId]"
+                    options={{ animation: 'slide_from_right' }}
+                  />
                   <Stack.Screen name="hashtag/[tag]" options={{ animation: 'slide_from_right' }} />
                   <Stack.Screen name="video/[id]" options={{ animation: 'slide_from_right' }} />
                   <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
@@ -186,6 +192,7 @@ function RootLayoutInner() {
               </View>
             </View>
             <RootOverlayHost />
+            <KeyboardShortcuts />
             <ToastHost />
           </DrawerProvider>
         </FeedProvider>

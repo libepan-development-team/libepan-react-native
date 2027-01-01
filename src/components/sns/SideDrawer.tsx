@@ -69,7 +69,8 @@ export function SideDrawer() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const { isOpen, openDrawer, closeDrawer } = useDrawer();
-  const { currentUser, myArticles, unreadNotificationsCount, dataSourceMode } = useFeed();
+  const { currentUser, myArticles, unreadNotificationsCount, unreadMessagesCount, dataSourceMode } =
+    useFeed();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const pathname = usePathname();
 
@@ -175,6 +176,7 @@ export function SideDrawer() {
     { id: 'explore', labelKey: 'nav.searchTrends' },
     { id: 'settings' },
     { id: 'notifications' },
+    { id: 'messages' },
   ];
   const menuItems: MenuItemSpec[] = menuOrder.map(({ id, labelKey }) => {
     const dest = NAV_DESTINATIONS[id];
@@ -185,7 +187,12 @@ export function SideDrawer() {
       icon: dest.icon,
       activeIcon: dest.activeIcon,
       active: dest.isActive(pathname),
-      badge: id === 'notifications' ? unreadBadge(unreadNotificationsCount) : undefined,
+      badge:
+        id === 'notifications'
+          ? unreadBadge(unreadNotificationsCount)
+          : id === 'messages'
+            ? unreadBadge(unreadMessagesCount)
+            : undefined,
       onPress: () => navigateAndClose(dest.navigate),
     };
   });

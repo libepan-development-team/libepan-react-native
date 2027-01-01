@@ -1,16 +1,22 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { BookmarkFolderEditorSheet } from '@/components/sns/BookmarkFolderSheet';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
+import {
+  flattenProfileMedia,
+  ProfileMediaCell,
+  type ProfileMediaItem,
+} from '@/components/sns/ProfileMediaGrid';
 import { ProfileSwitcherSheet } from '@/components/sns/ProfileSwitcherSheet';
 import { ProfileWebsiteLink } from '@/components/sns/ProfileWebsiteLink';
 import { EmptyState } from '@/components/sns/EmptyState';
@@ -22,12 +28,19 @@ import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { sortProfilePosts } from '@/utils/posts';
+import type { BookmarkFolder } from '@/utils/bookmarkFolders';
 import { resolveProfileMode } from '@/utils/profileMode';
 
-type ProfileTab = 'posts' | 'articles' | 'likes' | 'bookmarks';
+type ProfileTab = 'posts' | 'media' | 'articles' | 'likes' | 'bookmarks';
 
 function isProfileTab(value: string | undefined): value is ProfileTab {
-  return value === 'posts' || value === 'articles' || value === 'likes' || value === 'bookmarks';
+  return (
+    value === 'posts' ||
+    value === 'media' ||
+    value === 'articles' ||
+    value === 'likes' ||
+    value === 'bookmarks'
+  );
 }
 
 export default function ProfileScreen() {
@@ -47,9 +60,14 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     toggleLike,
     toggleRepost,
     toggleBookmark,
+    bookmarkFolders,
+    bookmarkFolderAssignments,
   } = useFeed();
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  // Saved-tab folder filter: 'all', 'unfiled', or a folder id.
+  const [folderFilter, setFolderFilter] = useState<string>('all');
+  const [folderEditor, setFolderEditor] = useState<{ folder: BookmarkFolder | null } | null>(null);
   const paramTab = typeof params.tab === 'string' && isProfileTab(params.tab) ? params.tab : null;
   const [lastParamTab, setLastParamTab] = useState<string | null>(paramTab);
   const [activeTab, setActiveTab] = useState<ProfileTab>(paramTab ?? 'posts');
@@ -59,8 +77,21 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     setActiveTab(paramTab);
   }
 
+  const bookmarkedPosts = useMemo<Post[]>(
+    () =>
+      allPosts
+        .filter((p) => p.viewerState.bookmarked)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    [allPosts]
+  );
+
+  const selectedFolder = bookmarkFolders.find((folder) => folder.id === folderFilter) ?? null;
+  // A deleted folder falls back to showing everything.
+  const effectiveFolderFilter =
+    folderFilter === 'all' || folderFilter === 'unfiled' || selectedFolder ? folderFilter : 'all';
+
   const visiblePosts = useMemo<Post[]>(() => {
-    if (!currentUser || activeTab === 'articles') return [];
+    if (!currentUser || activeTab === 'articles' || activeTab === 'media') return [];
     if (activeTab === 'posts') {
       return sortProfilePosts(
         allPosts.filter((p) => p.authorId === currentUser.id && !p.replyToPostId)
@@ -71,10 +102,36 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
         .filter((p) => p.viewerState.liked)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     }
-    return allPosts
-      .filter((p) => p.viewerState.bookmarked)
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  }, [activeTab, allPosts, currentUser]);
+    return bookmarkedPosts.filter((p) => {
+      if (effectiveFolderFilter === 'all') return true;
+      const folderId = bookmarkFolderAssignments[p.id] ?? null;
+      return effectiveFolderFilter === 'unfiled'
+        ? folderId === null
+        : folderId === effectiveFolderFilter;
+    });
+  }, [activeTab, allPosts, bookmarkedPosts, bookmarkFolderAssignments, currentUser, effectiveFolderFilter]);
+
+  const folderCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    let unfiled = 0;
+    for (const post of bookmarkedPosts) {
+      const folderId = bookmarkFolderAssignments[post.id];
+      if (folderId) counts.set(folderId, (counts.get(folderId) ?? 0) + 1);
+      else unfiled += 1;
+    }
+    return { counts, unfiled };
+  }, [bookmarkedPosts, bookmarkFolderAssignments]);
+
+
+  // X-style media grid: every attached image, replies included, newest first.
+  const mediaItems = useMemo<ProfileMediaItem[]>(() => {
+    if (!currentUser) return [];
+    return flattenProfileMedia(
+      allPosts
+        .filter((p) => p.authorId === currentUser.id)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    );
+  }, [allPosts, currentUser]);
 
   if (!currentUser) {
     return null;
@@ -222,6 +279,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
         <NativeSegmentedTabs
           items={[
             { id: 'posts', label: t('profile.posts') },
+            { id: 'media', label: t('explore.media') },
             { id: 'articles', label: t('profile.articles') },
             { id: 'likes', label: t('profile.likes') },
             { id: 'bookmarks', label: t('profile.saved') },
@@ -230,6 +288,96 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           onSelect={setActiveTab}
         />
       </View>
+
+      {activeTab === 'bookmarks' && (
+        <View style={[styles.folderBar, { borderBottomColor: theme.border }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.folderChips}>
+            {(
+              [
+                { id: 'all', label: t('common.all'), count: bookmarkedPosts.length },
+                { id: 'unfiled', label: t('bookmarks.unfiled'), count: folderCounts.unfiled },
+                ...bookmarkFolders.map((folder) => ({
+                  id: folder.id,
+                  label: folder.name,
+                  count: folderCounts.counts.get(folder.id) ?? 0,
+                })),
+              ] as const
+            ).map((chip) => {
+              const selected = effectiveFolderFilter === chip.id;
+              const folder = bookmarkFolders.find((candidate) => candidate.id === chip.id);
+              return (
+                <Pressable
+                  key={chip.id}
+                  onPress={() => setFolderFilter(chip.id)}
+                  onLongPress={folder ? () => setFolderEditor({ folder }) : undefined}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${chip.label} ${chip.count}`}
+                  style={({ pressed }) => [
+                    styles.folderChip,
+                    {
+                      backgroundColor: selected ? theme.accent : 'transparent',
+                      borderColor: selected ? theme.accent : theme.borderStrong,
+                      opacity: pressed ? Motion.pressedOpacity : 1,
+                    },
+                  ]}>
+                  {folder ? (
+                    <AppIcon
+                      name="folder"
+                      size={IconSize.small}
+                      color={selected ? theme.inverseText : theme.textSecondary}
+                    />
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.folderChipText,
+                      { color: selected ? theme.inverseText : theme.text },
+                    ]}
+                    numberOfLines={1}>
+                    {chip.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.folderChipCount,
+                      { color: selected ? theme.inverseText : theme.textTertiary },
+                    ]}>
+                    {formatCount(chip.count, locale)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              onPress={() => setFolderEditor({ folder: null })}
+              accessibilityRole="button"
+              accessibilityLabel={t('bookmarks.newFolder')}
+              style={({ pressed }) => [
+                styles.folderChip,
+                { borderColor: theme.borderStrong, opacity: pressed ? Motion.pressedOpacity : 1 },
+              ]}>
+              <AppIcon name="add" size={IconSize.small} color={theme.accent} />
+              <Text style={[styles.folderChipText, { color: theme.accent }]} numberOfLines={1}>
+                {t('bookmarks.newFolder')}
+              </Text>
+            </Pressable>
+          </ScrollView>
+          {selectedFolder && (
+            <Pressable
+              onPress={() => setFolderEditor({ folder: selectedFolder })}
+              accessibilityRole="button"
+              accessibilityLabel={t('bookmarks.editFolder')}
+              hitSlop={Spacing.sm}
+              style={({ pressed }) => [
+                styles.folderManageBtn,
+                { opacity: pressed ? Motion.pressedOpacity : 1 },
+              ]}>
+              <AppIcon name="more" size={IconSize.small} color={theme.textSecondary} />
+            </Pressable>
+          )}
+        </View>
+      )}
     </View>
   );
 
@@ -238,7 +386,27 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         {header}
         <ProfileSwitcherSheet visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
-        {activeTab === 'articles' ? (
+        <BookmarkFolderEditorSheet
+          visible={folderEditor !== null}
+          folder={folderEditor?.folder ?? null}
+          onClose={() => setFolderEditor(null)}
+          onCreated={(folder) => setFolderFilter(folder.id)}
+        />
+        {activeTab === 'media' ? (
+          <FlatList<ProfileMediaItem>
+            key="media-grid"
+            data={mediaItems}
+            numColumns={3}
+            columnWrapperStyle={styles.mediaRow}
+            keyExtractor={(item) => item.key}
+            renderItem={({ item, index }) => <ProfileMediaCell item={item} index={index} />}
+            contentContainerStyle={styles.listContent}
+            ListHeaderComponent={headerComponent}
+            ListEmptyComponent={
+              <EmptyState icon="image" message={t('explore.noMediaResults')} style={styles.emptyWrap} />
+            }
+          />
+        ) : activeTab === 'articles' ? (
           <FlatList<Article>
             data={myArticles}
             keyExtractor={(item) => item.id}
@@ -266,7 +434,15 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
-              <EmptyState icon="editNote" message={t('profile.noPostsInTab')} style={styles.emptyWrap} />
+              <EmptyState
+                icon={activeTab === 'bookmarks' ? 'folder' : 'editNote'}
+                message={
+                  activeTab === 'bookmarks' && selectedFolder
+                    ? t('bookmarks.emptyFolder')
+                    : t('profile.noPostsInTab')
+                }
+                style={styles.emptyWrap}
+              />
             }
           />
         )}
@@ -388,6 +564,47 @@ const styles = StyleSheet.create({
   statNum: {
     ...Typography.subheadStrong,
     fontVariant: ['tabular-nums'],
+  },
+  mediaRow: {
+    gap: 2,
+    marginBottom: 2,
+  },
+  folderBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: Hairline,
+  },
+  folderChips: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
+  folderChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs + 2,
+    minHeight: 34,
+    maxWidth: 220,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  folderChipText: {
+    ...Typography.subheadStrong,
+    flexShrink: 1,
+  },
+  folderChipCount: {
+    ...Typography.captionStrong,
+    fontVariant: ['tabular-nums'],
+  },
+  folderManageBtn: {
+    width: TouchTarget,
+    height: TouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: Spacing.sm,
   },
   emptyWrap: {
     padding: Spacing.xxxl,

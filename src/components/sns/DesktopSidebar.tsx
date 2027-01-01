@@ -43,7 +43,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const pathname = usePathname();
-  const { currentUser, unreadNotificationsCount } = useFeed();
+  const { currentUser, unreadNotificationsCount, unreadMessagesCount } = useFeed();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const isCreator = resolveProfileMode(currentUser) === 'creator';
@@ -51,6 +51,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     'home',
     'explore',
     'notifications',
+    'messages',
     'bookmarks',
     'fanClubs',
     ...(isCreator ? (['creatorHub'] as NavDestinationId[]) : []),
@@ -65,7 +66,12 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
       label: t(dest.labelKey),
       icon: dest.icon,
       activeIcon: dest.activeIcon,
-      badge: id === 'notifications' ? unreadBadge(unreadNotificationsCount, true) : undefined,
+      badge:
+        id === 'notifications'
+          ? unreadBadge(unreadNotificationsCount, true)
+          : id === 'messages'
+            ? unreadBadge(unreadMessagesCount, true)
+            : undefined,
       isActive: dest.isActive,
       onPress: dest.navigate,
     };

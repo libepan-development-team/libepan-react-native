@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +16,7 @@ import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FanClubCard } from '@/components/sns/FanClubCard';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
+import { FOCUS_SEARCH_EVENT } from '@/components/sns/KeyboardShortcuts';
 import { PostCard } from '@/components/sns/PostCard';
 import { SidebarTrigger } from '@/components/sns/SidebarTrigger';
 import { EmptyState } from '@/components/sns/EmptyState';
@@ -26,6 +28,7 @@ import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 import { parseHashtagQuery, suggestHashtags } from '@/utils/hashtag';
 import { openHashtag } from '@/utils/openHashtag';
+import { parseSearchQuery, SEARCH_OPERATOR_TEMPLATES } from '@/utils/searchQuery';
 import {
   addSearchHistory,
   clearSearchHistory,
@@ -42,7 +45,7 @@ export default function ExploreScreen() {
   // compact formatCount rendering afterwards to keep e.g. "1.2万 件の投稿".
   const postsCountLabel = (count: number) =>
     t('common.postsCount', { count }).replace(String(count), formatCount(count, locale));
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; focus?: string }>();
   const {
     exploreQuery: query,
     setExploreQuery: setQuery,
@@ -59,6 +62,20 @@ export default function ExploreScreen() {
     toggleRepost,
     toggleBookmark,
   } = useFeed();
+
+  // "/" keyboard shortcut: focus the search box on arrival, and again
+  // when pressed while already on this screen.
+  const searchInputRef = useRef<ElementRef<typeof TextInput>>(null);
+  const focusParam = typeof params.focus === 'string' ? params.focus : '';
+  useEffect(() => {
+    if (focusParam) searchInputRef.current?.focus();
+  }, [focusParam]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onFocusSearch = () => searchInputRef.current?.focus();
+    window.addEventListener(FOCUS_SEARCH_EVENT, onFocusSearch);
+    return () => window.removeEventListener(FOCUS_SEARCH_EVENT, onFocusSearch);
+  }, []);
 
   const paramQuery = typeof params.q === 'string' ? params.q : '';
   useEffect(() => {
@@ -87,11 +104,30 @@ export default function ExploreScreen() {
 
   const matchedUsers = useMemo(() => {
     if (!isSearching) return suggestedUsers;
-    const normalized = query.trim().toLowerCase();
-    return suggestedUsers.filter((u) =>
-      `${u.displayName} ${u.handle} ${u.bio}`.toLowerCase().includes(normalized)
-    );
+    const parsed = parseSearchQuery(query);
+    // Operator-only queries (filter:media, since:...) have no people intent.
+    if (parsed.hasOperators && parsed.terms.length === 0 && parsed.fromHandles.length === 0) {
+      return [];
+    }
+    return suggestedUsers.filter((u) => {
+      if (
+        parsed.fromHandles.length > 0 &&
+        !parsed.fromHandles.includes(u.handle.toLowerCase())
+      ) {
+        return false;
+      }
+      const text = `${u.displayName} ${u.handle} ${u.bio}`.toLowerCase();
+      return (
+        parsed.terms.every((term) => text.includes(term)) &&
+        !parsed.excludedTerms.some((term) => text.includes(term))
+      );
+    });
   }, [isSearching, query, suggestedUsers]);
+
+  const insertOperator = (template: string) => {
+    const trimmed = query.trimEnd();
+    setQuery(trimmed ? `${trimmed} ${template}` : template);
+  };
 
   const matchedArticles = useMemo(() => searchArticles(query), [query, searchArticles]);
   const matchedFanClubs = useMemo(() => searchFanClubs(query), [query, searchFanClubs]);
@@ -146,6 +182,7 @@ export default function ExploreScreen() {
             ]}>
             <AppIcon name="search" size={IconSize.small} color={theme.textSecondary} />
             <TextInput
+              ref={searchInputRef}
               value={query}
               onChangeText={setQuery}
               placeholder={t('explore.placeholder')}
@@ -174,6 +211,32 @@ export default function ExploreScreen() {
             )}
           </View>
         </View>
+
+        {searchFocused && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={[styles.operatorBar, { borderBottomColor: theme.border }]}
+            contentContainerStyle={styles.operatorBarContent}>
+            {SEARCH_OPERATOR_TEMPLATES.map((template) => (
+              <Pressable
+                key={template}
+                accessibilityRole="button"
+                accessibilityLabel={template}
+                onPress={() => insertOperator(template)}
+                style={({ pressed }) => [
+                  styles.operatorChip,
+                  { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                  pressed && { opacity: Motion.pressedOpacity },
+                ]}>
+                <Text style={[styles.operatorChipText, { color: theme.textSecondary }]}>
+                  {template}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
 
         {isSearching && (
           <View
@@ -565,6 +628,27 @@ const styles = StyleSheet.create({
     minWidth: 0,
     ...Typography.callout,
     paddingVertical: 0,
+  },
+  operatorBar: {
+    flexGrow: 0,
+    borderBottomWidth: Hairline,
+  },
+  operatorBarContent: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  operatorChip: {
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
+    borderWidth: Hairline,
+  },
+  operatorChipText: {
+    ...Typography.footnote,
+    fontWeight: '600',
   },
   filterBar: {
     flexDirection: 'row',
