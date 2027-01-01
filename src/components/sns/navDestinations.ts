@@ -11,6 +11,7 @@ export type NavDestinationId =
   | 'bookmarks'
   | 'article'
   | 'fanClubs'
+  | 'creatorHub'
   | 'profile'
   | 'settings';
 
@@ -73,6 +74,14 @@ export const NAV_DESTINATIONS: Record<NavDestinationId, NavDestination> = {
     icon: 'fanClub',
     isActive: (p) => p.startsWith('/fan-clubs'),
     navigate: () => router.push('/fan-clubs'),
+  },
+  creatorHub: {
+    id: 'creatorHub',
+    labelKey: 'nav.creatorHub',
+    icon: 'insights',
+    activeIcon: 'insightsFilled',
+    isActive: (p) => p.startsWith('/creator'),
+    navigate: () => router.push('/creator'),
   },
   profile: {
     id: 'profile',

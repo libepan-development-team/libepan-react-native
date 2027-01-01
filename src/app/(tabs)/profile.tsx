@@ -12,6 +12,7 @@ import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
 import { ProfileSwitcherSheet } from '@/components/sns/ProfileSwitcherSheet';
+import { ProfileWebsiteLink } from '@/components/sns/ProfileWebsiteLink';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
@@ -21,6 +22,7 @@ import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { sortProfilePosts } from '@/utils/posts';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 type ProfileTab = 'posts' | 'articles' | 'likes' | 'bookmarks';
 
@@ -160,8 +162,11 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
           {currentUser.verified && (
             <AppIcon name="verified" size={IconSize.small} color={theme.accent} />
           )}
-          {currentUser.isPrivate && (
+          {resolveProfileMode(currentUser) === 'private' && (
             <AppIcon name="lock" size={IconSize.small} color={theme.textSecondary} />
+          )}
+          {resolveProfileMode(currentUser) === 'creator' && (
+            <AppIcon name="insights" size={IconSize.small} color={theme.textSecondary} />
           )}
         </View>
         <Text style={[styles.handle, { color: theme.textSecondary }]}>
@@ -169,6 +174,7 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
         </Text>
 
         <RichPostText content={currentUser.bio} style={styles.bio} />
+        {currentUser.linkUrl ? <ProfileWebsiteLink linkUrl={currentUser.linkUrl} /> : null}
 
         <View style={styles.statsRow}>
           <Pressable

@@ -16,6 +16,7 @@ import {
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -45,12 +46,14 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
   const { currentUser, unreadNotificationsCount } = useFeed();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
+  const isCreator = resolveProfileMode(currentUser) === 'creator';
   const order: NavDestinationId[] = [
     'home',
     'explore',
     'notifications',
     'bookmarks',
     'fanClubs',
+    ...(isCreator ? (['creatorHub'] as NavDestinationId[]) : []),
     'article',
     'profile',
     'settings',

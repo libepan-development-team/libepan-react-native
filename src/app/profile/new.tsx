@@ -17,34 +17,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
-import { NativeSwitch } from '@/components/sns/NativeSwitch';
+import { ProfileLinkField } from '@/components/sns/ProfileLinkField';
+import { ProfileModeSelector } from '@/components/sns/ProfileModeSelector';
 import { Radius } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
-import { MAX_PROFILES_PER_ACCOUNT } from '@/types/sns';
-
-const AVATAR_COLORS = [
-  '#1D9BF0',
-  '#E11D48',
-  '#059669',
-  '#7C3AED',
-  '#D97706',
-  '#0EA5E9',
-  '#2563EB',
-  '#DB2777',
-];
-
-const BANNER_COLORS = [
-  '#0F4C81',
-  '#881337',
-  '#064E3B',
-  '#4C1D95',
-  '#78350F',
-  '#0C4A6E',
-  '#1E3A8A',
-  '#831843',
-];
+import { MAX_PROFILES_PER_ACCOUNT, type ProfileMode } from '@/types/sns';
+import { normalizeProfileLink } from '@/utils/profileLink';
 
 const HANDLE_PATTERN = /^[A-Za-z0-9_]+$/;
 const MAX_DISPLAY_NAME = 50;
@@ -63,11 +43,13 @@ export default function NewProfileScreen() {
   const [displayName, setDisplayName] = useState('');
   const [handle, setHandle] = useState('');
   const [bio, setBio] = useState('');
-  const [avatarColor, setAvatarColor] = useState(AVATAR_COLORS[0]);
-  const [bannerColor, setBannerColor] = useState(BANNER_COLORS[0]);
+  const [link, setLink] = useState('');
+  // New profiles start monochrome; colors are not user-selectable.
+  const avatarColor = '#111111';
+  const bannerColor = '#2A2A2A';
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [profileMode, setProfileMode] = useState<ProfileMode>('public');
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -108,7 +90,10 @@ export default function NewProfileScreen() {
       : !HANDLE_PATTERN.test(trimmedHandle)
         ? t('profileEdit.usernameInvalid')
         : null;
-  const canSave = !atLimit && !nameError && !handleError && !saving;
+  const linkResult = normalizeProfileLink(link);
+  const linkError =
+    link.trim().length > 0 && !linkResult.ok ? t('profileEdit.linkInvalid') : null;
+  const canSave = !atLimit && !nameError && !handleError && !linkError && !saving;
 
   const handleCreate = async () => {
     if (!canSave) return;
@@ -119,11 +104,10 @@ export default function NewProfileScreen() {
         displayName: trimmedName,
         handle: trimmedHandle,
         bio: bio.trim(),
-        avatarColor,
-        bannerColor,
+        linkUrl: linkResult.ok && linkResult.value ? linkResult.value : undefined,
         avatarUrl: avatarUrl ?? undefined,
         bannerUrl: bannerUrl ?? undefined,
-        isPrivate,
+        profileMode,
       });
       if (!profile) throw new Error('create failed');
       await switchProfile(profile.id);
@@ -141,31 +125,6 @@ export default function NewProfileScreen() {
       setSaving(false);
     }
   };
-
-  const renderSwatches = (
-    colors: string[],
-    selected: string,
-    onSelect: (color: string) => void
-  ) => (
-    <View style={styles.swatchRow}>
-      {colors.map((color) => {
-        const active = color === selected;
-        return (
-          <Pressable
-            key={color}
-            onPress={() => onSelect(color)}
-            accessibilityLabel={t('profileEdit.colorLabel', { color })}
-            accessibilityState={{ selected: active }}
-            style={[
-              styles.swatch,
-              { backgroundColor: color, borderColor: active ? theme.text : 'transparent' },
-            ]}>
-            {active && <AppIcon name="check" size={16} color="#FFFFFF" />}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 
   return (
     <ColumnShell>
@@ -357,30 +316,15 @@ export default function NewProfileScreen() {
               />
             </View>
 
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>
-                {t('profileEdit.avatarColor')}
-              </Text>
-              {renderSwatches(AVATAR_COLORS, avatarColor, setAvatarColor)}
-            </View>
+            <ProfileLinkField value={link} onChangeText={setLink} error={linkError} />
 
             <View style={styles.field}>
               <Text style={[styles.label, { color: theme.textSecondary }]}>
-                {t('profileEdit.bannerColor')}
+                {t('settings.profileMode')}
               </Text>
-              {renderSwatches(BANNER_COLORS, bannerColor, setBannerColor)}
-            </View>
-
-            <View style={styles.toggleRow}>
-              <View style={styles.toggleText}>
-                <Text style={[styles.toggleLabel, { color: theme.text }]}>
-                  {t('account.privateProfile')}
-                </Text>
-                <Text style={[styles.toggleHint, { color: theme.textSecondary }]}>
-                  {t('account.privateProfileHint')}
-                </Text>
+              <View style={styles.modeSelector}>
+                <ProfileModeSelector value={profileMode} onChange={setProfileMode} />
               </View>
-              <NativeSwitch value={isPrivate} onValueChange={setIsPrivate} />
             </View>
 
             {submitError && (
@@ -473,17 +417,5 @@ const styles = StyleSheet.create({
   handleInput: { flex: 1, paddingVertical: 12, paddingLeft: 2, fontSize: 15 },
   bioInput: { minHeight: 96, textAlignVertical: 'top', lineHeight: 21 },
   errorText: { fontSize: 12, fontWeight: '600' },
-  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  swatch: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.pill,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  toggleText: { flex: 1, gap: 2 },
-  toggleLabel: { fontSize: 15, fontWeight: '600' },
-  toggleHint: { fontSize: 13, lineHeight: 18 },
+  modeSelector: { marginHorizontal: -16 },
 });

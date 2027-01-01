@@ -60,6 +60,14 @@ export interface LibepanAccount {
 /** Hard cap on profiles under one Libepan ID. */
 export const MAX_PROFILES_PER_ACCOUNT = 5;
 
+/**
+ * Profile visibility / role, chosen per profile:
+ * - private: only approved followers see posts, media and lists
+ * - public: anyone can see the profile and its posts
+ * - creator: public, plus the Creator Hub tab with detailed insights
+ */
+export type ProfileMode = 'private' | 'public' | 'creator';
+
 export interface UserProfile {
   id: string;
   /** Owning account; set for the signed-in person's own profiles. */
@@ -67,13 +75,21 @@ export interface UserProfile {
   handle: string;
   displayName: string;
   bio: string;
+  /** Optional website shown on the profile (normalized http/https URL). */
+  linkUrl?: string;
   avatarColor: string;
   avatarUrl?: string;
   bannerColor: string;
   bannerUrl?: string;
   verified: boolean;
-  /** Private (locked) account: only approved followers see posts/media/lists. */
+  /**
+   * Private (locked) account: only approved followers see posts/media/lists.
+   * Kept in sync with profileMode (true exactly when mode is 'private');
+   * resolve via resolveProfileMode() instead of reading this directly.
+   */
   isPrivate?: boolean;
+  /** Visibility/role of this profile; absent on legacy rows (derive from isPrivate). */
+  profileMode?: ProfileMode;
   followersCount: number;
   followingCount: number;
   postsCount: number;
@@ -198,14 +214,19 @@ export interface UpdateProfileInput {
   displayName: string;
   handle: string;
   bio: string;
-  avatarColor: string;
-  bannerColor: string;
+  /** Normalized http/https URL; null/empty clears it, undefined keeps current. */
+  linkUrl?: string | null;
+  /** Optional: undefined keeps the current color (color picking was removed from the UI). */
+  avatarColor?: string;
+  bannerColor?: string;
   /** Local/remote image URI; null clears back to the color avatar, undefined keeps current. */
   avatarUrl?: string | null;
   /** Local/remote image URI; null clears back to the color banner, undefined keeps current. */
   bannerUrl?: string | null;
-  /** Private-account toggle; undefined keeps the current setting. */
+  /** Private-account toggle; undefined keeps the current setting. Prefer profileMode. */
   isPrivate?: boolean;
+  /** Profile visibility/role; undefined keeps the current mode. */
+  profileMode?: ProfileMode;
 }
 
 /** Input for creating another profile under the signed-in account. */
@@ -213,11 +234,15 @@ export interface CreateProfileInput {
   displayName: string;
   handle: string;
   bio: string;
-  avatarColor: string;
-  bannerColor: string;
+  /** Normalized http/https URL, when provided. */
+  linkUrl?: string;
+  /** Optional: a monochrome default is used when omitted. */
+  avatarColor?: string;
+  bannerColor?: string;
   avatarUrl?: string;
   bannerUrl?: string;
   isPrivate?: boolean;
+  profileMode?: ProfileMode;
 }
 
 export interface CreatePostInput {

@@ -87,7 +87,9 @@ export type AppIconName =
   | 'poll'
   | 'fanClub'
   | 'users'
-  | 'switchProfile';
+  | 'switchProfile'
+  | 'insights'
+  | 'insightsFilled';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
 const f = (d: string): IconElement => ({ type: 'path', d, filled: true });
@@ -369,6 +371,19 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
     p('M14.4 4.8 17.8 8.2l-3.4 3.4'),
     p('M19.4 15.8H6.8'),
     p('M9.6 12.4l-3.4 3.4 3.4 3.4'),
+  ],
+  // Creator insights: axis with three rising bars.
+  insights: [
+    l(4.2, 4.2, 4.2, 19.8),
+    l(4.2, 19.8, 20.4, 19.8),
+    l(8.6, 19.8, 8.6, 14.6),
+    l(13.2, 19.8, 13.2, 10.2),
+    l(17.8, 19.8, 17.8, 6.4),
+  ],
+  insightsFilled: [
+    { type: 'rect', x: 6.9, y: 13.8, width: 3.4, height: 6.6, rx: 1, filled: true },
+    { type: 'rect', x: 11.5, y: 9.4, width: 3.4, height: 11, rx: 1, filled: true },
+    { type: 'rect', x: 16.1, y: 5.4, width: 3.4, height: 15, rx: 1, filled: true },
   ],
   users: [
     c(9.2, 8.6, 3.4),

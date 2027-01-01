@@ -3,8 +3,11 @@ import { useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { AppIcon } from '@/components/sns/AppIcon';
 import { Hairline, IconSize, SidebarRailBreakpoint, Spacing } from '@/constants/theme';
+import { useAppSettings } from '@/context/AppSettingsContext';
+import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 /** HIG tab-bar label size; smaller than the caption text style on purpose. */
 const TAB_LABEL_SIZE = 10;
@@ -24,6 +27,10 @@ export default function WebTabsLayout() {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const useSidebar = width >= SidebarRailBreakpoint;
+  const { currentUser } = useFeed();
+  const { profileMode } = useAppSettings();
+  const isCreator =
+    (currentUser ? resolveProfileMode(currentUser) : profileMode) === 'creator';
 
   const tabBarStyle: ViewStyle = useSidebar
     ? { display: 'none' }
@@ -70,6 +77,21 @@ export default function WebTabsLayout() {
           title: t('nav.search'),
           tabBarIcon: ({ color }) => (
             <AppIcon name="search" size={IconSize.large} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="creator"
+        options={{
+          title: t('nav.creator'),
+          // href: null removes the tab from the bar outside creator mode.
+          href: isCreator ? undefined : null,
+          tabBarIcon: ({ focused, color }) => (
+            <AppIcon
+              name={focused ? 'insightsFilled' : 'insights'}
+              size={IconSize.large}
+              color={color}
+            />
           ),
         }}
       />

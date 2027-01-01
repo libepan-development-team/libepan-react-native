@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { getRepositories } from '@/services/repositories';
+import { resolveProfileMode } from '@/utils/profileMode';
 import { useAppSettings } from './AppSettingsContext';
 import type { FeedContextValue } from './feed/types';
 import { useAccountActions } from './feed/useAccountActions';
@@ -168,31 +169,29 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     setNotifications: data.setNotifications,
   });
 
-  // The private-account toggle persists in app settings; re-apply it to the
-  // (mock) profile once after load so a reload keeps the account locked.
-  const { isPrivateAccount, setIsPrivateAccount } = useAppSettings();
-  const privateSyncDoneRef = useRef(false);
+  // The profile mode persists in app settings; re-apply it to the (mock)
+  // profile once after load so a reload keeps private/creator mode.
+  const { profileMode, setProfileMode } = useAppSettings();
+  const modeSyncDoneRef = useRef(false);
   useEffect(() => {
-    if (!currentUser || privateSyncDoneRef.current) return;
-    privateSyncDoneRef.current = true;
-    if (Boolean(currentUser.isPrivate) !== isPrivateAccount) {
+    if (!currentUser || modeSyncDoneRef.current) return;
+    modeSyncDoneRef.current = true;
+    if (resolveProfileMode(currentUser) !== profileMode) {
       void updateProfile({
         displayName: currentUser.displayName,
         handle: currentUser.handle,
         bio: currentUser.bio,
-        avatarColor: currentUser.avatarColor,
-        bannerColor: currentUser.bannerColor,
-        isPrivate: isPrivateAccount,
+        profileMode,
       });
     }
-  }, [currentUser, isPrivateAccount, updateProfile]);
+  }, [currentUser, profileMode, updateProfile]);
 
   const { switchProfile, createProfile, deleteProfile } = useAccountActions({
     repos,
     setCurrentUser: data.setCurrentUser,
     setOwnProfiles: data.setOwnProfiles,
     refresh,
-    syncPrivateSetting: setIsPrivateAccount,
+    syncProfileMode: setProfileMode,
   });
 
   const value = useMemo<FeedContextValue>(

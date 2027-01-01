@@ -1,7 +1,10 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { useAppSettings } from '@/context/AppSettingsContext';
+import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 /** HIG tab-bar label size; smaller than the caption text style on purpose. */
 const TAB_LABEL_SIZE = 10;
@@ -15,6 +18,11 @@ const TAB_LABEL_SIZE = 10;
 export default function TabsLayout() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const { currentUser } = useFeed();
+  const { profileMode } = useAppSettings();
+  // Persisted mode covers the brief load before currentUser arrives.
+  const isCreator =
+    (currentUser ? resolveProfileMode(currentUser) : profileMode) === 'creator';
 
   return (
     <NativeTabs
@@ -52,6 +60,15 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon
           sf={{ default: 'magnifyingglass', selected: 'magnifyingglass' }}
           md="search"
+        />
+      </NativeTabs.Trigger>
+
+      {/* Creator Hub: only in creator mode (hidden removes it from the bar). */}
+      <NativeTabs.Trigger name="creator" hidden={!isCreator}>
+        <NativeTabs.Trigger.Label>{t('nav.creator')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'chart.bar', selected: 'chart.bar.fill' }}
+          md="bar_chart"
         />
       </NativeTabs.Trigger>
 

@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/sns/EmptyState';
 import { FollowButton } from '@/components/sns/FollowButton';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
 import { PostCard } from '@/components/sns/PostCard';
+import { ProfileWebsiteLink } from '@/components/sns/ProfileWebsiteLink';
 import { RichPostText } from '@/components/sns/RichPostText';
 import { Hairline, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
@@ -20,6 +21,7 @@ import { useTranslation } from '@/i18n';
 import type { Article, Post } from '@/types/sns';
 import { formatCount } from '@/utils/format';
 import { sortProfilePosts } from '@/utils/posts';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 import { OwnProfile } from '../(tabs)/profile';
 
@@ -142,7 +144,8 @@ function PublicProfile({ userId }: { userId: string }) {
 
   const profile = suggestedUsers.find((user) => user.id === userId) ?? data.profile;
   // Private account: non-followers only see identity + the lock notice.
-  const locked = Boolean(profile.isPrivate) && !profile.isFollowing && !isOwnOtherProfile;
+  const locked =
+    resolveProfileMode(profile) === 'private' && !profile.isFollowing && !isOwnOtherProfile;
   return (
     <FlatList<Post | Article>
       data={locked ? [] : tab === 'posts' ? posts : articles}
@@ -194,12 +197,18 @@ function PublicProfile({ userId }: { userId: string }) {
                 {profile.displayName}
               </Text>
               {profile.verified && <AppIcon name="verified" size={IconSize.small} color={theme.accent} />}
-              {profile.isPrivate && (
+              {resolveProfileMode(profile) === 'private' && (
                 <AppIcon name="lock" size={IconSize.small} color={theme.textSecondary} />
+              )}
+              {resolveProfileMode(profile) === 'creator' && (
+                <AppIcon name="insights" size={IconSize.small} color={theme.textSecondary} />
               )}
             </View>
             <Text style={[styles.handle, { color: theme.textSecondary }]}>@{profile.handle}</Text>
             {profile.bio.length > 0 && <RichPostText content={profile.bio} style={styles.bio} />}
+            {!locked && profile.linkUrl ? (
+              <ProfileWebsiteLink linkUrl={profile.linkUrl} />
+            ) : null}
             <View style={styles.stats}>
               <Pressable
                 accessibilityRole="button"

@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 
 import type { DataRepositories } from '@/services/repositories';
-import type { CreateProfileInput, UserProfile } from '@/types/sns';
+import type { CreateProfileInput, ProfileMode, UserProfile } from '@/types/sns';
+import { resolveProfileMode } from '@/utils/profileMode';
 import type { FeedData } from './useFeedData';
 
 type UseAccountActionsParams = Pick<
@@ -9,8 +10,8 @@ type UseAccountActionsParams = Pick<
   'setCurrentUser' | 'setOwnProfiles' | 'refresh'
 > & {
   repos: DataRepositories;
-  /** Keeps the persisted private-account toggle aligned per profile. */
-  syncPrivateSetting: (isPrivate: boolean) => void;
+  /** Keeps the persisted profile mode aligned per profile. */
+  syncProfileMode: (mode: ProfileMode) => void;
 };
 
 /**
@@ -24,7 +25,7 @@ export function useAccountActions({
   setCurrentUser,
   setOwnProfiles,
   refresh,
-  syncPrivateSetting,
+  syncProfileMode,
 }: UseAccountActionsParams) {
   const switchProfile = useCallback(
     async (profileId: string): Promise<UserProfile | null> => {
@@ -32,11 +33,11 @@ export function useAccountActions({
       // Reflect identity immediately, then reload everything else as
       // the new profile (follows, notifications, fan clubs, ...).
       setCurrentUser(profile);
-      syncPrivateSetting(Boolean(profile.isPrivate));
+      syncProfileMode(resolveProfileMode(profile));
       await refresh();
       return profile;
     },
-    [refresh, repos, setCurrentUser, syncPrivateSetting]
+    [refresh, repos, setCurrentUser, syncProfileMode]
   );
 
   const createProfile = useCallback(
@@ -53,12 +54,12 @@ export function useAccountActions({
       const active = await repos.accounts.deleteProfile(profileId);
       setOwnProfiles((profiles) => profiles.filter((profile) => profile.id !== profileId));
       setCurrentUser(active);
-      syncPrivateSetting(Boolean(active.isPrivate));
+      syncProfileMode(resolveProfileMode(active));
       // Content owned by the deleted profile is gone; reload as active.
       await refresh();
       return active;
     },
-    [refresh, repos, setCurrentUser, setOwnProfiles, syncPrivateSetting]
+    [refresh, repos, setCurrentUser, setOwnProfiles, syncProfileMode]
   );
 
   return { switchProfile, createProfile, deleteProfile };

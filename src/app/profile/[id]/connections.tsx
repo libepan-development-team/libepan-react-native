@@ -12,6 +12,7 @@ import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import type { UserProfile } from '@/types/sns';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 type ConnectionsTab = 'following' | 'followers';
 
@@ -44,7 +45,8 @@ export default function ConnectionsScreen() {
   const users = data ? (tab === 'following' ? data.following : data.followers) : [];
   // Private account: follow lists are followers-only (own lists stay visible).
   const locked = Boolean(
-    data?.profile.isPrivate &&
+    data &&
+      resolveProfileMode(data.profile) === 'private' &&
       data.profile.id !== currentUser?.id &&
       !followingIds.has(data.profile.id)
   );

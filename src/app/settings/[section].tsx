@@ -8,6 +8,7 @@ import { AccountCenter } from '@/components/sns/AccountCenter';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
+import { ProfileModeSelector } from '@/components/sns/ProfileModeSelector';
 import {
   SETTINGS_SECTIONS,
   SettingsHeader,
@@ -21,6 +22,8 @@ import { useAppSettings, type ThemePreference } from '@/context/AppSettingsConte
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { LOCALE_INFO, resolveLocale, useTranslation } from '@/i18n';
+import type { ProfileMode } from '@/types/sns';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 export default function SettingsSectionScreen() {
   const { t } = useTranslation();
@@ -111,31 +114,41 @@ function AccountSection() {
 }
 
 function PrivacySection() {
+  const theme = useTheme();
   const { t } = useTranslation();
-  const { isPrivateAccount, setIsPrivateAccount } = useAppSettings();
+  const { profileMode, setProfileMode } = useAppSettings();
   const { currentUser, updateProfile } = useFeed();
-  const value = currentUser ? Boolean(currentUser.isPrivate) : isPrivateAccount;
+  const value = currentUser ? resolveProfileMode(currentUser) : profileMode;
+  const selectMode = (next: ProfileMode) => {
+    // Persist in app settings and apply to the profile right away.
+    setProfileMode(next);
+    if (currentUser && resolveProfileMode(currentUser) !== next) {
+      void updateProfile({
+        displayName: currentUser.displayName,
+        handle: currentUser.handle,
+        bio: currentUser.bio,
+        profileMode: next,
+      });
+    }
+  };
   return (
     <>
-      <SettingsToggleRow
-        label={t('settings.privateAccount')}
-        description={t('settings.privateAccountHint')}
-        value={value}
-        onValueChange={(next) => {
-          // Persist in app settings and apply to the profile right away.
-          setIsPrivateAccount(next);
-          if (currentUser) {
-            void updateProfile({
-              displayName: currentUser.displayName,
-              handle: currentUser.handle,
-              bio: currentUser.bio,
-              avatarColor: currentUser.avatarColor,
-              bannerColor: currentUser.bannerColor,
-              isPrivate: next,
-            });
-          }
-        }}
-      />
+      <View style={styles.block}>
+        <Text style={[styles.blockLabel, { color: theme.text }]}>
+          {t('settings.profileMode')}
+        </Text>
+        <Text style={[styles.blockDescription, { color: theme.textSecondary }]}>
+          {t('settings.profileModeHint')}
+        </Text>
+      </View>
+      <ProfileModeSelector value={value} onChange={selectMode} />
+      {value === 'creator' && (
+        <SettingsRow
+          icon="insights"
+          label={t('settings.openCreatorHub')}
+          onPress={() => router.push('/creator')}
+        />
+      )}
       <SettingsRow icon="mute" label={t('settings.mute')} value={t('common.comingSoon')} disabled />
       <SettingsRow icon="block" label={t('settings.block')} value={t('common.comingSoon')} disabled />
     </>

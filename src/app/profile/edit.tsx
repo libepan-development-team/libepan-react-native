@@ -17,32 +17,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
+import { ProfileLinkField } from '@/components/sns/ProfileLinkField';
+import { ProfileWebsiteLink } from '@/components/sns/ProfileWebsiteLink';
 import { Radius } from '@/constants/theme';
 import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
-
-const AVATAR_COLORS = [
-  '#1D9BF0',
-  '#E11D48',
-  '#059669',
-  '#7C3AED',
-  '#D97706',
-  '#0EA5E9',
-  '#2563EB',
-  '#DB2777',
-];
-
-const BANNER_COLORS = [
-  '#0F4C81',
-  '#881337',
-  '#064E3B',
-  '#4C1D95',
-  '#78350F',
-  '#0C4A6E',
-  '#1E3A8A',
-  '#831843',
-];
+import { displayProfileLink, normalizeProfileLink } from '@/utils/profileLink';
 
 const HANDLE_PATTERN = /^[A-Za-z0-9_]+$/;
 const MAX_DISPLAY_NAME = 50;
@@ -57,8 +38,12 @@ export default function EditProfileScreen() {
   const [displayName, setDisplayName] = useState(currentUser?.displayName ?? '');
   const [handle, setHandle] = useState(currentUser?.handle ?? '');
   const [bio, setBio] = useState(currentUser?.bio ?? '');
-  const [avatarColor, setAvatarColor] = useState(currentUser?.avatarColor ?? AVATAR_COLORS[0]);
-  const [bannerColor, setBannerColor] = useState(currentUser?.bannerColor ?? BANNER_COLORS[0]);
+  const [link, setLink] = useState(
+    currentUser?.linkUrl ? displayProfileLink(currentUser.linkUrl) : ''
+  );
+  // Colors are no longer editable; the preview keeps the existing ones.
+  const avatarColor = currentUser?.avatarColor ?? '#111111';
+  const bannerColor = currentUser?.bannerColor ?? '#2A2A2A';
   const [avatarUrl, setAvatarUrl] = useState<string | null>(currentUser?.avatarUrl ?? null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(currentUser?.bannerUrl ?? null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -98,7 +83,10 @@ export default function EditProfileScreen() {
       : !HANDLE_PATTERN.test(trimmedHandle)
         ? t('profileEdit.usernameInvalid')
         : null;
-  const canSave = !nameError && !handleError && !saving;
+  const linkResult = normalizeProfileLink(link);
+  const linkError =
+    link.trim().length > 0 && !linkResult.ok ? t('profileEdit.linkInvalid') : null;
+  const canSave = !nameError && !handleError && !linkError && !saving;
 
   const handleSave = async () => {
     if (!canSave) return;
@@ -108,8 +96,7 @@ export default function EditProfileScreen() {
         displayName: trimmedName,
         handle: trimmedHandle,
         bio: bio.trim(),
-        avatarColor,
-        bannerColor,
+        linkUrl: linkResult.ok ? linkResult.value : null,
         avatarUrl,
         bannerUrl,
       });
@@ -118,31 +105,6 @@ export default function EditProfileScreen() {
       setSaving(false);
     }
   };
-
-  const renderSwatches = (
-    colors: string[],
-    selected: string,
-    onSelect: (color: string) => void
-  ) => (
-    <View style={styles.swatchRow}>
-      {colors.map((color) => {
-        const active = color === selected;
-        return (
-          <Pressable
-            key={color}
-            onPress={() => onSelect(color)}
-            accessibilityLabel={t('profileEdit.colorLabel', { color })}
-            accessibilityState={{ selected: active }}
-            style={[
-              styles.swatch,
-              { backgroundColor: color, borderColor: active ? theme.text : 'transparent' },
-            ]}>
-            {active && <AppIcon name="check" size={16} color="#FFFFFF" />}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 
   return (
     <ColumnShell>
@@ -252,6 +214,9 @@ export default function EditProfileScreen() {
               {bio.trim().length > 0 && (
                 <Text style={[styles.previewBio, { color: theme.text }]}>{bio.trim()}</Text>
               )}
+              {linkResult.ok && linkResult.value ? (
+                <ProfileWebsiteLink linkUrl={linkResult.value} />
+              ) : null}
             </View>
 
             <View style={styles.field}>
@@ -333,19 +298,7 @@ export default function EditProfileScreen() {
               />
             </View>
 
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>
-                {t('profileEdit.avatarColor')}
-              </Text>
-              {renderSwatches(AVATAR_COLORS, avatarColor, setAvatarColor)}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: theme.textSecondary }]}>
-                {t('profileEdit.bannerColor')}
-              </Text>
-              {renderSwatches(BANNER_COLORS, bannerColor, setBannerColor)}
-            </View>
+            <ProfileLinkField value={link} onChangeText={setLink} error={linkError} />
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -513,18 +466,5 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     fontWeight: '600',
-  },
-  swatchRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  swatch: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.pill,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

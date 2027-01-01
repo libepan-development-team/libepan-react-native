@@ -21,13 +21,21 @@ create table if not exists public.profiles (
   handle text not null unique,
   display_name text not null,
   bio text not null default '',
+  -- Optional website shown on the profile (normalized http/https URL).
+  link_url text,
   avatar_color text not null default '#1D9BF0',
   avatar_url text,
   banner_color text not null default '#1D9BF0',
   banner_url text,
   verified boolean not null default false,
   -- Private (locked) account: only approved followers see posts/media/lists.
+  -- Kept for compatibility; always kept in sync with profile_mode
+  -- (is_private = (profile_mode = 'private')). profile_mode is the source
+  -- of truth: 'private' | 'public' | 'creator' (creator = public plus the
+  -- Creator Hub insights tab).
   is_private boolean not null default false,
+  profile_mode text not null default 'public'
+    check (profile_mode in ('private', 'public', 'creator')),
   followers_count integer not null default 0,
   following_count integer not null default 0,
   posts_count integer not null default 0,

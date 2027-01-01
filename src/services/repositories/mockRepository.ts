@@ -35,6 +35,7 @@ import { estimateReadingMinutes } from '@/utils/format';
 import { buildHashtagTrends, extractHashtags, extractMentions } from '@/utils/hashtag';
 import { isPollEnded, normalizePollOptions } from '@/utils/poll';
 import { sortProfilePosts } from '@/utils/posts';
+import { nextProfileMode, resolveProfileMode } from '@/utils/profileMode';
 
 import type { DataRepositories, FeedQueryOptions, ToggleResult } from './types';
 
@@ -686,18 +687,26 @@ export function createMockRepositories(): DataRepositories {
     async updateCurrentUser(input: UpdateProfileInput): Promise<UserProfile> {
       const me = users.get(activeProfileId);
       if (!me) throw new Error('Active mock profile missing');
+      const profileMode = nextProfileMode(me, input);
       const updated: UserProfile = {
         ...me,
         displayName: input.displayName.trim(),
         handle: input.handle.trim().replace(/^@/, ''),
         bio: input.bio.trim(),
-        avatarColor: input.avatarColor,
+        linkUrl:
+          input.linkUrl === undefined
+            ? me.linkUrl
+            : input.linkUrl?.trim()
+              ? input.linkUrl.trim()
+              : undefined,
+        avatarColor: input.avatarColor ?? me.avatarColor,
         avatarUrl:
           input.avatarUrl === undefined ? me.avatarUrl : (input.avatarUrl ?? undefined),
-        bannerColor: input.bannerColor,
+        bannerColor: input.bannerColor ?? me.bannerColor,
         bannerUrl:
           input.bannerUrl === undefined ? me.bannerUrl : (input.bannerUrl ?? undefined),
-        isPrivate: input.isPrivate === undefined ? me.isPrivate : input.isPrivate,
+        profileMode,
+        isPrivate: profileMode === 'private',
       };
       users.set(activeProfileId, updated);
       return { ...updated };
@@ -737,7 +746,7 @@ export function createMockRepositories(): DataRepositories {
         followRequests.delete(edge);
         return { active: false, requested: false, count: target.followersCount };
       }
-      if (target.isPrivate && viewerId !== targetUserId) {
+      if (resolveProfileMode(target) === 'private' && viewerId !== targetUserId) {
         // Private account: following needs approval, so park a request.
         followRequests.add(edge);
         return { active: false, requested: true, count: target.followersCount };
@@ -1027,18 +1036,21 @@ export function createMockRepositories(): DataRepositories {
       );
       if (taken) throw new Error(`Handle @${handle} is already taken`);
       profileCounter += 1;
+      const profileMode = nextProfileMode({ isPrivate: false }, input);
       const profile: UserProfile = {
         id: `user_me_local_${profileCounter}`,
         accountId: account.id,
         handle,
         displayName: input.displayName.trim(),
         bio: input.bio.trim(),
-        avatarColor: input.avatarColor,
+        linkUrl: input.linkUrl?.trim() ? input.linkUrl.trim() : undefined,
+        avatarColor: input.avatarColor ?? '#111111',
         avatarUrl: input.avatarUrl,
-        bannerColor: input.bannerColor,
+        bannerColor: input.bannerColor ?? '#2A2A2A',
         bannerUrl: input.bannerUrl,
         verified: false,
-        isPrivate: Boolean(input.isPrivate),
+        profileMode,
+        isPrivate: profileMode === 'private',
         followersCount: 0,
         followingCount: 0,
         postsCount: 0,

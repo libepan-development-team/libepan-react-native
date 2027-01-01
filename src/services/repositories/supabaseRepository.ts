@@ -5,8 +5,10 @@ import type {
   NotificationType,
   Post,
   PostMedia,
+  ProfileMode,
   UserProfile,
 } from '@/types/sns';
+import { isProfileMode } from '@/utils/profileMode';
 
 import type { DataRepositories } from './types';
 
@@ -41,12 +43,14 @@ export interface ProfileRow {
   handle: string;
   display_name: string;
   bio: string;
+  link_url?: string | null;
   avatar_color: string;
   avatar_url: string | null;
   banner_color: string;
   banner_url: string | null;
   verified: boolean;
   is_private?: boolean;
+  profile_mode?: ProfileMode | string | null;
   followers_count: number;
   following_count: number;
   posts_count: number;
@@ -99,18 +103,25 @@ export interface NotificationRow {
 }
 
 export function mapProfileRow(row: ProfileRow, isFollowing = false): UserProfile {
+  const profileMode: ProfileMode = isProfileMode(row.profile_mode)
+    ? row.profile_mode
+    : row.is_private
+      ? 'private'
+      : 'public';
   return {
     id: row.id,
     accountId: row.account_id ?? undefined,
     handle: row.handle,
     displayName: row.display_name,
     bio: row.bio,
+    linkUrl: row.link_url ?? undefined,
     avatarColor: row.avatar_color,
     avatarUrl: row.avatar_url ?? undefined,
     bannerColor: row.banner_color,
     bannerUrl: row.banner_url ?? undefined,
     verified: row.verified,
-    isPrivate: row.is_private ?? false,
+    isPrivate: profileMode === 'private',
+    profileMode,
     followersCount: row.followers_count,
     followingCount: row.following_count,
     postsCount: row.posts_count,

@@ -9,6 +9,8 @@ import {
 import { Platform, useColorScheme as useSystemColorScheme } from 'react-native';
 
 import { isLanguagePreference, type LanguagePreference } from '@/i18n/locales';
+import type { ProfileMode } from '@/types/sns';
+import { isProfileMode } from '@/utils/profileMode';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
@@ -26,8 +28,9 @@ interface AppSettingsContextValue {
   colorScheme: 'light' | 'dark';
   notificationSettings: NotificationSettings;
   setNotificationSetting: (key: keyof NotificationSettings, value: boolean) => void;
-  isPrivateAccount: boolean;
-  setIsPrivateAccount: (value: boolean) => void;
+  /** Active profile's mode, persisted so a reload keeps it (incl. creator). */
+  profileMode: ProfileMode;
+  setProfileMode: (mode: ProfileMode) => void;
   languagePreference: LanguagePreference;
   setLanguagePreference: (preference: LanguagePreference) => void;
 }
@@ -39,14 +42,19 @@ const STORAGE_KEY = 'libepan:app-settings:v1';
 interface PersistedSettings {
   themePreference: ThemePreference;
   notificationSettings: NotificationSettings;
-  isPrivateAccount: boolean;
+  profileMode: ProfileMode;
   languagePreference: LanguagePreference;
+}
+
+/** Shape written by older builds, before the three-way profile mode. */
+interface LegacyPersistedSettings extends Partial<PersistedSettings> {
+  isPrivateAccount?: boolean;
 }
 
 const DEFAULT_SETTINGS: PersistedSettings = {
   themePreference: 'system',
   notificationSettings: { likes: true, follows: true, mentions: true, reposts: false },
-  isPrivateAccount: false,
+  profileMode: 'public',
   languagePreference: 'system',
 };
 
@@ -59,7 +67,7 @@ function loadPersistedSettings(): PersistedSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+    const parsed = JSON.parse(raw) as LegacyPersistedSettings;
     return {
       themePreference:
         parsed.themePreference === 'light' || parsed.themePreference === 'dark'
@@ -69,7 +77,12 @@ function loadPersistedSettings(): PersistedSettings {
         ...DEFAULT_SETTINGS.notificationSettings,
         ...parsed.notificationSettings,
       },
-      isPrivateAccount: Boolean(parsed.isPrivateAccount),
+      // Legacy boolean migrates: true -> private, false/missing -> public.
+      profileMode: isProfileMode(parsed.profileMode)
+        ? parsed.profileMode
+        : parsed.isPrivateAccount
+          ? 'private'
+          : 'public',
       languagePreference: isLanguagePreference(parsed.languagePreference)
         ? parsed.languagePreference
         : 'system',
@@ -119,8 +132,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const setIsPrivateAccount = useCallback(
-    (isPrivateAccount: boolean) => update({ isPrivateAccount }),
+  const setProfileMode = useCallback(
+    (profileMode: ProfileMode) => update({ profileMode }),
     [update]
   );
 
@@ -143,8 +156,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       colorScheme,
       notificationSettings: settings.notificationSettings,
       setNotificationSetting,
-      isPrivateAccount: settings.isPrivateAccount,
-      setIsPrivateAccount,
+      profileMode: settings.profileMode,
+      setProfileMode,
       languagePreference: settings.languagePreference,
       setLanguagePreference,
     }),
@@ -153,7 +166,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setThemePreference,
       colorScheme,
       setNotificationSetting,
-      setIsPrivateAccount,
+      setProfileMode,
       setLanguagePreference,
     ]
   );

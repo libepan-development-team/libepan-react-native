@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState, type ElementRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedEngagementIcon } from '@/components/sns/AnimatedEngagementIcon';
+import { AnimatedCount, AnimatedEngagementIcon } from '@/components/sns/AnimatedEngagementIcon';
 import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
@@ -142,6 +142,7 @@ export default function PostDetailScreen() {
     toggleBookmark,
   } = useFeed();
 
+  const replyInputRef = useRef<ElementRef<typeof TextInput>>(null);
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
   const [replyFocused, setReplyFocused] = useState(false);
@@ -164,6 +165,20 @@ export default function PostDetailScreen() {
     }
   }
   const totalReplyCount = post ? countDescendants(post.id, getRepliesForPost) : 0;
+  // Views label with the compact number split out so it can render bold,
+  // X-style ("13.8万 件の表示"). The plural key needs the numeric count;
+  // swap the raw digits for the compact formatCount rendering first.
+  const viewsCompact = post ? formatCount(post.stats.views, locale) : '';
+  const viewsLabel = post
+    ? t('common.viewsCount', { count: post.stats.views }).replace(
+        String(post.stats.views),
+        viewsCompact
+      )
+    : '';
+  const viewsSplitAt = viewsCompact ? viewsLabel.indexOf(viewsCompact) : -1;
+  const viewsBefore = viewsSplitAt >= 0 ? viewsLabel.slice(0, viewsSplitAt) : viewsLabel;
+  const viewsAfter =
+    viewsSplitAt >= 0 ? viewsLabel.slice(viewsSplitAt + viewsCompact.length) : '';
 
   const handleSendReply = async () => {
     if (!post || !replyText.trim() || sending) return;
@@ -255,13 +270,9 @@ export default function PostDetailScreen() {
               {post.article && <ArticleCard article={post.article} variant="embedded" />}
 
               <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
-                {formatFullDate(post.createdAt, locale)} ·{' '}
-                {/* Plural key needs the numeric count; swap raw digits for
-                    the compact formatCount rendering afterwards. */}
-                {t('common.viewsCount', { count: post.stats.views }).replace(
-                  String(post.stats.views),
-                  formatCount(post.stats.views, locale)
-                )}
+                {formatFullDate(post.createdAt, locale)} · {viewsBefore}
+                <Text style={[styles.viewsBold, { color: theme.text }]}>{viewsCompact}</Text>
+                {viewsAfter}
                 {post.editedAt ? ` · ${t('common.edited')}` : ''}
                 {post.pinned ? ` · ${t('post.pinned')}` : ''}
               </Text>
@@ -283,41 +294,27 @@ export default function PostDetailScreen() {
                 </View>
               )}
 
+              {/* X-style single action row: icon + count, hairlines above/below. */}
               <View
                 style={[
-                  styles.statsBar,
+                  styles.actionsRow,
                   { borderTopColor: theme.border, borderBottomColor: theme.border },
                 ]}>
-                <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                  <Text style={[styles.statBold, { color: theme.text }]}>
+                <Pressable
+                  onPress={() => replyInputRef.current?.focus()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('post.reply')}
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    pressed && { opacity: Motion.pressedOpacity },
+                  ]}>
+                  <AppIcon name="reply" size={IconSize.medium} color={theme.textSecondary} />
+                  <Text style={[styles.actionCount, { color: theme.textSecondary }]}>
                     {formatCount(post.stats.replies, locale)}
-                  </Text>{' '}
-                  {t('post.reply')}
-                </Text>
-                <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                  <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.reposts, locale)}
-                  </Text>{' '}
-                  {t('post.repost')}
-                </Text>
-                <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                  <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.likes, locale)}
-                  </Text>{' '}
-                  {t('post.like')}
-                </Text>
-                <Text style={[styles.statText, { color: theme.textSecondary }]}>
-                  <Text style={[styles.statBold, { color: theme.text }]}>
-                    {formatCount(post.stats.bookmarks, locale)}
-                  </Text>{' '}
-                  {t('profile.saved')}
-                </Text>
-              </View>
-
-              <View style={styles.actionsRow}>
+                  </Text>
+                </Pressable>
                 <Pressable
                   onPress={() => void toggleRepost(post.id)}
-                  hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={t(
                     post.viewerState.reposted ? 'post.undoRepost' : 'post.repost'
@@ -325,7 +322,7 @@ export default function PostDetailScreen() {
                   accessibilityState={{ selected: post.viewerState.reposted }}
                   style={({ pressed }) => [
                     styles.actionBtn,
-                    pressed && { backgroundColor: theme.backgroundElement },
+                    pressed && { opacity: Motion.pressedOpacity },
                   ]}>
                   <AnimatedEngagementIcon
                     kind="repost"
@@ -338,16 +335,28 @@ export default function PostDetailScreen() {
                       color={post.viewerState.reposted ? theme.repost : theme.textSecondary}
                     />
                   </AnimatedEngagementIcon>
+                  <AnimatedCount
+                    value={post.stats.reposts}
+                    label={formatCount(post.stats.reposts, locale)}
+                    resetKey={post.id}
+                    style={[
+                      styles.actionCount,
+                      {
+                        color: post.viewerState.reposted
+                          ? theme.repost
+                          : theme.textSecondary,
+                      },
+                    ]}
+                  />
                 </Pressable>
                 <Pressable
                   onPress={() => void toggleLike(post.id)}
-                  hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={t('post.like')}
                   accessibilityState={{ selected: post.viewerState.liked }}
                   style={({ pressed }) => [
                     styles.actionBtn,
-                    pressed && { backgroundColor: theme.backgroundElement },
+                    pressed && { opacity: Motion.pressedOpacity },
                   ]}>
                   <AnimatedEngagementIcon
                     kind="like"
@@ -360,10 +369,20 @@ export default function PostDetailScreen() {
                       color={post.viewerState.liked ? theme.like : theme.textSecondary}
                     />
                   </AnimatedEngagementIcon>
+                  <AnimatedCount
+                    value={post.stats.likes}
+                    label={formatCount(post.stats.likes, locale)}
+                    resetKey={post.id}
+                    style={[
+                      styles.actionCount,
+                      {
+                        color: post.viewerState.liked ? theme.like : theme.textSecondary,
+                      },
+                    ]}
+                  />
                 </Pressable>
                 <Pressable
                   onPress={() => void toggleBookmark(post.id)}
-                  hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={t(
                     post.viewerState.bookmarked ? 'post.removeBookmark' : 'post.bookmark'
@@ -371,7 +390,7 @@ export default function PostDetailScreen() {
                   accessibilityState={{ selected: post.viewerState.bookmarked }}
                   style={({ pressed }) => [
                     styles.actionBtn,
-                    pressed && { backgroundColor: theme.backgroundElement },
+                    pressed && { opacity: Motion.pressedOpacity },
                   ]}>
                   <AnimatedEngagementIcon
                     kind="bookmark"
@@ -384,6 +403,19 @@ export default function PostDetailScreen() {
                       color={post.viewerState.bookmarked ? theme.accent : theme.textSecondary}
                     />
                   </AnimatedEngagementIcon>
+                  <AnimatedCount
+                    value={post.stats.bookmarks}
+                    label={formatCount(post.stats.bookmarks, locale)}
+                    resetKey={post.id}
+                    style={[
+                      styles.actionCount,
+                      {
+                        color: post.viewerState.bookmarked
+                          ? theme.accent
+                          : theme.textSecondary,
+                      },
+                    ]}
+                  />
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -393,10 +425,10 @@ export default function PostDetailScreen() {
                       message: `${post.author.displayName}: ${post.content}`,
                     });
                   }}
-                  hitSlop={8}
                   style={({ pressed }) => [
                     styles.actionBtn,
-                    pressed && { backgroundColor: theme.backgroundElement },
+                    styles.shareBtn,
+                    pressed && { opacity: Motion.pressedOpacity },
                   ]}>
                   <AppIcon name="share" size={IconSize.medium} color={theme.textSecondary} />
                 </Pressable>
@@ -438,6 +470,7 @@ export default function PostDetailScreen() {
               size={36}
             />
             <TextInput
+              ref={replyInputRef}
               value={replyText}
               onChangeText={setReplyText}
               placeholder={t('post.replyPlaceholder')}
@@ -554,8 +587,8 @@ const styles = StyleSheet.create({
   },
   mainPost: {
     padding: Spacing.lg,
+    paddingBottom: 0,
     gap: Spacing.md,
-    borderBottomWidth: Hairline,
   },
   authorRow: {
     flexDirection: 'row',
@@ -593,32 +626,35 @@ const styles = StyleSheet.create({
     ...Typography.footnote,
     fontWeight: '600',
   },
-  statsBar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.lg,
-    paddingVertical: Spacing.md,
-    borderTopWidth: Hairline,
-    borderBottomWidth: Hairline,
-  },
-  statText: {
-    flexShrink: 1,
-    ...Typography.subhead,
-  },
-  statBold: {
-    ...Typography.subheadStrong,
+  viewsBold: {
+    ...Typography.footnote,
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    alignItems: 'center',
+    // Full-bleed hairlines: cancel the main post's horizontal padding.
+    marginHorizontal: -Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    borderTopWidth: Hairline,
+    borderBottomWidth: Hairline,
   },
   actionBtn: {
-    width: TouchTarget,
-    height: TouchTarget,
-    borderRadius: Radius.pill,
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Spacing.xs,
+    minHeight: TouchTarget,
+    minWidth: 0,
+  },
+  shareBtn: {
+    justifyContent: 'flex-end',
+  },
+  actionCount: {
+    ...Typography.subhead,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   repliesHeader: {
     paddingHorizontal: Spacing.lg,

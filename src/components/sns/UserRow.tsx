@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Hairline, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { UserProfile } from '@/types/sns';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -22,7 +23,12 @@ export function UserRow({ user }: { user: UserProfile }) {
               {user.displayName}
             </Text>
             {user.verified && <AppIcon name="verified" size={14} color={theme.accent} />}
-            {user.isPrivate && <AppIcon name="lock" size={14} color={theme.textSecondary} />}
+            {resolveProfileMode(user) === 'private' && (
+              <AppIcon name="lock" size={14} color={theme.textSecondary} />
+            )}
+            {resolveProfileMode(user) === 'creator' && (
+              <AppIcon name="insights" size={14} color={theme.textSecondary} />
+            )}
           </View>
           <Text style={[styles.handle, { color: theme.textSecondary }]} numberOfLines={1}>
             @{user.handle}

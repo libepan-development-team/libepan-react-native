@@ -39,6 +39,7 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { formatCount } from '@/utils/format';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -164,11 +165,13 @@ export function SideDrawer() {
     return null;
   }
 
+  const isCreator = resolveProfileMode(currentUser) === 'creator';
   const menuOrder: { id: NavDestinationId; labelKey?: TranslationKey }[] = [
     { id: 'profile' },
     { id: 'article' },
     { id: 'bookmarks' },
     { id: 'fanClubs' },
+    ...(isCreator ? [{ id: 'creatorHub' as NavDestinationId }] : []),
     { id: 'explore', labelKey: 'nav.searchTrends' },
     { id: 'settings' },
     { id: 'notifications' },

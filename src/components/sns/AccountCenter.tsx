@@ -7,6 +7,7 @@ import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import { MAX_PROFILES_PER_ACCOUNT, type UserProfile } from '@/types/sns';
+import { resolveProfileMode } from '@/utils/profileMode';
 
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
@@ -127,7 +128,7 @@ export function AccountCenter() {
                   {profile.verified && (
                     <AppIcon name="verified" size={IconSize.small} color={theme.accent} />
                   )}
-                  {profile.isPrivate && (
+                  {resolveProfileMode(profile) === 'private' && (
                     <AppIcon name="lock" size={IconSize.small} color={theme.textSecondary} />
                   )}
                 </View>
