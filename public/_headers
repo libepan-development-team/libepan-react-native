@@ -1,10 +1,40 @@
+# Security headers for every route, including SPA deep links (the fallback
+# serves index.html under the requested path, so rules must match /*, not
+# just /index.html). Libepan is never meant to be framed by another site.
+# The CSP starts as Report-Only: violations show in the browser console
+# without breaking anything, so the policy can be tightened and then
+# switched to enforcing once a production deploy shows no violations.
+#   - script-src 'self': Expo web ships external bundles only.
+#   - style-src needs 'unsafe-inline' for react-native-web runtime styles.
+#   - img/media allow https: user avatars, covers and videos live on
+#     Supabase Storage (and mock sample videos on googleapis).
+#   - connect-src is limited to Supabase (REST/Storage https + Realtime
+#     wss) and the feed-ranking Worker on workers.dev.
+#   - Permissions-Policy keeps passkeys (publickey-credentials) and the
+#     camera (image picker) available to this origin only, and disables
+#     sensors/features the app never uses.
+#
+# Cache-Control: no-cache here also covers SPA deep links, whose fallback
 # HTML must always be revalidated so a new deploy never pairs a stale
 # index.html with deleted JS chunks (which renders a blank white page).
-/
-  Cache-Control: no-cache
-/index.html
+# Cloudflare joins duplicate headers with a comma instead of overriding,
+# so the hashed-asset rules below detach Cache-Control before setting
+# their own value (/* sorts before /_expo/* and /assets/*, so the detach
+# in those rules removes the value set here).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), publickey-credentials-get=(self), publickey-credentials-create=(self)
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.workers.dev; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Cache-Control: no-cache
 
 # Hashed bundle assets are immutable and can be cached forever.
 /_expo/static/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

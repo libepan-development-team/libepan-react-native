@@ -73,7 +73,8 @@ export interface FeedContextValue {
   authorAffinity: Readonly<Record<string, number>>;
   /** Record feed impressions for the active profile (seen-post demotion). */
   markPostsSeen: (posts: Post[]) => void;
-  refresh: () => Promise<void>;
+  /** Re-fetch the snapshot; resolves false when it failed (old data kept). */
+  refresh: () => Promise<boolean>;
   createPost: (input: CreatePostInput) => Promise<Post | null>;
   editPost: (postId: string, content: string) => Promise<Post | null>;
   /** Hides the post now, deletes it after the undo window; resolves to an undo function. */

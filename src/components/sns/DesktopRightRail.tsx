@@ -24,8 +24,15 @@ import { UserRow } from './UserRow';
 export function DesktopRightRail() {
   const theme = useTheme();
   const { locale, t } = useTranslation();
-  const { exploreQuery, setExploreQuery, trends, suggestedUsers, publishedArticles, mutedUserIds } =
-    useFeed();
+  const {
+    exploreQuery,
+    setExploreQuery,
+    trends,
+    suggestedUsers,
+    publishedArticles,
+    mutedUserIds,
+    currentUser,
+  } = useFeed();
 
   const postsCountLabel = (count: number) =>
     t('common.postsCount', { count }).replace(String(count), formatCount(count, locale));
@@ -43,7 +50,7 @@ export function DesktopRightRail() {
           value={exploreQuery}
           onChangeText={setExploreQuery}
           onSubmitEditing={(event) => {
-            addSearchHistory(event.nativeEvent.text);
+            addSearchHistory(currentUser?.id ?? null, event.nativeEvent.text);
             router.push('/explore');
           }}
           placeholder={t('explore.placeholder')}

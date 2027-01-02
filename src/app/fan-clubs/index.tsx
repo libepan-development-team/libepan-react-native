@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { FanClubCard } from '@/components/sns/FanClubCard';
@@ -18,7 +19,7 @@ import { resolveProfileMode } from '@/utils/profileMode';
 export default function FanClubsScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { currentUser, fanClubs, searchFanClubs } = useFeed();
+  const { currentUser, fanClubs, searchFanClubs, isRefreshing, refresh } = useFeed();
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -115,7 +116,12 @@ export default function FanClubsScreen() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+          }>
           {isSearching ? (
             results.length === 0 ? (
               <EmptyState icon="fanClub" title={t('fanClub.emptySearch')} />

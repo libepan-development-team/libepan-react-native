@@ -266,7 +266,7 @@ export const INITIAL_POSTS: Post[] = [
     authorId: 'user_ren',
     author: requireUser('user_ren'),
     content:
-      'SNSのタイムラインアルゴリズム、最初は「返信・リポスト・保存・いいね」に重みを付けて log1p で正規化するだけでも一気に質が上がる。フォロワー数の多いアカウントが全部埋めるのを防ぎつつ、会話が盛り上がっている投稿を拾いやすい。\n\n#algorithm #SNS設計',
+      'SNSのタイムラインアルゴリズム、最初は「返信・リポスト・保存・いいね」に重みを付けて log1p で正規化するだけでも一気に質が上がる。フォロワー数の多いアカウントが全部埋めるのを防ぎつつ、会話が盛り上がっている投稿を拾いやすい。参考にした公開資料はこちら https://example.com/feed-ranking 。\n\n#algorithm #SNS設計',
     createdAt: minutesAgo(24),
     pinned: true,
     media: [],

@@ -21,6 +21,7 @@ import { formatRelativeTime } from '@/utils/format';
 
 import { AppIcon } from './AppIcon';
 import { Avatar } from './Avatar';
+import { RichPostText } from './RichPostText';
 
 interface FanClubCommentsSheetProps {
   post: FanClubPost;
@@ -163,9 +164,7 @@ export function FanClubCommentsSheet({ post, visible, onClose }: FanClubComments
                             {formatRelativeTime(comment.createdAt, undefined, locale)}
                           </Text>
                         </View>
-                        <Text style={[styles.commentText, { color: theme.text }]}>
-                          {comment.content}
-                        </Text>
+                        <RichPostText content={comment.content} style={styles.commentText} />
                       </View>
                       {isOwn && (
                         <Pressable

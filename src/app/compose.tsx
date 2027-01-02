@@ -19,9 +19,10 @@ import { ColumnShell } from '@/components/sns/ColumnShell';
 import { ComposeCloseSheet } from '@/components/sns/compose/ComposeCloseSheet';
 import { ComposeCompletionSuggestions } from '@/components/sns/compose/ComposeCompletionSuggestions';
 import {
-  clearComposeDraft,
-  loadComposeDraft,
-  saveComposeDraft,
+  createComposeDraftId,
+  loadComposeDrafts,
+  removeComposeDraft,
+  upsertComposeDraft,
   type ComposeDraft,
 } from '@/components/sns/compose/composeDraft';
 import { ComposeDraftSheet } from '@/components/sns/compose/ComposeDraftSheet';
@@ -53,31 +54,48 @@ export default function ComposeScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const { replyTo, quoteOf, text, editPost: editPostId } = useLocalSearchParams<{
+  const {
+    replyTo,
+    quoteOf,
+    text,
+    editPost: editPostId,
+    draftId: draftIdParam,
+  } = useLocalSearchParams<{
     replyTo?: string;
     quoteOf?: string;
     text?: string;
     editPost?: string;
+    draftId?: string;
   }>();
   const { currentUser, isLoading, getPostById, createPost, editPost, hashtagStats, knownUsers } =
     useFeed();
+  // Drafts belong to the active profile; an unknown profile (still
+  // loading) sees none rather than another profile's.
+  const profileId = currentUser?.id ?? null;
 
   const isEditing = Boolean(editPostId);
   const initialText = typeof text === 'string' ? text : '';
 
-  // A saved draft (if any) drives the header "Drafts" link. It is restored
+  // Saved drafts drive the header "Drafts" link. One is restored
   // automatically when reopening the same composer context (same reply/quote
-  // target, no explicit initial text, not editing); otherwise the link lets
-  // the user restore or discard it manually.
-  const [savedDraft, setSavedDraft] = useState<ComposeDraft | null>(() =>
-    isEditing ? null : loadComposeDraft()
+  // target, no explicit initial text, not editing) — the draft named by the
+  // draftId param when present, otherwise the newest matching draft. The
+  // link lets the user switch between or delete the rest manually.
+  const [drafts, setDrafts] = useState<ComposeDraft[]>(() =>
+    isEditing ? [] : loadComposeDrafts(profileId)
   );
   const [restoredDraft] = useState(() => {
-    if (isEditing || initialText || !savedDraft) return null;
-    if ((savedDraft.replyToPostId ?? undefined) !== (replyTo ?? undefined)) return null;
-    if ((savedDraft.quoteOfPostId ?? undefined) !== (quoteOf ?? undefined)) return null;
-    return savedDraft;
+    if (isEditing || initialText) return null;
+    if (draftIdParam) return drafts.find((draft) => draft.id === draftIdParam) ?? null;
+    return (
+      drafts.find(
+        (draft) =>
+          (draft.replyToPostId ?? undefined) === (replyTo ?? undefined) &&
+          (draft.quoteOfPostId ?? undefined) === (quoteOf ?? undefined)
+      ) ?? null
+    );
   });
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(restoredDraft?.id ?? null);
   const [draftRestored, setDraftRestored] = useState(Boolean(restoredDraft));
   const [draftSheetVisible, setDraftSheetVisible] = useState(false);
 
@@ -176,8 +194,9 @@ export default function ComposeScreen() {
     return unsubscribe;
   }, [isDirty, navigation]);
 
-  const handleSaveDraftAndClose = () => {
-    saveComposeDraft({
+  const buildCurrentDraft = useCallback(
+    (id: string): ComposeDraft => ({
+      id,
       content,
       pollOptions,
       pollDurationHours,
@@ -186,44 +205,124 @@ export default function ComposeScreen() {
       replyScope,
       media,
       savedAt: Date.now(),
-    });
+    }),
+    [content, media, pollDurationHours, pollOptions, quoteOf, replyScope, replyTo]
+  );
+
+  const clearEditor = useCallback(() => {
+    setContent('');
+    setPollOptions(null);
+    setMedia([]);
+    setReplyScope('everyone');
+    setSelection({ start: 0, end: 0 });
+    setActiveDraftId(null);
+    setDraftRestored(false);
+  }, []);
+
+  const handleSaveDraftAndClose = () => {
+    setDrafts(upsertComposeDraft(profileId, buildCurrentDraft(activeDraftId ?? createComposeDraftId())));
     setCloseSheetVisible(false);
     leave();
   };
 
   const handleDiscardAndClose = () => {
-    clearComposeDraft();
-    setSavedDraft(null);
+    // Discarding this composition removes only the draft it came from;
+    // other saved drafts are not collateral damage.
+    if (activeDraftId) setDrafts(removeComposeDraft(profileId, activeDraftId));
     setCloseSheetVisible(false);
     leave();
   };
 
-  const handleRestoreDraft = () => {
-    if (!savedDraft) return;
-    setContent(savedDraft.content);
-    setPollOptions(savedDraft.pollOptions);
-    setPollDurationHours(savedDraft.pollDurationHours);
-    setReplyScope(savedDraft.replyScope ?? 'everyone');
-    setMedia(savedDraft.media ?? []);
-    setSelection({ start: savedDraft.content.length, end: savedDraft.content.length });
+  const applyDraft = useCallback((draft: ComposeDraft) => {
+    setContent(draft.content);
+    setPollOptions(draft.pollOptions);
+    setPollDurationHours(draft.pollDurationHours);
+    setReplyScope(draft.replyScope ?? 'everyone');
+    setMedia(draft.media ?? []);
+    setSelection({ start: draft.content.length, end: draft.content.length });
+    setActiveDraftId(draft.id);
     setDraftRestored(true);
+  }, []);
+
+  // The active profile can arrive after mount (cold deep link while the
+  // feed is still loading) or change under an open composer. Reload
+  // that profile's drafts during render; restore one only into a
+  // pristine editor so in-progress typing is never overwritten.
+  const [draftsProfileId, setDraftsProfileId] = useState(profileId);
+  if (!isEditing && draftsProfileId !== profileId) {
+    const previousProfileId = draftsProfileId;
+    setDraftsProfileId(profileId);
+    const next = loadComposeDrafts(profileId);
+    setDrafts(next);
+    if (previousProfileId !== null) {
+      // The composition no longer belongs to the draft it came from;
+      // saving or discarding must not touch the new profile's drafts.
+      setActiveDraftId(null);
+      setDraftRestored(false);
+    } else if (
+      profileId &&
+      !initialText &&
+      !activeDraftId &&
+      !content &&
+      media.length === 0 &&
+      !pollOptions
+    ) {
+      const match = draftIdParam
+        ? (next.find((draft) => draft.id === draftIdParam) ?? null)
+        : (next.find(
+            (draft) =>
+              (draft.replyToPostId ?? undefined) === (replyTo ?? undefined) &&
+              (draft.quoteOfPostId ?? undefined) === (quoteOf ?? undefined)
+          ) ?? null);
+      if (match) applyDraft(match);
+    }
+  }
+
+  const handleRestoreDraft = (draft: ComposeDraft) => {
     setDraftSheetVisible(false);
+    if (draft.id === activeDraftId) {
+      inputRef.current?.focus();
+      return;
+    }
+    const sameContext =
+      (draft.replyToPostId ?? undefined) === (replyTo ?? undefined) &&
+      (draft.quoteOfPostId ?? undefined) === (quoteOf ?? undefined);
+    if (!sameContext) {
+      // A reply/quote draft must open against its own target post, so it
+      // gets a fresh composer on the stack and this one stays underneath
+      // with its content intact.
+      router.push({
+        pathname: '/compose',
+        params: {
+          ...(draft.replyToPostId ? { replyTo: draft.replyToPostId } : {}),
+          ...(draft.quoteOfPostId ? { quoteOf: draft.quoteOfPostId } : {}),
+          draftId: draft.id,
+        },
+      });
+      return;
+    }
+    // Switching drafts never loses work: unsaved changes in the current
+    // composition are saved back first (as its own draft when it did not
+    // come from one).
+    const activeDraft = drafts.find((item) => item.id === activeDraftId) ?? null;
+    const unchangedFromActive =
+      activeDraft !== null &&
+      activeDraft.content === content &&
+      JSON.stringify(activeDraft.pollOptions) === JSON.stringify(pollOptions) &&
+      JSON.stringify(activeDraft.media ?? []) === JSON.stringify(media) &&
+      (activeDraft.replyScope ?? 'everyone') === replyScope;
+    if (isDirty && !unchangedFromActive) {
+      setDrafts(upsertComposeDraft(profileId, buildCurrentDraft(activeDraftId ?? createComposeDraftId())));
+    }
+    applyDraft(draft);
     inputRef.current?.focus();
   };
 
-  const handleDiscardSavedDraft = () => {
-    clearComposeDraft();
-    setSavedDraft(null);
-    setDraftSheetVisible(false);
-    if (draftRestored) {
-      setContent('');
-      setPollOptions(null);
-      setMedia([]);
-      setReplyScope('everyone');
-      setSelection({ start: 0, end: 0 });
-      setDraftRestored(false);
-    }
-    inputRef.current?.focus();
+  const handleDeleteDraft = (draft: ComposeDraft) => {
+    const next = removeComposeDraft(profileId, draft.id);
+    setDrafts(next);
+    if (draft.id === activeDraftId) clearEditor();
+    if (next.length === 0) setDraftSheetVisible(false);
   };
 
   const handleAddPhotos = useCallback(async () => {
@@ -284,8 +383,8 @@ export default function ComposeScreen() {
           // Reply scope applies to top-level posts (and quotes), not replies.
           replyScope: parentPost ? undefined : replyScope,
         });
-        clearComposeDraft();
-        setSavedDraft(null);
+        // Posting consumes only the draft this composition came from.
+        if (activeDraftId) setDrafts(removeComposeDraft(profileId, activeDraftId));
       }
       allowLeaveRef.current = true;
       router.back();
@@ -293,7 +392,9 @@ export default function ComposeScreen() {
       setSubmitting(false);
     }
   }, [
+    activeDraftId,
     canSubmit,
+    profileId,
     content,
     createPost,
     editPost,
@@ -439,7 +540,8 @@ export default function ComposeScreen() {
                   ? t('compose.submitReply')
                   : t('compose.postAction')
             }
-            showDrafts={!isEditing && savedDraft !== null}
+            showDrafts={!isEditing && drafts.length > 0}
+            draftsCount={drafts.length}
             onCancel={requestClose}
             onDrafts={() => setDraftSheetVisible(true)}
             onSubmit={() => void handleSubmit()}
@@ -459,14 +561,8 @@ export default function ComposeScreen() {
                 </Text>
                 <Pressable
                   onPress={() => {
-                    clearComposeDraft();
-                    setSavedDraft(null);
-                    setContent('');
-                    setPollOptions(null);
-                    setMedia([]);
-                    setReplyScope('everyone');
-                    setSelection({ start: 0, end: 0 });
-                    setDraftRestored(false);
+                    if (activeDraftId) setDrafts(removeComposeDraft(profileId, activeDraftId));
+                    clearEditor();
                     inputRef.current?.focus();
                   }}
                   hitSlop={8}
@@ -605,14 +701,10 @@ export default function ComposeScreen() {
 
         <ComposeDraftSheet
           visible={draftSheetVisible}
-          preview={
-            savedDraft?.content.trim() ||
-            (savedDraft?.media?.length
-              ? t('compose.draftPhotos', { count: savedDraft.media.length })
-              : '')
-          }
+          drafts={drafts}
+          activeDraftId={activeDraftId}
           onRestore={handleRestoreDraft}
-          onDiscard={handleDiscardSavedDraft}
+          onDelete={handleDeleteDraft}
           onCancel={() => {
             setDraftSheetVisible(false);
             inputRef.current?.focus();

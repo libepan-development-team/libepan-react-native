@@ -4,7 +4,6 @@ import {
   FlatList,
   Platform,
   Pressable,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -14,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
@@ -295,7 +295,7 @@ export default function HomeTimelineScreen() {
             <VideoFeed
               headerHeight={headerHeight}
               isRefreshing={isRefreshing}
-              onRefresh={() => void refresh()}
+              onRefresh={refresh}
               onScroll={handleScroll}
             />
           ) : activeTab === 'articles' ? (
@@ -308,10 +308,9 @@ export default function HomeTimelineScreen() {
               onScroll={handleScroll}
               scrollEventThrottle={16}
               refreshControl={
-                <RefreshControl
+                <AppRefreshControl
                   refreshing={isRefreshing}
-                  onRefresh={() => void refresh()}
-                  tintColor={theme.accent}
+                  onRefresh={refresh}
                   progressViewOffset={headerHeight}
                 />
               }
@@ -337,10 +336,9 @@ export default function HomeTimelineScreen() {
               onScroll={handleScroll}
               scrollEventThrottle={16}
               refreshControl={
-                <RefreshControl
+                <AppRefreshControl
                   refreshing={isRefreshing}
-                  onRefresh={() => void refresh()}
-                  tintColor={theme.accent}
+                  onRefresh={refresh}
                   progressViewOffset={headerHeight}
                 />
               }

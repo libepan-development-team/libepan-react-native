@@ -123,17 +123,35 @@ export function useFeedData({ repos, ensureProfileSignals }: UseFeedDataParams) 
     [ensureProfileSignals]
   );
 
+  // Guards against overlapping refreshes (pull gesture spam, several
+  // screens mounted at once) hammering the backend with duplicate
+  // snapshot fetches.
+  const refreshInFlightRef = useRef(false);
+
+  /**
+   * Load (or reload) the whole snapshot. Resolves false when the fetch
+   * failed, keeping the previously loaded data on screen; callers that
+   * surface pull-to-refresh turn that into a toast.
+   */
   const loadData = useCallback(
-    async (isRefresh = false) => {
+    async (isRefresh = false): Promise<boolean> => {
       if (isRefresh) {
+        if (refreshInFlightRef.current) return true;
+        refreshInFlightRef.current = true;
         setIsRefreshing(true);
       }
       try {
         const snapshot = await fetchSnapshot();
         applySnapshot(snapshot);
+        return true;
+      } catch {
+        return false;
       } finally {
         setIsLoading(false);
-        setIsRefreshing(false);
+        if (isRefresh) {
+          refreshInFlightRef.current = false;
+          setIsRefreshing(false);
+        }
       }
     },
     [applySnapshot, fetchSnapshot]

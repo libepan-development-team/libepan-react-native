@@ -22,6 +22,7 @@ import { AppIcon, type AppIconName } from './AppIcon';
 import { ArticleCard } from './ArticleCard';
 import { Avatar } from './Avatar';
 import { FanClubCommentsSheet } from './FanClubCommentsSheet';
+import { RichPostText } from './RichPostText';
 import { VideoThumbnail } from './VideoCard';
 
 const KIND_ICONS: Record<FanClubPost['kind'], AppIconName> = {
@@ -66,7 +67,7 @@ export function FanClubPostCard({ post }: { post: FanClubPost }) {
       </View>
 
       {post.content ? (
-        <Text style={[styles.content, { color: theme.text }]}>{post.content}</Text>
+        <RichPostText content={post.content} style={styles.content} />
       ) : null}
 
       {post.kind === 'image' &&

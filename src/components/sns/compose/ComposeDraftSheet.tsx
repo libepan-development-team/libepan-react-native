@@ -1,31 +1,38 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Elevation, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { AppIcon } from '@/components/sns/AppIcon';
+import type { ComposeDraft } from '@/components/sns/compose/composeDraft';
+import { Elevation, IconSize, Motion, Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { formatRelativeTime } from '@/utils/format';
 
 interface ComposeDraftSheetProps {
   visible: boolean;
-  /** Short preview of the saved draft content. */
-  preview: string;
-  onRestore: () => void;
-  onDiscard: () => void;
+  /** All saved drafts, newest first. */
+  drafts: ComposeDraft[];
+  /** Draft currently open in the composer, if any. */
+  activeDraftId: string | null;
+  onRestore: (draft: ComposeDraft) => void;
+  onDelete: (draft: ComposeDraft) => void;
   onCancel: () => void;
 }
 
 /**
- * Bottom sheet behind the header "Drafts" link: restore the saved draft
- * into the composer, or discard it.
+ * Bottom sheet behind the header "Drafts" link: every saved draft as a
+ * row (preview, kind, age, photo/poll markers). Tapping a row opens that
+ * draft; the trash button deletes just that one.
  */
 export function ComposeDraftSheet({
   visible,
-  preview,
+  drafts,
+  activeDraftId,
   onRestore,
-  onDiscard,
+  onDelete,
   onCancel,
 }: ComposeDraftSheetProps) {
   const theme = useTheme();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -39,42 +46,83 @@ export function ComposeDraftSheet({
           onPress={() => undefined}>
           <View style={[styles.handle, { backgroundColor: theme.borderStrong }]} />
           <Text style={[styles.title, { color: theme.text }]}>{t('compose.drafts')}</Text>
-          {preview.length > 0 && (
-            <Text
-              style={[styles.preview, { color: theme.textSecondary }]}
-              numberOfLines={3}>
-              {preview}
-            </Text>
-          )}
 
-          <Pressable
-            onPress={onRestore}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.primaryButton,
-              {
-                  backgroundColor: theme.accent,
-                  opacity: pressed ? Motion.pressedOpacity : 1,
-                  transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
-                },
-            ]}>
-            <Text style={styles.primaryButtonText}>{t('compose.draftRestore')}</Text>
-          </Pressable>
-          <Pressable
-            onPress={onDiscard}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.secondaryButton,
-              {
-                  borderColor: theme.borderStrong,
-                  opacity: pressed ? Motion.pressedOpacity : 1,
-                  transform: [{ scale: pressed ? Motion.pressedScale : 1 }],
-                },
-            ]}>
-            <Text style={[styles.secondaryButtonText, { color: theme.like }]}>
-              {t('compose.draftDiscard')}
-            </Text>
-          </Pressable>
+          <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
+            {drafts.map((draft, index) => {
+              const preview =
+                draft.content.trim() ||
+                draft.pollOptions?.filter((option) => option.trim()).join(' / ') ||
+                (draft.media?.length
+                  ? t('compose.draftPhotos', { count: draft.media.length })
+                  : t('compose.drafts'));
+              const kind = draft.replyToPostId
+                ? t('compose.titleReply')
+                : draft.quoteOfPostId
+                  ? t('compose.titleQuote')
+                  : t('compose.titleNew');
+              const age =
+                draft.savedAt > 0
+                  ? formatRelativeTime(new Date(draft.savedAt).toISOString(), undefined, locale)
+                  : '';
+              const isActive = draft.id === activeDraftId;
+              return (
+                <View
+                  key={draft.id}
+                  style={[
+                    styles.row,
+                    index > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.border,
+                    },
+                  ]}>
+                  <Pressable
+                    onPress={() => onRestore(draft)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('compose.draftRestore')}: ${preview}`}
+                    accessibilityState={{ selected: isActive }}
+                    style={({ pressed }) => [
+                      styles.rowMain,
+                      { opacity: pressed ? Motion.pressedOpacity : 1 },
+                    ]}>
+                    <Text
+                      style={[styles.preview, { color: theme.text }]}
+                      numberOfLines={2}>
+                      {preview}
+                    </Text>
+                    <View style={styles.metaRow}>
+                      <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                        {age ? `${kind} · ${age}` : kind}
+                      </Text>
+                      {draft.media?.length ? (
+                        <AppIcon name="image" size={IconSize.small} color={theme.textSecondary} />
+                      ) : null}
+                      {draft.pollOptions ? (
+                        <AppIcon name="poll" size={IconSize.small} color={theme.textSecondary} />
+                      ) : null}
+                      {isActive ? (
+                        <AppIcon name="check" size={IconSize.small} color={theme.accent} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => onDelete(draft)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('common.delete')}: ${preview}`}
+                    hitSlop={4}
+                    style={({ pressed }) => [
+                      styles.deleteButton,
+                      {
+                        backgroundColor: pressed ? theme.backgroundSelected : 'transparent',
+                        opacity: pressed ? Motion.pressedOpacity : 1,
+                      },
+                    ]}>
+                    <AppIcon name="trash" size={IconSize.medium} color={theme.textSecondary} />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </ScrollView>
+
           <Pressable
             onPress={onCancel}
             accessibilityRole="button"
@@ -101,7 +149,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.md,
     paddingBottom: Spacing.xxxl,
-    gap: Spacing.md,
+    gap: Spacing.sm,
   },
   handle: {
     alignSelf: 'center',
@@ -113,29 +161,39 @@ const styles = StyleSheet.create({
   title: {
     ...Typography.headline,
   },
+  list: {
+    maxHeight: 420,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  rowMain: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    paddingVertical: Spacing.md,
+    gap: Spacing.xs,
+  },
   preview: {
     ...Typography.subhead,
   },
-  primaryButton: {
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  meta: {
+    ...Typography.caption,
+  },
+  deleteButton: {
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
-    borderRadius: Radius.pill,
-  },
-  primaryButtonText: {
-    ...Typography.callout,
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  secondaryButtonText: {
-    ...Typography.callout,
-    fontWeight: '600',
   },
   keepButton: {
     alignItems: 'center',

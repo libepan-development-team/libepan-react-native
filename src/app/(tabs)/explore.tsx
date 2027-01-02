@@ -61,6 +61,7 @@ export default function ExploreScreen() {
     toggleLike,
     toggleRepost,
     toggleBookmark,
+    currentUser,
   } = useFeed();
 
   // "/" keyboard shortcut: focus the search box on arrival, and again
@@ -85,14 +86,24 @@ export default function ExploreScreen() {
   // Recent searches (X-style): recorded on submit, shown while the box is
   // empty. Reload on focus so a search submitted from the desktop right
   // rail shows up here too.
-  const [recentSearches, setRecentSearches] = useState<string[]>(() => loadSearchHistory());
+  const profileId = currentUser?.id ?? null;
+  const [recentSearches, setRecentSearches] = useState<string[]>(() =>
+    loadSearchHistory(profileId)
+  );
   useFocusEffect(
     useCallback(() => {
-      setRecentSearches(loadSearchHistory());
-    }, [])
+      setRecentSearches(loadSearchHistory(profileId));
+    }, [profileId])
   );
+  // Search history is per profile; swap it during render when the
+  // profile changes so the previous profile's searches never flash.
+  const [recentSearchesProfileId, setRecentSearchesProfileId] = useState(profileId);
+  if (recentSearchesProfileId !== profileId) {
+    setRecentSearchesProfileId(profileId);
+    setRecentSearches(loadSearchHistory(profileId));
+  }
   const submitSearch = (value: string) => {
-    if (value.trim()) setRecentSearches(addSearchHistory(value));
+    if (value.trim()) setRecentSearches(addSearchHistory(profileId, value));
   };
   const runRecentSearch = (value: string) => {
     setQuery(value);
@@ -292,7 +303,7 @@ export default function ExploreScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={t('explore.clearRecentSearches')}
                       hitSlop={8}
-                      onPress={() => setRecentSearches(clearSearchHistory())}
+                      onPress={() => setRecentSearches(clearSearchHistory(profileId))}
                       style={({ pressed }) => pressed && { opacity: Motion.pressedOpacity }}>
                       <Text style={[styles.clearAllText, { color: theme.accent }]}>
                         {t('explore.clearRecentSearches')}
@@ -322,7 +333,7 @@ export default function ExploreScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={t('explore.removeRecentSearch', { query: entry })}
                         hitSlop={8}
-                        onPress={() => setRecentSearches(removeSearchHistory(entry))}
+                        onPress={() => setRecentSearches(removeSearchHistory(profileId, entry))}
                         style={({ pressed }) => [
                           styles.recentRemove,
                           pressed && { backgroundColor: theme.backgroundElement },

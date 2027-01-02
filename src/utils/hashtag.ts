@@ -1,4 +1,5 @@
 import type { Article, Post } from '@/types/sns';
+import { matchUrlAt } from '@/utils/linkify';
 
 /**
  * Single source of truth for hashtag / mention rules.
@@ -19,7 +20,7 @@ import type { Article, Post } from '@/types/sns';
 const HASHTAG_BODY = '[\\p{L}\\p{M}\\p{N}_\\uFF3F\\u30FB\\uFF65]';
 const HASHTAG_AT = new RegExp(`[#\\uFF03](${HASHTAG_BODY}+)`, 'uy');
 const MENTION_AT = /[@\uFF20]([A-Za-z0-9_]+)/y;
-const TRIGGER = /[#\uFF03@\uFF20]/g;
+const TRIGGER = /[#\uFF03@\uFF20]|https?:\/\/|www\./gi;
 const HAS_LETTER = /\p{L}/u;
 const TRAILING_SEPARATORS = /[\u30FB\uFF65]+$/u;
 const MAX_HASHTAG_LENGTH = 100;
@@ -54,12 +55,15 @@ export function isValidHashtagName(name: string): boolean {
 }
 
 export interface RichTextToken {
-  type: 'text' | 'hashtag' | 'mention';
+  type: 'text' | 'hashtag' | 'mention' | 'url';
   /** Original slice of the content, exactly as written. */
   text: string;
-  /** Tag name (original spelling, no `#`) or handle (no `@`). Empty for text. */
+  /**
+   * Tag name (original spelling, no `#`), handle (no `@`), or the validated
+   * href for URLs. Empty for text.
+   */
   value: string;
-  /** Normalized key: hashtag key, or lowercased handle. Empty for text. */
+  /** Normalized key: hashtag key, or lowercased handle. Empty for text/URL. */
   key: string;
 }
 
@@ -82,7 +86,11 @@ function matchMentionAt(content: string, index: number): { handle: string; end: 
   return { handle, end: index + 1 + handle.length };
 }
 
-/** Split content into plain text / hashtag / mention tokens using the shared rules. */
+/**
+ * Split content into plain text / hashtag / mention / URL tokens using the
+ * shared rules. URLs win over `#`/`@` inside them, so a fragment or path
+ * segment is never mistaken for a hashtag or mention.
+ */
 export function tokenizeRichText(content: string): RichTextToken[] {
   const tokens: RichTextToken[] = [];
   let cursor = 0;
@@ -93,6 +101,21 @@ export function tokenizeRichText(content: string): RichTextToken[] {
     if (index < cursor) continue;
     const prev = index > 0 ? content[index - 1] : undefined;
     if (isBlockingPredecessor(prev)) continue;
+
+    const isUrlTrigger = trigger[0].length > 1;
+    if (isUrlTrigger) {
+      // `mail@www.example.com` is an address, not a link.
+      if (prev === '@' || prev === '\uFF20' || prev === '/') continue;
+      const url = matchUrlAt(content, index);
+      if (!url) continue;
+      if (index > cursor) {
+        tokens.push({ type: 'text', text: content.slice(cursor, index), value: '', key: '' });
+      }
+      tokens.push({ type: 'url', text: url.text, value: url.href, key: '' });
+      cursor = url.end;
+      TRIGGER.lastIndex = url.end;
+      continue;
+    }
 
     const isHashtagTrigger = trigger[0] === '#' || trigger[0] === '\uFF03';
     const matched = isHashtagTrigger

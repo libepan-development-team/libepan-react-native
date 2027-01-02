@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { VideoCategory } from '@/types/sns';
 
+import { AppRefreshControl } from './AppRefreshControl';
 import { EmptyState } from './EmptyState';
 import { VideoCard } from './VideoCard';
 
@@ -45,7 +45,7 @@ const CATEGORY_LABEL_KEYS: Record<CategoryFilter, TranslationKey> = {
 interface VideoFeedProps {
   headerHeight: number;
   isRefreshing: boolean;
-  onRefresh: () => void;
+  onRefresh: () => Promise<boolean | void>;
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
@@ -113,10 +113,9 @@ export function VideoFeed({ headerHeight, isRefreshing, onRefresh, onScroll }: V
       onScroll={onScroll}
       scrollEventThrottle={16}
       refreshControl={
-        <RefreshControl
+        <AppRefreshControl
           refreshing={isRefreshing}
           onRefresh={onRefresh}
-          tintColor={theme.accent}
           progressViewOffset={headerHeight}
         />
       }

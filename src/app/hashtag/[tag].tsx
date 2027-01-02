@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { NativeSegmentedTabs } from '@/components/sns/NativeSegmentedTabs';
@@ -29,7 +30,8 @@ export default function HashtagScreen() {
   const theme = useTheme();
   const { locale, t } = useTranslation();
   const { tag: tagParam } = useLocalSearchParams<{ tag: string }>();
-  const { getHashtagFeed, hashtagStats, toggleLike, toggleRepost, toggleBookmark } = useFeed();
+  const { getHashtagFeed, hashtagStats, toggleLike, toggleRepost, toggleBookmark, isRefreshing, refresh } =
+    useFeed();
   const [tab, setTab] = useState<HashtagTab>('popular');
 
   const rawTag = typeof tagParam === 'string' ? tagParam : '';
@@ -144,6 +146,9 @@ export default function HashtagScreen() {
         <FlatList<FeedItem>
           data={items}
           keyExtractor={(item) => item.id}
+          refreshControl={
+            <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+          }
           ListHeaderComponent={header}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) =>

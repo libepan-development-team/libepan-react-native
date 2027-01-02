@@ -1,8 +1,10 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
+import { tokenizeRichText } from '@/utils/hashtag';
+import { openExternalUrl, validateExternalUrl } from '@/utils/linkify';
 
 type Block =
   | { type: 'h1'; text: string }
@@ -137,15 +139,28 @@ function InlineText({
         const linkMatch = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
         if (linkMatch) {
           const [, label, url] = linkMatch;
+          const href = validateExternalUrl(url);
+          // Non-http(s) or credential-bearing destinations are not links.
+          if (!href) return <Text key={idx}>{label}</Text>;
+          const host = new URL(href).hostname;
+          // Anti-phishing: a URL-looking label pointing at a different
+          // host shows the real destination host next to it.
+          const labelHref = validateExternalUrl(
+            /^www\./i.test(label) || /^https?:\/\//i.test(label)
+              ? label
+              : `https://${label}`
+          );
+          const labelHost = labelHref ? new URL(labelHref).hostname : null;
+          const showHost = labelHost !== null && labelHost !== host;
           return (
             <Text
               key={idx}
               accessibilityRole="link"
-              onPress={() => {
-                if (/^https?:\/\//.test(url)) void Linking.openURL(url);
-              }}
+              accessibilityLabel={href}
+              onPress={() => openExternalUrl(href)}
               style={[styles.link, { color: accentColor }]}>
               {label}
+              {showHost ? ` (${host})` : ''}
             </Text>
           );
         }
@@ -180,7 +195,26 @@ function InlineText({
             </Text>
           );
         }
-        return <Text key={idx}>{part}</Text>;
+        // Bare URLs in prose become links; the text shown is the
+        // destination itself, so there is no label/href mismatch.
+        return (
+          <Text key={idx}>
+            {tokenizeRichText(part).map((token, tokenIdx) =>
+              token.type === 'url' ? (
+                <Text
+                  key={tokenIdx}
+                  accessibilityRole="link"
+                  accessibilityLabel={token.value}
+                  onPress={() => openExternalUrl(token.value)}
+                  style={[styles.link, { color: accentColor }]}>
+                  {token.text}
+                </Text>
+              ) : (
+                <Text key={tokenIdx}>{token.text}</Text>
+              )
+            )}
+          </Text>
+        );
       })}
     </>
   );

@@ -5,6 +5,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
@@ -45,8 +46,14 @@ const MAX_STACK_AVATARS = 4;
 export default function NotificationsScreen() {
   const theme = useTheme();
   const { locale, t } = useTranslation();
-  const { notifications, unreadNotificationsCount, markAllNotificationsRead, isLoading } =
-    useFeed();
+  const {
+    notifications,
+    unreadNotificationsCount,
+    markAllNotificationsRead,
+    isLoading,
+    isRefreshing,
+    refresh,
+  } = useFeed();
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set());
   const reducedMotion = useReducedMotion();
@@ -317,6 +324,9 @@ export default function NotificationsScreen() {
           data={groups}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
+          refreshControl={
+            <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+          }
           ListEmptyComponent={
             <EmptyState icon="notifications" message={t('notifications.empty')} />
           }

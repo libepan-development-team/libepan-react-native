@@ -5,6 +5,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
@@ -83,6 +84,7 @@ function PublicProfile({ userId }: { userId: string }) {
   const {
     allPosts, suggestedUsers, publishedArticles, loadProfile, toggleLike, toggleRepost,
     toggleBookmark, ownProfiles, switchProfile, blockedUserIds, mutedUserIds,
+    isRefreshing, refresh,
   } = useFeed();
   const { unblockWithToast, unmuteWithToast } = useSafetyConfirm();
   const isOwnOtherProfile = ownProfiles.some((profile) => profile.id === userId);
@@ -90,6 +92,15 @@ function PublicProfile({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<ProfileData | null>();
   const [failed, setFailed] = useState(false);
+
+  // Pull-to-refresh reloads both the shared snapshot and this profile's
+  // own posts (which live outside the snapshot); existing data stays on
+  // screen until the new copy arrives.
+  const handleRefresh = async (): Promise<boolean> => {
+    const ok = await refresh();
+    setAttempt((value) => value + 1);
+    return ok;
+  };
 
   useEffect(() => {
     let active = true;
@@ -326,6 +337,9 @@ function PublicProfile({ userId }: { userId: string }) {
         columnWrapperStyle={styles.mediaRow}
         keyExtractor={(item) => item.key}
         renderItem={({ item, index }) => <ProfileMediaCell item={item} index={index} />}
+        refreshControl={
+          <AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
         ListHeaderComponent={headerComponent}
         ListEmptyComponent={
           <EmptyState icon="image" message={t('explore.noMediaResults')} />
@@ -341,6 +355,9 @@ function PublicProfile({ userId }: { userId: string }) {
         <PostCard post={item} onLike={toggleLike} onRepost={toggleRepost}
           onBookmark={toggleBookmark} hideAuthorLink showPinnedBadge />
       ) : <ArticleCard article={item} variant="list" />}
+      refreshControl={
+        <AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+      }
       ListHeaderComponent={headerComponent}
       ListEmptyComponent={
         moderated ? (

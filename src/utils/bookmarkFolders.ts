@@ -1,11 +1,18 @@
-import { Platform } from 'react-native';
+import {
+  normalizeLocalScope,
+  readLocalRaw,
+  removeLocalRaw,
+  scopedStorageKey,
+  writeLocalRaw,
+  type LocalScope,
+} from './scopedLocalStorage';
 
 /**
  * Bookmark folders (X-style): named folders a bookmarked post can be filed
- * into, one folder per post. This is viewer-local organization, so it lives
- * outside the repositories until Supabase lands: web persists to
- * localStorage, native keeps it in memory for the session, matching how
- * drafts and search history are stored today.
+ * into, one folder per post. This is viewer-local organization, stored
+ * per profile (see scopedLocalStorage): web persists to localStorage,
+ * native keeps it in memory for the session. The pre-scoping shared key
+ * is claimed by the first signed-in profile that loads it.
  */
 export interface BookmarkFolder {
   id: string;
@@ -21,11 +28,13 @@ export interface BookmarkFolderState {
 
 export const MAX_FOLDER_NAME_LENGTH = 40;
 
-const STORAGE_KEY = 'libepan:bookmark-folders:v1';
+const STORAGE_KEY = 'libepan:bookmark-folders:v2';
+const LEGACY_STORAGE_KEY = 'libepan:bookmark-folders:v1';
 
 const EMPTY_STATE: BookmarkFolderState = { folders: [], assignments: {} };
 
-let memoryState: BookmarkFolderState | null = null;
+const memoryStateByScope = new Map<string, BookmarkFolderState>();
+let legacyClaimedBy: string | null = null;
 
 function isBookmarkFolderState(value: unknown): value is BookmarkFolderState {
   if (typeof value !== 'object' || value === null) return false;
@@ -55,29 +64,64 @@ function pruneAssignments(state: BookmarkFolderState): BookmarkFolderState {
   return { folders: state.folders, assignments };
 }
 
-export function loadBookmarkFolderState(): BookmarkFolderState {
-  if (memoryState) return memoryState;
-  if (Platform.OS !== 'web' || typeof localStorage === 'undefined') {
-    return EMPTY_STATE;
-  }
+function parse(raw: string | null): BookmarkFolderState | null {
+  if (raw === null) return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY_STATE;
     const parsed: unknown = JSON.parse(raw);
-    if (!isBookmarkFolderState(parsed)) return EMPTY_STATE;
-    memoryState = pruneAssignments(parsed);
-    return memoryState;
+    return isBookmarkFolderState(parsed) ? pruneAssignments(parsed) : null;
   } catch {
-    return EMPTY_STATE;
+    return null;
   }
 }
 
-export function saveBookmarkFolderState(state: BookmarkFolderState): void {
-  memoryState = state;
-  if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage full/blocked: the in-memory copy still covers this session.
+/** Persists under the profile's key. Returns false if the write failed. */
+function persist(scope: string, state: BookmarkFolderState): boolean {
+  memoryStateByScope.set(scope, state);
+  return writeLocalRaw(scopedStorageKey(STORAGE_KEY, scope), JSON.stringify(state));
+}
+
+export function loadBookmarkFolderState(scope: LocalScope): BookmarkFolderState {
+  const profileId = normalizeLocalScope(scope);
+  if (!profileId) return EMPTY_STATE;
+  const cached = memoryStateByScope.get(profileId);
+  if (cached) return cached;
+
+  const scopedRaw = readLocalRaw(scopedStorageKey(STORAGE_KEY, profileId));
+  if (scopedRaw !== null) {
+    const state = parse(scopedRaw) ?? EMPTY_STATE;
+    memoryStateByScope.set(profileId, state);
+    return state;
   }
+
+  // No per-profile folders yet: claim the pre-scoping shared state,
+  // unless another profile already claimed it this session and the
+  // copy could not be persisted.
+  if (legacyClaimedBy && legacyClaimedBy !== profileId) {
+    memoryStateByScope.set(profileId, EMPTY_STATE);
+    return EMPTY_STATE;
+  }
+  const legacyRaw = readLocalRaw(LEGACY_STORAGE_KEY);
+  if (legacyRaw === null) {
+    memoryStateByScope.set(profileId, EMPTY_STATE);
+    return EMPTY_STATE;
+  }
+  const state = parse(legacyRaw);
+  if (!state) {
+    // Unreadable legacy data is left untouched rather than deleted;
+    // it is never shown to any profile.
+    memoryStateByScope.set(profileId, EMPTY_STATE);
+    return EMPTY_STATE;
+  }
+  if (persist(profileId, state)) {
+    removeLocalRaw(LEGACY_STORAGE_KEY);
+  } else {
+    legacyClaimedBy = profileId;
+  }
+  return state;
+}
+
+export function saveBookmarkFolderState(scope: LocalScope, state: BookmarkFolderState): void {
+  const profileId = normalizeLocalScope(scope);
+  if (!profileId) return;
+  persist(profileId, state);
 }

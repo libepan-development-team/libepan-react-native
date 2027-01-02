@@ -228,7 +228,7 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     renameBookmarkFolder,
     deleteBookmarkFolder,
     setPostBookmarkFolder,
-  } = useBookmarkFolders();
+  } = useBookmarkFolders(currentUser?.id ?? null);
 
   // Un-bookmarking a post also takes it out of its folder (X-style), so a
   // later re-bookmark starts unfiled instead of resurrecting the filing.

@@ -18,6 +18,7 @@ import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
 import { openProfile } from '@/components/sns/ProfileLink';
+import { RichPostText } from '@/components/sns/RichPostText';
 import { MessageThreadSkeleton } from '@/components/sns/Skeleton';
 import { showToast } from '@/components/sns/Toast';
 import {
@@ -202,14 +203,12 @@ export default function MessageThreadScreen() {
                       borderBottomLeftRadius: groupEnd ? 4 : Radius.large,
                     },
               ]}>
-              <Text
+              <RichPostText
+                content={item.content}
                 selectable
-                style={[
-                  styles.bubbleText,
-                  { color: own ? theme.inverseText : theme.text },
-                ]}>
-                {item.content}
-              </Text>
+                linkColor={own ? theme.inverseText : undefined}
+                style={{ color: own ? theme.inverseText : theme.text }}
+              />
             </View>
             {groupEnd && (
               <Text style={[styles.bubbleTime, { color: theme.textTertiary }]}>

@@ -11,6 +11,8 @@ interface ComposeHeaderProps {
   submitLabel: string;
   /** Show the "Drafts" text link (only when a saved draft exists). */
   showDrafts: boolean;
+  /** Number of saved drafts; shown next to the link when above one. */
+  draftsCount?: number;
   onCancel: () => void;
   onDrafts: () => void;
   onSubmit: () => void;
@@ -27,6 +29,7 @@ export function ComposeHeader({
   submitting,
   submitLabel,
   showDrafts,
+  draftsCount = 0,
   onCancel,
   onDrafts,
   onSubmit,
@@ -58,7 +61,7 @@ export function ComposeHeader({
             accessibilityLabel={t('compose.drafts')}
             style={({ pressed }) => [styles.draftsLink, { opacity: pressed ? Motion.pressedOpacity : 1 }]}>
             <Text style={[styles.draftsText, { color: theme.accent }]} numberOfLines={1}>
-              {t('compose.drafts')}
+              {draftsCount > 1 ? `${t('compose.drafts')} (${draftsCount})` : t('compose.drafts')}
             </Text>
           </Pressable>
         )}

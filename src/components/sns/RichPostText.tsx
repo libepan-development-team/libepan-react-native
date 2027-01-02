@@ -7,6 +7,7 @@ import { useFeed } from '@/context/FeedContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import { tokenizeRichText } from '@/utils/hashtag';
+import { openExternalUrl } from '@/utils/linkify';
 import { openHashtag } from '@/utils/openHashtag';
 
 export interface RichPostTextProps {
@@ -18,12 +19,16 @@ export interface RichPostTextProps {
   onPressHashtag?: (tag: string) => void;
   /** Override mention navigation. Receives the handle without `@`. */
   onPressMention?: (handle: string) => void;
+  /** Color for hashtags/mentions/URLs (e.g. inverse text on an accent bubble). */
+  linkColor?: string;
+  selectable?: boolean;
 }
 
 /**
- * Post/bio text with tappable hashtags and mentions.
+ * Post/bio/DM text with tappable hashtags, mentions and URLs.
  * Hashtags open the hashtag page; mentions open the user's profile
- * (falling back to search when the handle is unknown).
+ * (falling back to search when the handle is unknown); URLs open the
+ * validated http(s) destination shown in the text itself.
  */
 export function RichPostText({
   content,
@@ -32,6 +37,8 @@ export function RichPostText({
   onPress,
   onPressHashtag,
   onPressMention,
+  linkColor,
+  selectable,
 }: RichPostTextProps) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -62,6 +69,7 @@ export function RichPostText({
   return (
     <Text
       onPress={onPress}
+      selectable={selectable}
       numberOfLines={numberOfLines}
       style={[styles.base, { color: theme.text }, style]}>
       {tokens.map((token, index) => {
@@ -69,19 +77,28 @@ export function RichPostText({
           return <Text key={`${index}-t`}>{token.text}</Text>;
         }
         const isHashtag = token.type === 'hashtag';
+        const isUrl = token.type === 'url';
         return (
           <Text
             key={`${index}-${token.type}`}
             accessibilityRole="link"
             accessibilityLabel={
-              isHashtag
-                ? t('post.hashtagLabel', { tag: token.text })
-                : t('post.profileOf', { name: token.text })
+              isUrl
+                ? t('profile.openLink', { url: token.text })
+                : isHashtag
+                  ? t('post.hashtagLabel', { tag: token.text })
+                  : t('post.profileOf', { name: token.text })
             }
-            style={{ color: theme.accent, fontWeight: '600' }}
+            style={{
+              color: linkColor ?? theme.accent,
+              fontWeight: '600',
+              ...(isUrl ? { textDecorationLine: 'underline' as const } : null),
+            }}
             onPress={(event) => {
               event.stopPropagation();
-              if (isHashtag) {
+              if (isUrl) {
+                openExternalUrl(token.value);
+              } else if (isHashtag) {
                 handleHashtag(token.value);
               } else {
                 handleMention(token.value);

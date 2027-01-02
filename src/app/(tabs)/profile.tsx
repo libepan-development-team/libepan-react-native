@@ -5,6 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { BookmarkFolderEditorSheet } from '@/components/sns/BookmarkFolderSheet';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { Avatar } from '@/components/sns/Avatar';
@@ -62,6 +63,8 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
     toggleBookmark,
     bookmarkFolders,
     bookmarkFolderAssignments,
+    isRefreshing,
+    refresh,
   } = useFeed();
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -401,6 +404,9 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             keyExtractor={(item) => item.key}
             renderItem={({ item, index }) => <ProfileMediaCell item={item} index={index} />}
             contentContainerStyle={styles.listContent}
+            refreshControl={
+              <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+            }
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
               <EmptyState icon="image" message={t('explore.noMediaResults')} style={styles.emptyWrap} />
@@ -412,6 +418,9 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => <ArticleCard article={item} variant="list" />}
             contentContainerStyle={styles.listContent}
+            refreshControl={
+              <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+            }
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
               <EmptyState icon="book" message={t('profile.noArticlesYet')} style={styles.emptyWrap} />
@@ -432,6 +441,9 @@ export function OwnProfile({ header }: { header?: ReactNode }) {
               />
             )}
             contentContainerStyle={styles.listContent}
+            refreshControl={
+              <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+            }
             ListHeaderComponent={headerComponent}
             ListEmptyComponent={
               <EmptyState

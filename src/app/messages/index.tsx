@@ -5,6 +5,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/sns/AppIcon';
+import { AppRefreshControl } from '@/components/sns/AppRefreshControl';
 import { Avatar } from '@/components/sns/Avatar';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { EmptyState } from '@/components/sns/EmptyState';
@@ -34,8 +35,16 @@ import { resolveProfileMode } from '@/utils/profileMode';
 export default function MessagesScreen() {
   const theme = useTheme();
   const { locale, t } = useTranslation();
-  const { conversations, currentUser, knownUsers, ownProfiles, blockedUserIds, isLoading } =
-    useFeed();
+  const {
+    conversations,
+    currentUser,
+    knownUsers,
+    ownProfiles,
+    blockedUserIds,
+    isLoading,
+    isRefreshing,
+    refresh,
+  } = useFeed();
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
   const reducedMotion = useReducedMotion();
@@ -261,6 +270,9 @@ export default function MessagesScreen() {
             keyExtractor={(item) => item.id}
             renderItem={renderConversation}
             keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <AppRefreshControl refreshing={isRefreshing} onRefresh={refresh} />
+            }
             ListEmptyComponent={
               normalizedQuery ? (
                 <EmptyState icon="search" message={t('messages.noResults')} />
