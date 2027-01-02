@@ -11,6 +11,9 @@ import type {
   FanClubPostComment,
   FanClubPostKind,
   LibepanAccount,
+  LibepediaPage,
+  LibepediaPageSummary,
+  LibepediaProtectionLevel,
   NotificationType,
   Post,
   PostMedia,
@@ -29,6 +32,12 @@ import {
   isRemoteImageUri,
 } from '@/utils/coverImage';
 import { extractHashtags, extractMentions } from '@/utils/hashtag';
+import {
+  cleanLibepediaTitle,
+  LIBEPEDIA_ERROR,
+  normalizeLibepediaTitle,
+  validateLibepediaDraft,
+} from '@/utils/libepedia';
 import { isModerationStatus } from '@/utils/moderation';
 import { isProfileMode, resolveProfileMode } from '@/utils/profileMode';
 
@@ -178,6 +187,46 @@ interface FanClubPostRow {
   likes_count: number;
   comments_count: number;
   created_at: string;
+}
+
+interface LibepediaPageRow {
+  id: string;
+  title: string;
+  summary: string;
+  current_revision_id: string | null;
+  created_by_profile_id: string | null;
+  protection_level: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface LibepediaRevisionRow {
+  id: string;
+  page_id: string;
+  revision_number: number;
+  editor_profile_id: string | null;
+  edit_summary: string;
+  summary_snapshot: string;
+  body: string;
+  created_at: string;
+}
+
+const LIBEPEDIA_PAGE_COLUMNS =
+  'id, title, summary, current_revision_id, created_by_profile_id, protection_level, created_at, updated_at';
+const LIBEPEDIA_REVISION_COLUMNS =
+  'id, page_id, revision_number, editor_profile_id, edit_summary, summary_snapshot, body, created_at';
+
+function mapProtectionLevel(value: string): LibepediaProtectionLevel {
+  return value === 'semi' || value === 'full' ? value : 'none';
+}
+
+/** RPC failures carry a stable libepedia_* code in the message. */
+function rethrowLibepediaError(error: { message?: string } | null): never {
+  const message = error?.message ?? '';
+  for (const code of Object.values(LIBEPEDIA_ERROR)) {
+    if (message.includes(code)) throw new Error(code);
+  }
+  throw error ?? new Error('LibePedia request failed');
 }
 
 const PROFILE_COLUMNS =
@@ -2092,6 +2141,31 @@ export function createSupabaseRepositories(client?: SupabaseClient | null): Data
     reportUser: (reporterId, targetUserId, reason, detail) =>
       fileReport({ reporterId, targetType: 'user', targetUserId, reason, detail }),
 
+    async reportLibepediaPage(reporterId, pageId, reason, detail) {
+      const page = await fetchLibepediaPageRowById(pageId);
+      if (!page) throw new Error(LIBEPEDIA_ERROR.notFound);
+      // Write-only like reports: insert without .select().
+      const { error } = await db.from('libepedia_reports').insert({
+        reporter_id: reporterId,
+        page_id: pageId,
+        reason,
+        detail: detail?.trim() ? detail.trim() : null,
+      });
+      // 23505 = duplicate open report; treat as already filed.
+      if (error && error.code !== '23505') throw error;
+      return {
+        id: '',
+        reporterId,
+        targetType: 'libepedia' as const,
+        targetLibepediaPageId: pageId,
+        targetUserId: page.created_by_profile_id ?? '',
+        reason,
+        detail,
+        status: 'open' as const,
+        createdAt: new Date().toISOString(),
+      };
+    },
+
     async blockUser(viewerId, targetUserId) {
       const { error } = await db
         .from('blocks')
@@ -2129,6 +2203,234 @@ export function createSupabaseRepositories(client?: SupabaseClient | null): Data
     },
   };
 
+
+  // LibePedia reads are plain SELECTs (RLS: any signed-in profile).
+  // Writes go exclusively through SECURITY DEFINER RPCs that re-check
+  // ownership, profile mode and protection level, append an immutable
+  // revision and move the current-revision pointer atomically; clients
+  // have no INSERT/UPDATE/DELETE grant on either table.
+  async function fetchCurrentRevisions(
+    pageRows: LibepediaPageRow[]
+  ): Promise<Map<string, LibepediaRevisionRow>> {
+    const revisionIds = pageRows
+      .map((row) => row.current_revision_id)
+      .filter((id): id is string => Boolean(id));
+    const byId = new Map<string, LibepediaRevisionRow>();
+    if (revisionIds.length === 0) return byId;
+    const { data, error } = await db
+      .from('libepedia_revisions')
+      .select(LIBEPEDIA_REVISION_COLUMNS)
+      .in('id', revisionIds);
+    if (error) throw error;
+    for (const row of (data ?? []) as LibepediaRevisionRow[]) byId.set(row.id, row);
+    return byId;
+  }
+
+  async function hydrateLibepediaSummaries(
+    pageRows: LibepediaPageRow[]
+  ): Promise<LibepediaPageSummary[]> {
+    if (pageRows.length === 0) return [];
+    const revisions = await fetchCurrentRevisions(pageRows);
+    const editorIds = Array.from(revisions.values())
+      .map((revision) => revision.editor_profile_id)
+      .filter((id): id is string => Boolean(id));
+    const editors = await fetchProfilesByIds(ctx, editorIds);
+    return pageRows.map((row) => {
+      const current = row.current_revision_id
+        ? revisions.get(row.current_revision_id)
+        : undefined;
+      return {
+        id: row.id,
+        title: row.title,
+        summary: row.summary,
+        currentRevisionNumber: current?.revision_number ?? 0,
+        protectionLevel: mapProtectionLevel(row.protection_level),
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        lastEditor: current?.editor_profile_id
+          ? editors.get(current.editor_profile_id)
+          : undefined,
+      };
+    });
+  }
+
+  async function hydrateLibepediaPage(
+    row: LibepediaPageRow
+  ): Promise<LibepediaPage> {
+    const [summary] = await hydrateLibepediaSummaries([row]);
+    let body = '';
+    if (row.current_revision_id) {
+      const { data, error } = await db
+        .from('libepedia_revisions')
+        .select('body')
+        .eq('id', row.current_revision_id)
+        .maybeSingle();
+      if (error) throw error;
+      body = (data as { body: string } | null)?.body ?? '';
+    }
+    const creators = row.created_by_profile_id
+      ? await fetchProfilesByIds(ctx, [row.created_by_profile_id])
+      : new Map<string, UserProfile>();
+    return {
+      ...summary,
+      body,
+      createdBy: row.created_by_profile_id
+        ? creators.get(row.created_by_profile_id)
+        : undefined,
+    };
+  }
+
+  async function fetchLibepediaPageRowById(
+    pageId: string
+  ): Promise<LibepediaPageRow | null> {
+    const { data, error } = await db
+      .from('libepedia_pages')
+      .select(LIBEPEDIA_PAGE_COLUMNS)
+      .eq('id', pageId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as LibepediaPageRow | null) ?? null;
+  }
+
+  const libepedia: DataRepositories['libepedia'] = {
+    async listRecentPages(limit = 50) {
+      const { data, error } = await db
+        .from('libepedia_pages')
+        .select(LIBEPEDIA_PAGE_COLUMNS)
+        .order('updated_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return hydrateLibepediaSummaries((data ?? []) as LibepediaPageRow[]);
+    },
+
+    async searchPages(query) {
+      // Strip PostgREST filter syntax characters from the term so the
+      // .or() filter cannot be reshaped by user input.
+      const term = escapeLike(query.trim().replace(/[,()]/g, ' '));
+      if (!term.trim()) return [];
+      const { data, error } = await db
+        .from('libepedia_pages')
+        .select(LIBEPEDIA_PAGE_COLUMNS)
+        .or(`title.ilike.%${term}%,summary.ilike.%${term}%`)
+        .order('updated_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return hydrateLibepediaSummaries((data ?? []) as LibepediaPageRow[]);
+    },
+
+    async getPageByTitle(title) {
+      const { data, error } = await db
+        .from('libepedia_pages')
+        .select(LIBEPEDIA_PAGE_COLUMNS)
+        .eq('title_normalized', normalizeLibepediaTitle(title))
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return hydrateLibepediaPage(data as LibepediaPageRow);
+    },
+
+    async getPageById(pageId) {
+      const row = await fetchLibepediaPageRowById(pageId);
+      return row ? hydrateLibepediaPage(row) : null;
+    },
+
+    async checkTitlesExist(titles) {
+      const normalized = Array.from(
+        new Set(titles.map(normalizeLibepediaTitle).filter(Boolean))
+      );
+      if (normalized.length === 0) return [];
+      const { data, error } = await db
+        .from('libepedia_pages')
+        .select('title_normalized')
+        .in('title_normalized', normalized);
+      if (error) throw error;
+      return ((data ?? []) as { title_normalized: string }[]).map(
+        (row) => row.title_normalized
+      );
+    },
+
+    async createPage(editorId, input) {
+      validateLibepediaDraft(input);
+      const { data, error } = await db.rpc('libepedia_create_page', {
+        editor: editorId,
+        page_title: cleanLibepediaTitle(input.title),
+        page_summary: input.summary,
+        page_body: input.body,
+        edit_summary: input.editSummary ?? '',
+      });
+      if (error) rethrowLibepediaError(error);
+      const row = await fetchLibepediaPageRowById(data as string);
+      if (!row) throw new Error(LIBEPEDIA_ERROR.notFound);
+      return hydrateLibepediaPage(row);
+    },
+
+    async editPage(editorId, pageId, input) {
+      validateLibepediaDraft(input);
+      const { error } = await db.rpc('libepedia_edit_page', {
+        editor: editorId,
+        page: pageId,
+        page_summary: input.summary,
+        page_body: input.body,
+        edit_summary: input.editSummary ?? '',
+        expected_revision: input.expectedRevisionNumber,
+      });
+      if (error) rethrowLibepediaError(error);
+      const row = await fetchLibepediaPageRowById(pageId);
+      if (!row) throw new Error(LIBEPEDIA_ERROR.notFound);
+      return hydrateLibepediaPage(row);
+    },
+
+    async getRevisions(pageId) {
+      const { data, error } = await db
+        .from('libepedia_revisions')
+        .select(LIBEPEDIA_REVISION_COLUMNS)
+        .eq('page_id', pageId)
+        .order('revision_number', { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      const rows = (data ?? []) as LibepediaRevisionRow[];
+      const editors = await fetchProfilesByIds(
+        ctx,
+        rows
+          .map((row) => row.editor_profile_id)
+          .filter((id): id is string => Boolean(id))
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        pageId: row.page_id,
+        revisionNumber: row.revision_number,
+        editor: row.editor_profile_id
+          ? editors.get(row.editor_profile_id)
+          : undefined,
+        editSummary: row.edit_summary,
+        summary: row.summary_snapshot,
+        body: row.body,
+        createdAt: row.created_at,
+      }));
+    },
+
+    async revertToRevision(
+      editorId,
+      pageId,
+      revisionNumber,
+      expectedRevisionNumber,
+      editSummary
+    ) {
+      validateLibepediaDraft({ summary: '', body: '', editSummary });
+      const { error } = await db.rpc('libepedia_revert_page', {
+        editor: editorId,
+        page: pageId,
+        target_revision: revisionNumber,
+        expected_revision: expectedRevisionNumber,
+        edit_summary: editSummary,
+      });
+      if (error) rethrowLibepediaError(error);
+      const row = await fetchLibepediaPageRowById(pageId);
+      if (!row) throw new Error(LIBEPEDIA_ERROR.notFound);
+      return hydrateLibepediaPage(row);
+    },
+  };
+
   return {
     mode: 'supabase',
     feed,
@@ -2141,5 +2443,6 @@ export function createSupabaseRepositories(client?: SupabaseClient | null): Data
     videos,
     fanClubs,
     safety,
+    libepedia,
   };
 }

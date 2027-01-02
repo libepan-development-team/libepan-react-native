@@ -91,7 +91,7 @@ export type ReportReason =
   | 'impersonation'
   | 'other';
 
-export type ReportTargetType = 'post' | 'user';
+export type ReportTargetType = 'post' | 'user' | 'libepedia';
 
 /** Operator-side lifecycle of a report (reviewed in the management console). */
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
@@ -103,6 +103,8 @@ export interface Report {
   targetType: ReportTargetType;
   /** Set when targetType is 'post'. */
   targetPostId?: string;
+  /** Set when targetType is 'libepedia'. */
+  targetLibepediaPageId?: string;
   /** Author of the reported post, or the reported profile itself. */
   targetUserId: string;
   reason: ReportReason;
@@ -452,4 +454,64 @@ export interface FanClubPostComment {
   author: UserProfile;
   content: string;
   createdAt: string;
+}
+
+/**
+ * LibePedia: the collaboratively edited encyclopedia inside Libepan
+ * (Wikipedia-style). Anyone signed in can read; public/creator profiles
+ * can create and edit pages. Every edit appends an immutable revision,
+ * so the full history (who changed what, when, and why) stays public —
+ * transparency is the point. Content is published under CC BY-SA 4.0.
+ */
+export type LibepediaProtectionLevel = 'none' | 'semi' | 'full';
+
+export interface LibepediaPageSummary {
+  id: string;
+  title: string;
+  /** Lead paragraph shown in lists and at the top of the page. */
+  summary: string;
+  currentRevisionNumber: number;
+  protectionLevel: LibepediaProtectionLevel;
+  createdAt: string;
+  updatedAt: string;
+  /** Editor of the current revision; absent if that profile was deleted. */
+  lastEditor?: UserProfile;
+}
+
+export interface LibepediaPage extends LibepediaPageSummary {
+  /** Markdown body of the current revision. */
+  body: string;
+  /** Creator profile; absent if that profile was deleted. */
+  createdBy?: UserProfile;
+}
+
+/** One immutable version of a LibePedia page. Revisions are never edited
+ *  or deleted; reverting copies an old revision into a new one. */
+export interface LibepediaRevision {
+  id: string;
+  pageId: string;
+  revisionNumber: number;
+  /** Absent if the editor profile was deleted (attribution is kept as
+   *  long as the profile exists). */
+  editor?: UserProfile;
+  editSummary: string;
+  summary: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface CreateLibepediaPageInput {
+  title: string;
+  summary: string;
+  body: string;
+  editSummary?: string;
+}
+
+export interface EditLibepediaPageInput {
+  summary: string;
+  body: string;
+  editSummary?: string;
+  /** Revision the editor started from; the save is rejected as a
+   *  conflict when the page has moved past it (optimistic locking). */
+  expectedRevisionNumber: number;
 }

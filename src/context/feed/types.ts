@@ -156,6 +156,8 @@ export interface FeedContextValue {
   reportPost: (postId: string, reason: ReportReason, detail?: string) => Promise<Report | null>;
   /** Report a profile to the operators. */
   reportUser: (userId: string, reason: ReportReason, detail?: string) => Promise<Report | null>;
+  /** Report a LibePedia page to the operators. */
+  reportLibepediaPage: (pageId: string, reason: ReportReason, detail?: string) => Promise<Report | null>;
   /** Block a profile: severs follows both ways and hides their content. */
   blockUser: (userId: string) => Promise<void>;
   unblockUser: (userId: string) => Promise<void>;

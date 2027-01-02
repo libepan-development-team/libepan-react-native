@@ -4,7 +4,19 @@ import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTranslation } from '@/i18n';
 import { tokenizeRichText } from '@/utils/hashtag';
+import { cleanLibepediaTitle, normalizeLibepediaTitle } from '@/utils/libepedia';
 import { openExternalUrl, validateExternalUrl } from '@/utils/linkify';
+
+/**
+ * Optional [[wiki link]] support (LibePedia). `existingTitles` holds
+ * normalized titles that exist; anything else renders as a red link
+ * that leads to page creation, Wikipedia-style.
+ */
+export interface WikiLinkOptions {
+  existingTitles: ReadonlySet<string>;
+  onOpenPage: (title: string) => void;
+  onCreatePage: (title: string) => void;
+}
 
 type Block =
   | { type: 'h1'; text: string }
@@ -119,23 +131,53 @@ function parseMarkdownBlocks(source: string): Block[] {
   return blocks;
 }
 
-const INLINE_PATTERN = /(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
+const INLINE_PATTERN =
+  /(\[\[[^\[\]|]+(?:\|[^\[\]]+)?\]\]|\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
 
 function InlineText({
   text,
   baseColor,
   codeBg,
   accentColor,
+  missingLinkColor,
+  wikiLinks,
 }: {
   text: string;
   baseColor: string;
   codeBg: string;
   accentColor: string;
+  missingLinkColor: string;
+  wikiLinks?: WikiLinkOptions;
 }) {
   const parts = text.split(INLINE_PATTERN);
   return (
     <>
       {parts.map((part, idx) => {
+        const wikiMatch = wikiLinks
+          ? part.match(/^\[\[([^\[\]|]+)(?:\|([^\[\]]+))?\]\]$/)
+          : null;
+        if (wikiMatch && wikiLinks) {
+          const target = cleanLibepediaTitle(wikiMatch[1]);
+          const label = (wikiMatch[2] ?? wikiMatch[1]).trim() || target;
+          const exists = wikiLinks.existingTitles.has(
+            normalizeLibepediaTitle(target)
+          );
+          return (
+            <Text
+              key={idx}
+              accessibilityRole="link"
+              accessibilityLabel={target}
+              onPress={() =>
+                exists ? wikiLinks.onOpenPage(target) : wikiLinks.onCreatePage(target)
+              }
+              style={[
+                styles.link,
+                { color: exists ? accentColor : missingLinkColor },
+              ]}>
+              {label}
+            </Text>
+          );
+        }
         const linkMatch = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
         if (linkMatch) {
           const [, label, url] = linkMatch;
@@ -220,7 +262,13 @@ function InlineText({
   );
 }
 
-export function ArticleBody({ body }: { body: string }) {
+export function ArticleBody({
+  body,
+  wikiLinks,
+}: {
+  body: string;
+  wikiLinks?: WikiLinkOptions;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const blocks = parseMarkdownBlocks(body);
@@ -245,6 +293,8 @@ export function ArticleBody({ body }: { body: string }) {
                   baseColor={theme.text}
                   codeBg={theme.backgroundElement}
                   accentColor={theme.accent}
+                  missingLinkColor={theme.like}
+                  wikiLinks={wikiLinks}
                 />
               </Text>
             );
@@ -256,6 +306,8 @@ export function ArticleBody({ body }: { body: string }) {
                   baseColor={theme.text}
                   codeBg={theme.backgroundElement}
                   accentColor={theme.accent}
+                  missingLinkColor={theme.like}
+                  wikiLinks={wikiLinks}
                 />
               </Text>
             );
@@ -267,6 +319,8 @@ export function ArticleBody({ body }: { body: string }) {
                   baseColor={theme.text}
                   codeBg={theme.backgroundElement}
                   accentColor={theme.accent}
+                  missingLinkColor={theme.like}
+                  wikiLinks={wikiLinks}
                 />
               </Text>
             );
@@ -287,6 +341,8 @@ export function ArticleBody({ body }: { body: string }) {
                     baseColor={theme.text}
                     codeBg={theme.backgroundSelected}
                     accentColor={theme.accent}
+                    missingLinkColor={theme.like}
+                    wikiLinks={wikiLinks}
                   />
                 </Text>
               </View>
@@ -303,6 +359,8 @@ export function ArticleBody({ body }: { body: string }) {
                         baseColor={theme.text}
                         codeBg={theme.backgroundElement}
                         accentColor={theme.accent}
+                        missingLinkColor={theme.like}
+                        wikiLinks={wikiLinks}
                       />
                     </Text>
                   </View>
@@ -323,6 +381,8 @@ export function ArticleBody({ body }: { body: string }) {
                         baseColor={theme.text}
                         codeBg={theme.backgroundElement}
                         accentColor={theme.accent}
+                        missingLinkColor={theme.like}
+                        wikiLinks={wikiLinks}
                       />
                     </Text>
                   </View>
@@ -363,6 +423,8 @@ export function ArticleBody({ body }: { body: string }) {
                   baseColor={theme.text}
                   codeBg={theme.backgroundElement}
                   accentColor={theme.accent}
+                  missingLinkColor={theme.like}
+                  wikiLinks={wikiLinks}
                 />
               </Text>
             );

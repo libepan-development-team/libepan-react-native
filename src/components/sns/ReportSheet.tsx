@@ -34,7 +34,7 @@ const REASON_LABEL_KEYS: Record<ReportReason, TranslationKey> = {
 export interface ReportSheetProps {
   visible: boolean;
   targetType: ReportTargetType;
-  /** Post id when targetType is 'post', profile id when 'user'. */
+  /** Post id for 'post', profile id for 'user', page id for 'libepedia'. */
   targetId: string;
   /** Handle of the reported author/profile, for the user-report title. */
   targetHandle?: string;
@@ -42,13 +42,13 @@ export interface ReportSheetProps {
 }
 
 /**
- * Bottom sheet to report a post or a profile to the operators:
+ * Bottom sheet to report a post, a profile, or a LibePedia page:
  * pick a reason, optionally add detail, send, then a thanks state.
  */
 export function ReportSheet({ visible, targetType, targetId, targetHandle, onClose }: ReportSheetProps) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { reportPost, reportUser } = useFeed();
+  const { reportPost, reportUser, reportLibepediaPage } = useFeed();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [detail, setDetail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -74,6 +74,8 @@ export function ReportSheet({ visible, targetType, targetId, targetHandle, onClo
     try {
       if (targetType === 'post') {
         await reportPost(targetId, reason, detail);
+      } else if (targetType === 'libepedia') {
+        await reportLibepediaPage(targetId, reason, detail);
       } else {
         await reportUser(targetId, reason, detail);
       }
@@ -88,7 +90,9 @@ export function ReportSheet({ visible, targetType, targetId, targetHandle, onClo
   const title =
     targetType === 'post'
       ? t('safety.reportPostTitle')
-      : t('safety.reportUserTitle', { handle: targetHandle ?? '' });
+      : targetType === 'libepedia'
+        ? t('safety.reportLibepediaTitle')
+        : t('safety.reportUserTitle', { handle: targetHandle ?? '' });
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>

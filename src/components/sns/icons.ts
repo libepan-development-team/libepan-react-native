@@ -93,7 +93,8 @@ export type AppIconName =
   | 'flag'
   | 'mail'
   | 'mailFilled'
-  | 'folder';
+  | 'folder'
+  | 'libepedia';
 
 const p = (d: string): IconElement => ({ type: 'path', d });
 const f = (d: string): IconElement => ({ type: 'path', d, filled: true });
@@ -411,5 +412,13 @@ export const ICONS: Record<AppIconName, IconElement[]> = {
     p('M3.6 19.6c.7-3.1 2.9-4.8 5.6-4.8s4.9 1.7 5.6 4.8'),
     p('M15.8 5.6a3.4 3.4 0 0 1 0 6.2'),
     p('M17.4 15c1.6.6 2.7 2 3.1 4.2'),
+  ],
+  // LibePedia: a bound encyclopedia volume with a spine and text lines.
+  libepedia: [
+    p('M7.2 3.8h10.2A1.8 1.8 0 0 1 19.2 5.6v14.6H7.2A1.8 1.8 0 0 1 5.4 18.4V5.6A1.8 1.8 0 0 1 7.2 3.8Z'),
+    l(9.4, 3.8, 9.4, 20.2),
+    l(12.4, 8.2, 16.4, 8.2),
+    l(12.4, 11.6, 16.4, 11.6),
+    l(12.4, 15, 15, 15),
   ],
 };

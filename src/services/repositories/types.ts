@@ -8,8 +8,13 @@ import type {
   DirectMessage,
   FanClub,
   FanClubPost,
+  CreateLibepediaPageInput,
+  EditLibepediaPageInput,
   FanClubPostComment,
   EngagementEvent,
+  LibepediaPage,
+  LibepediaPageSummary,
+  LibepediaRevision,
   FeedMode,
   LibepanAccount,
   NotificationItem,
@@ -195,6 +200,13 @@ export interface SafetyRepository {
     reason: ReportReason,
     detail?: string
   ): Promise<Report>;
+  /** File a report against a LibePedia page; duplicate open reports are not stacked. */
+  reportLibepediaPage(
+    reporterId: string,
+    pageId: string,
+    reason: ReportReason,
+    detail?: string
+  ): Promise<Report>;
   /** File a report against a profile; duplicate open reports are not stacked. */
   reportUser(
     reporterId: string,
@@ -206,6 +218,42 @@ export interface SafetyRepository {
   unblockUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
   muteUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
   unmuteUser(viewerId: string, targetUserId: string): Promise<SafetyState>;
+}
+
+/**
+ * LibePedia: collaboratively edited encyclopedia pages. Reads are open
+ * to every signed-in profile; writes require a public/creator profile
+ * and always append an immutable revision. Edits carry the revision
+ * number the editor started from and are rejected with
+ * LIBEPEDIA_ERROR.conflict when the page has moved on.
+ */
+export interface LibepediaRepository {
+  /** Most recently updated pages first. */
+  listRecentPages(limit?: number): Promise<LibepediaPageSummary[]>;
+  searchPages(query: string): Promise<LibepediaPageSummary[]>;
+  getPageByTitle(title: string): Promise<LibepediaPage | null>;
+  getPageById(pageId: string): Promise<LibepediaPage | null>;
+  /** Which of these titles already exist (normalized titles returned). */
+  checkTitlesExist(titles: string[]): Promise<string[]>;
+  createPage(editorId: string, input: CreateLibepediaPageInput): Promise<LibepediaPage>;
+  editPage(
+    editorId: string,
+    pageId: string,
+    input: EditLibepediaPageInput
+  ): Promise<LibepediaPage>;
+  /** Full revision history, newest first. */
+  getRevisions(pageId: string): Promise<LibepediaRevision[]>;
+  /**
+   * Restore an old revision by copying it into a brand-new revision
+   * (history is never rewritten). Same conflict rule as editPage.
+   */
+  revertToRevision(
+    editorId: string,
+    pageId: string,
+    revisionNumber: number,
+    expectedRevisionNumber: number,
+    editSummary: string
+  ): Promise<LibepediaPage>;
 }
 
 export interface DataRepositories {
@@ -220,4 +268,5 @@ export interface DataRepositories {
   videos: VideoRepository;
   fanClubs: FanClubRepository;
   safety: SafetyRepository;
+  libepedia: LibepediaRepository;
 }

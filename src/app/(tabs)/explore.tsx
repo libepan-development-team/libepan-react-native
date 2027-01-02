@@ -15,6 +15,7 @@ import { AppIcon } from '@/components/sns/AppIcon';
 import { ArticleCard } from '@/components/sns/ArticleCard';
 import { ColumnShell } from '@/components/sns/ColumnShell';
 import { FanClubCard } from '@/components/sns/FanClubCard';
+import { LibepediaPageRow } from '@/components/libepedia/LibepediaPageRow';
 import { FloatingComposeButton } from '@/components/sns/FloatingComposeButton';
 import { FOCUS_SEARCH_EVENT } from '@/components/sns/KeyboardShortcuts';
 import { PostCard } from '@/components/sns/PostCard';
@@ -28,6 +29,8 @@ import { useTranslation } from '@/i18n';
 import { formatCount } from '@/utils/format';
 import { parseHashtagQuery, suggestHashtags } from '@/utils/hashtag';
 import { openHashtag } from '@/utils/openHashtag';
+import { getRepositories } from '@/services/repositories';
+import type { LibepediaPageSummary } from '@/types/sns';
 import { parseSearchQuery, SEARCH_OPERATOR_TEMPLATES } from '@/utils/searchQuery';
 import {
   addSearchHistory,
@@ -36,7 +39,7 @@ import {
   removeSearchHistory,
 } from '@/utils/searchHistory';
 
-type SearchFilter = 'all' | 'latest' | 'users' | 'media' | 'articles' | 'fanClubs';
+type SearchFilter = 'all' | 'latest' | 'users' | 'media' | 'articles' | 'fanClubs' | 'libepedia';
 
 export default function ExploreScreen() {
   const theme = useTheme();
@@ -141,6 +144,32 @@ export default function ExploreScreen() {
   };
 
   const matchedArticles = useMemo(() => searchArticles(query), [query, searchArticles]);
+  // LibePedia pages live outside the feed snapshot, so they are fetched
+  // from the repository (debounced) instead of filtered locally.
+  const [libepediaSearch, setLibepediaSearch] = useState<{ term: string; pages: LibepediaPageSummary[] }>({ term: '', pages: [] });
+  useEffect(() => {
+    const parsed = parseSearchQuery(query);
+    const term = parsed.terms.join(' ').trim();
+    if (!term) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      getRepositories()
+        .libepedia.searchPages(term)
+        .then((pages) => {
+          if (!cancelled) setLibepediaSearch({ term, pages });
+        })
+        .catch(() => {
+          if (!cancelled) setLibepediaSearch({ term, pages: [] });
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+  const libepediaTerm = parseSearchQuery(query).terms.join(' ').trim();
+  const matchedLibepedia =
+    libepediaSearch.term === libepediaTerm ? libepediaSearch.pages : [];
   const matchedFanClubs = useMemo(() => searchFanClubs(query), [query, searchFanClubs]);
   const joinedFanClubs = useMemo(() => fanClubs.filter((c) => c.isMember), [fanClubs]);
   const matchedPosts = useMemo(() => searchPosts(query), [query, searchPosts]);
@@ -168,6 +197,7 @@ export default function ExploreScreen() {
     { id: 'media', label: t('explore.media'), count: mediaPosts.length },
     { id: 'articles', label: t('home.articles'), count: matchedArticles.length },
     { id: 'fanClubs', label: t('explore.fanClubs'), count: matchedFanClubs.length },
+    { id: 'libepedia', label: t('nav.libepedia'), count: matchedLibepedia.length },
   ];
 
   // `#tag` input links straight to the hashtag page; partial input suggests tags.
@@ -525,6 +555,20 @@ export default function ExploreScreen() {
                 </>
               )}
 
+              {(filter === 'all' || filter === 'libepedia') && matchedLibepedia.length > 0 && (
+                <>
+                  <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
+                    <AppIcon name="libepedia" size={IconSize.small} color={theme.accent} />
+                    <Text style={[styles.sectionTitle, { color: theme.text }]} numberOfLines={1}>
+                      {t('nav.libepedia')}
+                    </Text>
+                  </View>
+                  {matchedLibepedia.map((page) => (
+                    <LibepediaPageRow key={page.id} page={page} />
+                  ))}
+                </>
+              )}
+
               {(filter === 'all' || filter === 'articles') && matchedArticles.length > 0 && (
                 <>
                   <View style={[styles.sectionHeader, { borderBottomColor: theme.border }]}>
@@ -594,6 +638,9 @@ export default function ExploreScreen() {
               )}
               {filter === 'fanClubs' && matchedFanClubs.length === 0 && (
                 <EmptyState icon="fanClub" message={t('fanClub.emptySearch')} style={styles.emptyWrap} />
+              )}
+              {filter === 'libepedia' && matchedLibepedia.length === 0 && (
+                <EmptyState icon="libepedia" message={t('libepedia.noSearchResults')} style={styles.emptyWrap} />
               )}
             </>
           )}

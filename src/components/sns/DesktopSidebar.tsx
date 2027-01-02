@@ -54,6 +54,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean }) {
     'messages',
     'bookmarks',
     'fanClubs',
+    'libepedia',
     ...(isCreator ? (['creatorHub'] as NavDestinationId[]) : []),
     'article',
     'profile',

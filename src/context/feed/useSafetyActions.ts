@@ -46,6 +46,14 @@ export function useSafetyActions({
     [currentUser, repos]
   );
 
+  const reportLibepediaPage = useCallback(
+    async (pageId: string, reason: ReportReason, detail?: string): Promise<Report | null> => {
+      if (!currentUser) return null;
+      return repos.safety.reportLibepediaPage(currentUser.id, pageId, reason, detail);
+    },
+    [currentUser, repos]
+  );
+
   const applySafetyChange = useCallback(
     async (change: (viewerId: string) => Promise<typeof safetyState>) => {
       if (!currentUser) return;
@@ -82,6 +90,7 @@ export function useSafetyActions({
     mutedUsers: safetyState.mutedUsers,
     reportPost,
     reportUser,
+    reportLibepediaPage,
     blockUser,
     unblockUser,
     muteUser,

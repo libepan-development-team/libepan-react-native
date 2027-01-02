@@ -172,6 +172,7 @@ export function SideDrawer() {
     { id: 'article' },
     { id: 'bookmarks' },
     { id: 'fanClubs' },
+    { id: 'libepedia' },
     ...(isCreator ? [{ id: 'creatorHub' as NavDestinationId }] : []),
     { id: 'explore', labelKey: 'nav.searchTrends' },
     { id: 'settings' },

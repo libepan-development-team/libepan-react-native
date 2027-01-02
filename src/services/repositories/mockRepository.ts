@@ -19,6 +19,8 @@ import type {
   Article,
   Conversation,
   CreateFanClubInput,
+  CreateLibepediaPageInput,
+  EditLibepediaPageInput,
   CreateFanClubPostInput,
   CreatePostInput,
   CreateProfileInput,
@@ -26,6 +28,10 @@ import type {
   FanClubPost,
   FanClubPostComment,
   DirectMessage,
+  LibepediaPage,
+  LibepediaPageSummary,
+  LibepediaProtectionLevel,
+  LibepediaRevision,
   EngagementEvent,
   NotificationItem,
   Post,
@@ -40,6 +46,13 @@ import { estimateReadingMinutes } from '@/utils/format';
 import { toTrendItems } from '@/services/ranking/client';
 import { computeTrends } from '@/services/ranking/engine';
 import { extractHashtags, extractMentions } from '@/utils/hashtag';
+import {
+  canEditLibepedia,
+  cleanLibepediaTitle,
+  LIBEPEDIA_ERROR,
+  normalizeLibepediaTitle,
+  validateLibepediaDraft,
+} from '@/utils/libepedia';
 import { isModerated } from '@/utils/moderation';
 import { isPollEnded, normalizePollOptions } from '@/utils/poll';
 import { sortProfilePosts } from '@/utils/posts';
@@ -301,6 +314,174 @@ export function createMockRepositories(): DataRepositories {
     fanClubPosts.filter((p) => p.clubId === clubId).length;
   const presentClub = (club: FanClub, viewerId: string) =>
     cloneFanClub(club, users, fanClubMembers, viewerId, clubPostCount(club.id));
+
+
+  // LibePedia: collaboratively edited encyclopedia. Pages carry only the
+  // current summary; the body lives on immutable revisions, mirroring
+  // the Supabase schema. Seed pages link to each other with [[wiki
+  // links]] (and one deliberate red link) so the reading experience is
+  // visible immediately.
+  interface MockLibepediaPage {
+    id: string;
+    title: string;
+    summary: string;
+    protectionLevel: LibepediaProtectionLevel;
+    createdById: string;
+    createdAt: string;
+    updatedAt: string;
+  }
+  interface MockLibepediaRevision {
+    id: string;
+    pageId: string;
+    revisionNumber: number;
+    editorId: string;
+    editSummary: string;
+    summary: string;
+    body: string;
+    createdAt: string;
+  }
+  const seedTime = (hoursAgo: number) =>
+    new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+  let libepediaPages: MockLibepediaPage[] = [
+    {
+      id: 'libepedia_libepan',
+      title: 'Libepan',
+      summary:
+        'Libepanは、人々の情報インフラ／情報の図書館を目指すSNS。投稿・記事・ファンクラブに加え、共同編集の百科事典LibePediaを持つ。',
+      protectionLevel: 'none',
+      createdById: 'user_aoi',
+      createdAt: seedTime(72),
+      updatedAt: seedTime(5),
+    },
+    {
+      id: 'libepedia_nipek',
+      title: 'NiPEK',
+      summary:
+        'NiPEKは、DeVaOSとLibepanで使われるデザイン言語。名前はアイヌ語で「輝き」を意味する。',
+      protectionLevel: 'none',
+      createdById: CURRENT_USER_ID,
+      createdAt: seedTime(50),
+      updatedAt: seedTime(26),
+    },
+    {
+      id: 'libepedia_devaos',
+      title: 'DeVaOS',
+      summary:
+        'DeVaOSは、スマートフォン向けに開発中のOS。「美しすぎる動く芸術品」をコンセプトに、使いやすさとデザイン言語NiPEKを重視する。',
+      protectionLevel: 'none',
+      createdById: CURRENT_USER_ID,
+      createdAt: seedTime(49),
+      updatedAt: seedTime(49),
+    },
+  ];
+  let libepediaRevisions: MockLibepediaRevision[] = [
+    {
+      id: 'libepedia_rev_libepan_1',
+      pageId: 'libepedia_libepan',
+      revisionNumber: 1,
+      editorId: 'user_aoi',
+      editSummary: 'ページを作成',
+      summary:
+        'Libepanは、人々の情報インフラ／情報の図書館を目指すSNS。',
+      body: '## 概要\n\nLibepanは、投稿・記事・ファンクラブを持つSNSである。デザイン言語には[[NiPEK]]を採用する。',
+      createdAt: seedTime(72),
+    },
+    {
+      id: 'libepedia_rev_libepan_2',
+      pageId: 'libepedia_libepan',
+      revisionNumber: 2,
+      editorId: CURRENT_USER_ID,
+      editSummary: 'LibePediaと方針を追加',
+      summary:
+        'Libepanは、人々の情報インフラ／情報の図書館を目指すSNS。投稿・記事・ファンクラブに加え、共同編集の百科事典LibePediaを持つ。',
+      body: '## 概要\n\nLibepanは、投稿・記事・ファンクラブを持つSNSである。デザイン言語には[[NiPEK]]を採用し、[[DeVaOS]]と同じ思想を共有する。\n\n## 方針\n\n- データの持ち出しは自由\n- オープンさと透明性を重視する\n- 中央集権的な運営でも、仕組みが見えるサービスを目指す\n\n知識の蓄積は[[情報の図書館]]という構想のもと、LibePediaに集約される。',
+      createdAt: seedTime(5),
+    },
+    {
+      id: 'libepedia_rev_nipek_1',
+      pageId: 'libepedia_nipek',
+      revisionNumber: 1,
+      editorId: CURRENT_USER_ID,
+      editSummary: 'ページを作成',
+      summary:
+        'NiPEKは、DeVaOSとLibepanで使われるデザイン言語。名前はアイヌ語で「輝き」を意味する。',
+      body: '## 原則\n\n明快であること、一貫していること、自然であること、意図どおりに動くこと、誰もが使えること、状態を伝えることの6つを原則とする。\n\n## NiPEK Glass\n\n屈折・厚み・反射・散乱を持つ素材として定義されるガラス表現が特徴。',
+      createdAt: seedTime(26),
+    },
+    {
+      id: 'libepedia_rev_devaos_1',
+      pageId: 'libepedia_devaos',
+      revisionNumber: 1,
+      editorId: CURRENT_USER_ID,
+      editSummary: 'ページを作成',
+      summary:
+        'DeVaOSは、スマートフォン向けに開発中のOS。「美しすぎる動く芸術品」をコンセプトに、使いやすさとデザイン言語NiPEKを重視する。',
+      body: '## 概要\n\nDeVaOSは、使いやすさを重視して開発中のスマートフォン向けOSである。デザイン言語は[[NiPEK]]。同じ思想で作られるSNSに[[Libepan]]がある。',
+      createdAt: seedTime(49),
+    },
+  ];
+  let libepediaCounter = 100;
+  const libepediaCurrentRevision = (pageId: string) =>
+    libepediaRevisions
+      .filter((r) => r.pageId === pageId)
+      .sort((a, b) => b.revisionNumber - a.revisionNumber)[0];
+  const presentLibepediaSummary = (page: MockLibepediaPage): LibepediaPageSummary => {
+    const current = libepediaCurrentRevision(page.id);
+    const editor = current ? users.get(current.editorId) : undefined;
+    return {
+      id: page.id,
+      title: page.title,
+      summary: page.summary,
+      currentRevisionNumber: current?.revisionNumber ?? 0,
+      protectionLevel: page.protectionLevel,
+      createdAt: page.createdAt,
+      updatedAt: page.updatedAt,
+      lastEditor: editor ? presentUser(editor) : undefined,
+    };
+  };
+  const presentLibepediaPage = (page: MockLibepediaPage): LibepediaPage => {
+    const current = libepediaCurrentRevision(page.id);
+    const creator = users.get(page.createdById);
+    return {
+      ...presentLibepediaSummary(page),
+      body: current?.body ?? '',
+      createdBy: creator ? presentUser(creator) : undefined,
+    };
+  };
+  const requireLibepediaEditor = (editorId: string) => {
+    const editor = users.get(editorId);
+    if (!editor || !canEditLibepedia(editor)) {
+      throw new Error(LIBEPEDIA_ERROR.notAllowed);
+    }
+    return editor;
+  };
+  const appendLibepediaRevision = (
+    page: MockLibepediaPage,
+    editorId: string,
+    summary: string,
+    body: string,
+    editSummary: string
+  ): LibepediaPage => {
+    const current = libepediaCurrentRevision(page.id);
+    libepediaCounter += 1;
+    const now = new Date().toISOString();
+    libepediaRevisions = [
+      ...libepediaRevisions,
+      {
+        id: `libepedia_rev_local_${libepediaCounter}`,
+        pageId: page.id,
+        revisionNumber: (current?.revisionNumber ?? 0) + 1,
+        editorId,
+        editSummary: editSummary.trim(),
+        summary,
+        body,
+        createdAt: now,
+      },
+    ];
+    page.summary = summary;
+    page.updatedAt = now;
+    return presentLibepediaPage(page);
+  };
 
   const feed = {
     async getCandidatePosts(_options: FeedQueryOptions): Promise<Post[]> {
@@ -1260,6 +1441,25 @@ export function createMockRepositories(): DataRepositories {
       return fileReport(reporterId, 'post', post.authorId, reason, detail, postId);
     },
 
+    async reportLibepediaPage(
+      reporterId: string,
+      pageId: string,
+      reason: ReportReason,
+      detail?: string
+    ): Promise<Report> {
+      const page = libepediaPages.find((candidate) => candidate.id === pageId);
+      if (!page) throw new Error(`LibePedia page not found: ${pageId}`);
+      return fileReport(
+        reporterId,
+        'libepedia',
+        page.createdById,
+        reason,
+        detail,
+        undefined,
+        pageId
+      );
+    },
+
     async reportUser(
       reporterId: string,
       targetUserId: string,
@@ -1308,7 +1508,8 @@ export function createMockRepositories(): DataRepositories {
     targetUserId: string,
     reason: ReportReason,
     detail?: string,
-    targetPostId?: string
+    targetPostId?: string,
+    targetLibepediaPageId?: string
   ): Report {
     const existing = reports.find(
       (r) =>
@@ -1316,6 +1517,7 @@ export function createMockRepositories(): DataRepositories {
         r.targetType === targetType &&
         r.targetUserId === targetUserId &&
         r.targetPostId === targetPostId &&
+        r.targetLibepediaPageId === targetLibepediaPageId &&
         r.reason === reason &&
         (r.status === 'open' || r.status === 'reviewing')
     );
@@ -1326,6 +1528,7 @@ export function createMockRepositories(): DataRepositories {
       reporterId,
       targetType,
       targetPostId,
+      targetLibepediaPageId,
       targetUserId,
       reason,
       detail: detail?.trim() ? detail.trim() : undefined,
@@ -1480,6 +1683,165 @@ export function createMockRepositories(): DataRepositories {
     },
   };
 
+
+  const libepediaRepo = {
+    async listRecentPages(limit = 50): Promise<LibepediaPageSummary[]> {
+      return [...libepediaPages]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, limit)
+        .map(presentLibepediaSummary);
+    },
+
+    async searchPages(query: string): Promise<LibepediaPageSummary[]> {
+      const normalized = query.trim().toLowerCase();
+      if (!normalized) return [];
+      return libepediaPages
+        .filter((page) => {
+          const current = libepediaCurrentRevision(page.id);
+          return `${page.title} ${page.summary} ${current?.body ?? ''}`
+            .toLowerCase()
+            .includes(normalized);
+        })
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, 50)
+        .map(presentLibepediaSummary);
+    },
+
+    async getPageByTitle(title: string): Promise<LibepediaPage | null> {
+      const normalized = normalizeLibepediaTitle(title);
+      const page = libepediaPages.find(
+        (candidate) => normalizeLibepediaTitle(candidate.title) === normalized
+      );
+      return page ? presentLibepediaPage(page) : null;
+    },
+
+    async getPageById(pageId: string): Promise<LibepediaPage | null> {
+      const page = libepediaPages.find((candidate) => candidate.id === pageId);
+      return page ? presentLibepediaPage(page) : null;
+    },
+
+    async checkTitlesExist(titles: string[]): Promise<string[]> {
+      const existing = new Set(
+        libepediaPages.map((page) => normalizeLibepediaTitle(page.title))
+      );
+      return titles
+        .map(normalizeLibepediaTitle)
+        .filter((normalized) => existing.has(normalized));
+    },
+
+    async createPage(
+      editorId: string,
+      input: CreateLibepediaPageInput
+    ): Promise<LibepediaPage> {
+      requireLibepediaEditor(editorId);
+      validateLibepediaDraft(input);
+      const title = cleanLibepediaTitle(input.title);
+      const normalized = normalizeLibepediaTitle(title);
+      if (
+        libepediaPages.some(
+          (candidate) => normalizeLibepediaTitle(candidate.title) === normalized
+        )
+      ) {
+        throw new Error(LIBEPEDIA_ERROR.titleTaken);
+      }
+      libepediaCounter += 1;
+      const now = new Date().toISOString();
+      const page: MockLibepediaPage = {
+        id: `libepedia_local_${libepediaCounter}`,
+        title,
+        summary: input.summary,
+        protectionLevel: 'none',
+        createdById: editorId,
+        createdAt: now,
+        updatedAt: now,
+      };
+      libepediaPages = [...libepediaPages, page];
+      return appendLibepediaRevision(
+        page,
+        editorId,
+        input.summary,
+        input.body,
+        input.editSummary ?? ''
+      );
+    },
+
+    async editPage(
+      editorId: string,
+      pageId: string,
+      input: EditLibepediaPageInput
+    ): Promise<LibepediaPage> {
+      requireLibepediaEditor(editorId);
+      validateLibepediaDraft(input);
+      const page = libepediaPages.find((candidate) => candidate.id === pageId);
+      if (!page) throw new Error(LIBEPEDIA_ERROR.notFound);
+      if (page.protectionLevel === 'full') {
+        throw new Error(LIBEPEDIA_ERROR.protectedPage);
+      }
+      const current = libepediaCurrentRevision(page.id);
+      if ((current?.revisionNumber ?? 0) !== input.expectedRevisionNumber) {
+        throw new Error(LIBEPEDIA_ERROR.conflict);
+      }
+      return appendLibepediaRevision(
+        page,
+        editorId,
+        input.summary,
+        input.body,
+        input.editSummary ?? ''
+      );
+    },
+
+    async getRevisions(pageId: string): Promise<LibepediaRevision[]> {
+      return libepediaRevisions
+        .filter((revision) => revision.pageId === pageId)
+        .sort((a, b) => b.revisionNumber - a.revisionNumber)
+        .map((revision) => {
+          const editor = users.get(revision.editorId);
+          return {
+            id: revision.id,
+            pageId: revision.pageId,
+            revisionNumber: revision.revisionNumber,
+            editor: editor ? presentUser(editor) : undefined,
+            editSummary: revision.editSummary,
+            summary: revision.summary,
+            body: revision.body,
+            createdAt: revision.createdAt,
+          };
+        });
+    },
+
+    async revertToRevision(
+      editorId: string,
+      pageId: string,
+      revisionNumber: number,
+      expectedRevisionNumber: number,
+      editSummary: string
+    ): Promise<LibepediaPage> {
+      requireLibepediaEditor(editorId);
+      validateLibepediaDraft({ summary: '', body: '', editSummary });
+      const page = libepediaPages.find((candidate) => candidate.id === pageId);
+      if (!page) throw new Error(LIBEPEDIA_ERROR.notFound);
+      if (page.protectionLevel === 'full') {
+        throw new Error(LIBEPEDIA_ERROR.protectedPage);
+      }
+      const current = libepediaCurrentRevision(page.id);
+      if ((current?.revisionNumber ?? 0) !== expectedRevisionNumber) {
+        throw new Error(LIBEPEDIA_ERROR.conflict);
+      }
+      const target = libepediaRevisions.find(
+        (revision) =>
+          revision.pageId === pageId && revision.revisionNumber === revisionNumber
+      );
+      if (!target) throw new Error(LIBEPEDIA_ERROR.notFound);
+      return appendLibepediaRevision(
+        page,
+        editorId,
+        target.summary,
+        target.body,
+        editSummary
+      );
+    },
+  };
+
   return {
     mode: 'mock',
     feed,
@@ -1492,5 +1854,6 @@ export function createMockRepositories(): DataRepositories {
     videos: videoRepo,
     fanClubs: fanClubRepo,
     safety: safetyRepo,
+    libepedia: libepediaRepo,
   };
 }

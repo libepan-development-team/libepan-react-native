@@ -2243,6 +2243,376 @@ end;
 $$;
 
 -- ============================================================================
+-- LibePedia (collaboratively edited encyclopedia)
+-- ----------------------------------------------------------------------------
+-- New tables only; nothing above is altered. Reads: any signed-in
+-- profile (anon gets nothing in v1). Writes: SECURITY DEFINER RPCs
+-- only — clients have no insert/update/delete grant on pages or
+-- revisions, revisions are immutable, protection_level is
+-- operator-only, and edits use optimistic locking
+-- (expected_revision) so concurrent edits conflict instead of
+-- overwriting. Editing requires a public/creator profile so
+-- contributions carry a public attribution. Page reports live in
+-- libepedia_reports (write-only) instead of widening public.reports.
+-- Content is published under CC BY-SA 4.0.
+-- ============================================================================
+
+create extension if not exists "pgcrypto";
+
+-- Canonical title form: trimmed, inner whitespace collapsed, lower-cased.
+-- Keep in sync with normalizeLibepediaTitle() in src/utils/libepedia.ts.
+create or replace function public.libepedia_normalize_title(t text)
+returns text
+language sql immutable
+as $$
+  select lower(regexp_replace(btrim(t), '\s+', ' ', 'g'));
+$$;
+
+create table if not exists public.libepedia_pages (
+  id uuid primary key default gen_random_uuid(),
+  title text not null
+    check (char_length(btrim(title)) between 1 and 100)
+    check (title !~ '[\[\]|#]'),
+  title_normalized text not null unique
+    check (title_normalized = public.libepedia_normalize_title(title)),
+  -- Current lead paragraph, denormalized from the current revision by
+  -- the RPCs so lists/search do not need a join.
+  summary text not null default '' check (char_length(summary) <= 500),
+  current_revision_id uuid,
+  -- Attribution survives as long as the profile does; deleting a
+  -- profile anonymizes instead of deleting public knowledge.
+  created_by_profile_id uuid references public.profiles (id) on delete set null,
+  -- Operator-only (no client grant): 'none' | 'semi' | 'full'.
+  protection_level text not null default 'none'
+    check (protection_level in ('none', 'semi', 'full')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists libepedia_pages_updated_idx
+  on public.libepedia_pages (updated_at desc);
+
+create table if not exists public.libepedia_revisions (
+  id uuid primary key default gen_random_uuid(),
+  page_id uuid not null references public.libepedia_pages (id) on delete cascade,
+  revision_number integer not null check (revision_number >= 1),
+  editor_profile_id uuid references public.profiles (id) on delete set null,
+  edit_summary text not null default '' check (char_length(edit_summary) <= 200),
+  summary_snapshot text not null default ''
+    check (char_length(summary_snapshot) <= 500),
+  body text not null default '' check (char_length(body) <= 100000),
+  created_at timestamptz not null default now(),
+  unique (page_id, revision_number)
+);
+create index if not exists libepedia_revisions_page_idx
+  on public.libepedia_revisions (page_id, revision_number desc);
+
+-- current_revision_id FK (added after revisions exists; the two tables
+-- reference each other).
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'libepedia_pages_current_revision_fk'
+       and conrelid = 'public.libepedia_pages'::regclass
+  ) then
+    alter table public.libepedia_pages
+      add constraint libepedia_pages_current_revision_fk
+      foreign key (current_revision_id)
+      references public.libepedia_revisions (id) on delete set null;
+  end if;
+end;
+$$;
+
+-- Write-only page reports, same shape/policy style as public.reports.
+create table if not exists public.libepedia_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references public.profiles (id) on delete cascade,
+  page_id uuid not null references public.libepedia_pages (id) on delete cascade,
+  reason text not null
+    check (reason in ('spam', 'harassment', 'hate', 'violence', 'sexual',
+                      'misinformation', 'impersonation', 'other')),
+  detail text check (detail is null or char_length(detail) <= 1000),
+  status text not null default 'open'
+    check (status in ('open', 'reviewing', 'resolved', 'dismissed')),
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  resolved_by text
+);
+create index if not exists libepedia_reports_status_created_idx
+  on public.libepedia_reports (status, created_at desc);
+-- One open report per reporter/page/reason; duplicates are rejected.
+create unique index if not exists libepedia_reports_one_open_idx
+  on public.libepedia_reports (reporter_id, page_id, reason)
+  where status in ('open', 'reviewing');
+
+-- ----------------------------------------------------------------------------
+-- Write-path checks + RPCs (the ONLY way clients can write)
+-- ----------------------------------------------------------------------------
+
+-- May this profile write to LibePedia at all? Own profile of the
+-- signed-in account, public/creator mode, not suspended/banned.
+create or replace function public.libepedia_can_edit(editor uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_my_profile(editor)
+     and exists (
+       select 1 from public.profiles p
+        where p.id = editor
+          and p.profile_mode in ('public', 'creator')
+          and p.moderation_status = 'active'
+     );
+$$;
+
+-- Create a page + its first revision atomically. Returns the page id.
+create or replace function public.libepedia_create_page(
+  editor uuid,
+  page_title text,
+  page_summary text,
+  page_body text,
+  edit_summary text
+)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  new_page_id uuid;
+  new_revision_id uuid;
+  clean_title text := regexp_replace(btrim(page_title), '\s+', ' ', 'g');
+begin
+  if not public.libepedia_can_edit(editor) then
+    raise exception 'libepedia_not_allowed';
+  end if;
+  if char_length(clean_title) < 1 or char_length(clean_title) > 100
+     or clean_title ~ '[\[\]|#]' then
+    raise exception 'libepedia_title_invalid';
+  end if;
+  if char_length(coalesce(page_summary, '')) > 500
+     or char_length(coalesce(page_body, '')) > 100000
+     or char_length(coalesce(edit_summary, '')) > 200 then
+    raise exception 'libepedia_too_long';
+  end if;
+
+  begin
+    insert into public.libepedia_pages
+      (title, title_normalized, summary, created_by_profile_id)
+    values
+      (clean_title, public.libepedia_normalize_title(clean_title),
+       coalesce(page_summary, ''), editor)
+    returning id into new_page_id;
+  exception when unique_violation then
+    raise exception 'libepedia_title_taken';
+  end;
+
+  insert into public.libepedia_revisions
+    (page_id, revision_number, editor_profile_id, edit_summary,
+     summary_snapshot, body)
+  values
+    (new_page_id, 1, editor, coalesce(edit_summary, ''),
+     coalesce(page_summary, ''), coalesce(page_body, ''))
+  returning id into new_revision_id;
+
+  update public.libepedia_pages
+     set current_revision_id = new_revision_id, updated_at = now()
+   where id = new_page_id;
+
+  return new_page_id;
+end;
+$$;
+
+-- Append a revision. expected_revision is the revision the editor
+-- started from; if the page has moved on, this raises
+-- libepedia_conflict instead of overwriting. Returns the new
+-- revision number.
+create or replace function public.libepedia_edit_page(
+  editor uuid,
+  page uuid,
+  page_summary text,
+  page_body text,
+  edit_summary text,
+  expected_revision integer
+)
+returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  page_row public.libepedia_pages%rowtype;
+  current_number integer;
+  new_revision_id uuid;
+begin
+  if not public.libepedia_can_edit(editor) then
+    raise exception 'libepedia_not_allowed';
+  end if;
+  if char_length(coalesce(page_summary, '')) > 500
+     or char_length(coalesce(page_body, '')) > 100000
+     or char_length(coalesce(edit_summary, '')) > 200 then
+    raise exception 'libepedia_too_long';
+  end if;
+
+  -- Row lock serializes concurrent edits of the same page.
+  select * into page_row
+    from public.libepedia_pages
+   where id = page
+   for update;
+  if not found then
+    raise exception 'libepedia_not_found';
+  end if;
+  -- 'semi' currently behaves like 'none' (see header); 'full' is
+  -- operator-only editing.
+  if page_row.protection_level = 'full' then
+    raise exception 'libepedia_protected';
+  end if;
+
+  select coalesce(max(revision_number), 0) into current_number
+    from public.libepedia_revisions
+   where page_id = page;
+  if current_number <> expected_revision then
+    raise exception 'libepedia_conflict';
+  end if;
+
+  insert into public.libepedia_revisions
+    (page_id, revision_number, editor_profile_id, edit_summary,
+     summary_snapshot, body)
+  values
+    (page, current_number + 1, editor, coalesce(edit_summary, ''),
+     coalesce(page_summary, ''), coalesce(page_body, ''))
+  returning id into new_revision_id;
+
+  update public.libepedia_pages
+     set summary = coalesce(page_summary, ''),
+         current_revision_id = new_revision_id,
+         updated_at = now()
+   where id = page;
+
+  return current_number + 1;
+end;
+$$;
+
+-- Revert by copying an old revision into a new one (history is never
+-- rewritten). Same permission/protection/conflict rules as editing.
+create or replace function public.libepedia_revert_page(
+  editor uuid,
+  page uuid,
+  target_revision integer,
+  expected_revision integer,
+  edit_summary text
+)
+returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  page_row public.libepedia_pages%rowtype;
+  target_row public.libepedia_revisions%rowtype;
+  current_number integer;
+  new_revision_id uuid;
+begin
+  if not public.libepedia_can_edit(editor) then
+    raise exception 'libepedia_not_allowed';
+  end if;
+  if char_length(coalesce(edit_summary, '')) > 200 then
+    raise exception 'libepedia_too_long';
+  end if;
+
+  select * into page_row
+    from public.libepedia_pages
+   where id = page
+   for update;
+  if not found then
+    raise exception 'libepedia_not_found';
+  end if;
+  if page_row.protection_level = 'full' then
+    raise exception 'libepedia_protected';
+  end if;
+
+  select coalesce(max(revision_number), 0) into current_number
+    from public.libepedia_revisions
+   where page_id = page;
+  if current_number <> expected_revision then
+    raise exception 'libepedia_conflict';
+  end if;
+
+  select * into target_row
+    from public.libepedia_revisions
+   where page_id = page and revision_number = target_revision;
+  if not found then
+    raise exception 'libepedia_not_found';
+  end if;
+
+  insert into public.libepedia_revisions
+    (page_id, revision_number, editor_profile_id, edit_summary,
+     summary_snapshot, body)
+  values
+    (page, current_number + 1, editor, coalesce(edit_summary, ''),
+     target_row.summary_snapshot, target_row.body)
+  returning id into new_revision_id;
+
+  update public.libepedia_pages
+     set summary = target_row.summary_snapshot,
+         current_revision_id = new_revision_id,
+         updated_at = now()
+   where id = page;
+
+  return current_number + 1;
+end;
+$$;
+
+revoke all on function public.libepedia_normalize_title(text) from public;
+grant execute on function public.libepedia_normalize_title(text)
+  to anon, authenticated;
+revoke all on function public.libepedia_can_edit(uuid) from public;
+grant execute on function public.libepedia_can_edit(uuid) to authenticated;
+revoke all on function public.libepedia_create_page(uuid, text, text, text, text)
+  from public;
+grant execute on function public.libepedia_create_page(uuid, text, text, text, text)
+  to authenticated;
+revoke all on function
+  public.libepedia_edit_page(uuid, uuid, text, text, text, integer) from public;
+grant execute on function
+  public.libepedia_edit_page(uuid, uuid, text, text, text, integer)
+  to authenticated;
+revoke all on function
+  public.libepedia_revert_page(uuid, uuid, integer, integer, text) from public;
+grant execute on function
+  public.libepedia_revert_page(uuid, uuid, integer, integer, text)
+  to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- RLS + privileges: default deny, then open exactly what is needed.
+-- ----------------------------------------------------------------------------
+alter table public.libepedia_pages enable row level security;
+alter table public.libepedia_revisions enable row level security;
+alter table public.libepedia_reports enable row level security;
+
+revoke all on public.libepedia_pages from anon, authenticated;
+revoke all on public.libepedia_revisions from anon, authenticated;
+revoke all on public.libepedia_reports from anon, authenticated;
+
+-- Read: signed-in profiles only in v1 (see header re: anon).
+grant select on public.libepedia_pages to authenticated;
+grant select on public.libepedia_revisions to authenticated;
+-- No INSERT/UPDATE/DELETE grants: writes go through the RPCs above,
+-- revisions are immutable, protection_level is operator-only.
+
+-- Reports are write-only for clients, like public.reports.
+grant insert (reporter_id, page_id, reason, detail)
+  on public.libepedia_reports to authenticated;
+
+drop policy if exists libepedia_pages_select on public.libepedia_pages;
+create policy libepedia_pages_select on public.libepedia_pages
+  for select to authenticated
+  using (true);
+
+drop policy if exists libepedia_revisions_select on public.libepedia_revisions;
+create policy libepedia_revisions_select on public.libepedia_revisions
+  for select to authenticated
+  using (true);
+
+drop policy if exists libepedia_reports_insert_own on public.libepedia_reports;
+create policy libepedia_reports_insert_own on public.libepedia_reports
+  for insert to authenticated
+  with check (public.is_my_profile(reporter_id));
+
+-- ============================================================================
 -- Sanity check output (visible in the SQL Editor result pane)
 -- ============================================================================
 select

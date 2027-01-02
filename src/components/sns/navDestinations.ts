@@ -12,6 +12,7 @@ export type NavDestinationId =
   | 'bookmarks'
   | 'article'
   | 'fanClubs'
+  | 'libepedia'
   | 'creatorHub'
   | 'profile'
   | 'settings';
@@ -83,6 +84,13 @@ export const NAV_DESTINATIONS: Record<NavDestinationId, NavDestination> = {
     icon: 'fanClub',
     isActive: (p) => p.startsWith('/fan-clubs'),
     navigate: () => router.push('/fan-clubs'),
+  },
+  libepedia: {
+    id: 'libepedia',
+    labelKey: 'nav.libepedia',
+    icon: 'libepedia',
+    isActive: (p) => p.startsWith('/libepedia'),
+    navigate: () => router.push('/libepedia'),
   },
   creatorHub: {
     id: 'creatorHub',
